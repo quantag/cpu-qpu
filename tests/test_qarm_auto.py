@@ -163,7 +163,7 @@ def main():
                     x64 = os.path.join(d, "auto.x64")
                     sh(cc + [DEMO, RUNTIME, "-o", x64])
                     p = sh([q86, "-plugin", plug, x64])
-                    assert p.stdout == want and "QMIN imbalance" in p.stderr, p.stdout + p.stderr
+                    assert p.stdout == want and "QSEARCH consistent" in p.stderr and "QMIN imbalance" in p.stderr, p.stdout + p.stderr
                     ran.append("QEMU (x86-64)")
         print("4) examples/qarm/auto.c: the same answers on " + ", ".join(ran) + "; QSEARCH and QMIN under the runtimes")
 
@@ -204,7 +204,7 @@ def main():
                     sh(cc + [ESTIMATE, RUNTIME, "-o", x64])
                     p = sh([q86, "-plugin", plug, x64], env=seeded)
                     got = estimates(p.stdout)
-                    assert "QAMPEST" in p.stderr and got[1][1] > 0, p.stdout + p.stderr     # the count: estimated or exact
+                    assert "QCOUNT" in p.stderr and "QAMPEST" in p.stderr and all(b > 0 for _, b in got), p.stdout + p.stderr
                     within(got, exact, True)
                     ran.append("QEMU (x86-64)")
         print("5) examples/qarm/estimate.c: " + ", ".join(ran) + "; QCOUNT and QAMPEST within their bounds")
