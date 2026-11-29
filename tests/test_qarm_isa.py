@@ -32,6 +32,8 @@ int main(void)
     F(qarm_evolution, o); F(qarm_evolution, t); F(qarm_evolution, k); F(qarm_evolution, method); F(qarm_evolution, order);
     F(qarm_evolution, shots); F(qarm_evolution, init); F(qarm_evolution, eps); F(qarm_evolution, steps);
     F(qarm_evolution, reserved);
+    S(qarm_dcircuit); F(qarm_dcircuit, clbits); F(qarm_dcircuit, flags); F(qarm_dcircuit, g);
+    printf("if %#x\n", QARM_IF(5, 3, 6));
     printf("word2 %#x\n", QARM_ISA_WORD2(QARM_OPC_QCIRC));
     return 0;
 }
@@ -44,7 +46,9 @@ WANT = {"qarm_pauli": 24, "qarm_hamiltonian": 24, "qarm_op": 32, "qarm_ansatz": 
         "qarm_request.ticket": 72, "qarm_evolution": 64, "qarm_evolution.o": 8, "qarm_evolution.t": 16,
         "qarm_evolution.k": 24, "qarm_evolution.method": 28, "qarm_evolution.order": 32, "qarm_evolution.shots": 36,
         "qarm_evolution.init": 40, "qarm_evolution.eps": 48, "qarm_evolution.steps": 56, "qarm_evolution.reserved": 60,
-        "qarm_lindblad": 72, "qarm_lindblad.jumps": 64, "word2": 0x2300000}
+        "qarm_lindblad": 72, "qarm_lindblad.jumps": 64, "word2": 0x2300000,
+        "qarm_dcircuit": 24, "qarm_dcircuit.clbits": 8, "qarm_dcircuit.flags": 12, "qarm_dcircuit.g": 16,
+        "if": 0x82000605}                              # QARM_IF(5, 3, 6): bit 31, n - 1 = 2 at 24, v = 6 at 8, lo = 5
 
 
 def header_constants():
@@ -113,7 +117,7 @@ def main():
         want = ("profiles: Core passed; Oracle not claimed; Variational not claimed; Circuit passed; Async not claimed; "
                 "Dynamics not claimed; Open not claimed")
         p = sh([q] + sysroot + ["-plugin", plug, conf], check=False)
-        assert p.returncode == 0 and want in p.stdout and "5 passed, 0 failed, 12 skipped" in p.stdout, p.stdout
+        assert p.returncode == 0 and want in p.stdout and "5 passed, 0 failed, 13 skipped" in p.stdout, p.stdout
         ghz = os.path.join(d, "ghz")
         sh(cc64 + ["-O1", "-iquote", INC, os.path.join(ROOT, "examples", "qarm", "ghz.c"), "-o", ghz, "-lm"])
         p = sh([q] + sysroot + ["-plugin", plug, ghz])

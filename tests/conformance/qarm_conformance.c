@@ -68,8 +68,9 @@ static char why[200];
 
 /* 8. Profiles: each test belongs to one; a profile passes when all its tests pass, and is not claimed when all
  * are skipped */
-enum { P_CORE, P_ORACLE, P_VARIATIONAL, P_CIRCUIT, P_ASYNC, P_DYNAMICS, P_OPEN, NPROFILES };
-static const char *profile_name[NPROFILES] = {"Core", "Oracle", "Variational", "Circuit", "Async", "Dynamics", "Open"};
+enum { P_CORE, P_ORACLE, P_VARIATIONAL, P_CIRCUIT, P_ASYNC, P_DYNAMICS, P_OPEN, P_DYNAMIC, NPROFILES };
+static const char *profile_name[NPROFILES] = {"Core", "Oracle", "Variational", "Circuit", "Async", "Dynamics", "Open",
+                                              "Dynamic"};
 static int prof_pass[NPROFILES], prof_fail[NPROFILES], prof_skip[NPROFILES], current = P_CORE;
 
 static void result(const char *name, int ok)
@@ -129,7 +130,7 @@ static int t_qavail(void)
     PRESERVED();
     features = (uint32_t)r.x[1];
     REQUIRE(features != 0, "W1 = 0: no features");
-    REQUIRE((features >> 16) == 0, "W1 = %#x: bits above QARM_F_LINDBLAD are reserved", features);
+    REQUIRE((features & ~QARM_F_ALL_1_3) == 0, "W1 = %#x: bits above QARM_F_DCIRC are reserved", features);
     return 1;
 }
 
@@ -759,6 +760,65 @@ static int t_qlindblad(void)
     return 1;
 }
 
+/* ---------------------------------------------------------------- QDCIRC (1.3) */
+/* every feature of 5.9 in one circuit, deterministic but for clbit 3:
+ *   X q0, MEASURE q0 -> c0 (1); if c0 = 1: X q1; MEASURE q1 -> c1 (1); RESET q0; MEASURE q0 -> c2 (0)
+ *   H q2, MEASURE q2 -> c3 (random); if c3 = 1: X q2 (feed-forward reset); MEASURE q2 -> c4 (0)
+ *   if c1 c0 = 3: X q0; MEASURE q0 -> c5 (1); if c1 c0 = 2: X q1 (not taken); MEASURE q1 -> c6 (1)
+ *   if c3 = 0: MEASURE q0 -> c7 (then 1; otherwise c7 stays 0)
+ * so every shot is 0x63 | (c3 ? 0x08 : 0x80): 0x6B or 0xE3, about half each */
+#define M(q, c) {QARM_G_MEASURE, q, c, 0, 0, 0}
+static const qarm_gate dyn_g[] = {
+    {QARM_G_X, 0, 0, 0, 0, 0}, M(0, 0), {QARM_G_X, 1, 0, 0, QARM_IF_BIT(0, 1), 0}, M(1, 1),
+    {QARM_G_RESET, 0, 0, 0, 0, 0}, M(0, 2),
+    {QARM_G_H, 2, 0, 0, 0, 0}, M(2, 3), {QARM_G_X, 2, 0, 0, QARM_IF_BIT(3, 1), 0}, M(2, 4),
+    {QARM_G_X, 0, 0, 0, QARM_IF(0, 2, 3), 0}, M(0, 5), {QARM_G_X, 1, 0, 0, QARM_IF(0, 2, 2), 0}, M(1, 6),
+    {QARM_G_MEASURE, 0, 7, 0, QARM_IF_BIT(3, 0), 0},
+};
+static const qarm_dcircuit dyn = {3, sizeof dyn_g / sizeof dyn_g[0], 8, 0, dyn_g};
+static const qarm_gate dyn_bad_m[] = {M(0, 4)}, dyn_bad_c[] = {{QARM_G_X, 0, 0, 0, QARM_IF(3, 2, 1), 0}},
+                       dyn_bad_v[] = {{QARM_G_X, 0, 0, 0, QARM_IF(0, 2, 4), 0}}, dyn_bad_k[] = {{19, 0, 0, 0, 0, 0}};
+#undef M
+
+static int t_qdcirc(void)
+{
+    if (!have(QARM_F_DCIRC, "QDCIRC")) return -1;
+    const int shots = 400;
+    uint64_t *s = guarded(8 * shots);
+    regs r = {{0, (uint64_t)(uintptr_t)&dyn, shots, (uint64_t)(uintptr_t)s}, {0}};
+    CLEAN();
+    PACKET(0x02290000, &r);
+    PRESERVED();
+    REQUIRE(r.x[0] == 1, "W0 = %llu", (unsigned long long)r.x[0]);
+    REQUIRE(guards_ok(8 * shots), "wrote outside the registers");
+    int a = 0, b = 0;
+    for (int i = 0; i < shots; i++) {
+        REQUIRE(s[i] == 0x6B || s[i] == 0xE3, "shot %d = %#llx: the circuit gives 0x6b or 0xe3 (measure, reset, "
+                "conditions on one and two bits, a conditional measure)", i, (unsigned long long)s[i]);
+        a += s[i] == 0x6B;
+        b += s[i] == 0xE3;
+    }
+    REQUIRE(a > shots / 4 && b > shots / 4, "0x6b %d, 0xe3 %d of %d: not half each", a, b, shots);
+    const qarm_dcircuit bad[] = {
+        {3, 1, 0, 0, dyn_g},                     /* no classical bits */
+        {3, 1, 4, 0, dyn_bad_m},                 /* MEASURE into clbit 4 of 4 */
+        {3, 1, 4, 0, dyn_bad_c},                 /* a condition on clbits 3 and 4 of 4 */
+        {3, 1, 4, 0, dyn_bad_v},                 /* the value 4 on two bits */
+        {3, 1, 4, 0, dyn_bad_k},                 /* kind 19 */
+        {3, 1, 4, 1, dyn_g},                     /* flags 1 */
+    };
+    static const char *what[] = {"clbits 0", "MEASURE into a classical bit out of range", "a condition past clbits",
+                                 "a value wider than its bits", "kind 19", "flags 1"};
+    for (int k = 0; k < 6; k++) {
+        regs q = {{0, (uint64_t)(uintptr_t)&bad[k], 4, (uint64_t)(uintptr_t)s}, {0}};
+        CLEAN();
+        PACKET(0x02290000, &q);
+        PRESERVED();
+        REQUIRE(q.x[0] == 2, "%s: W0 = %llu, must be 2", what[k], (unsigned long long)q.x[0]);
+    }
+    return 1;
+}
+
 int main(void)
 {
     printf("Q-ARM ISA %d.%d conformance (docs/qarm_isa.md, section 9)\n", QARM_ISA_VERSION_MAJOR,
@@ -791,6 +851,8 @@ int main(void)
     result("QEVOLVE", t_qevolve());
     current = P_OPEN;
     result("QLINDBLAD", t_qlindblad());
+    current = P_DYNAMIC;
+    result("QDCIRC", t_qdcirc());
     printf("profiles:");
     for (int p = 0; p < NPROFILES; p++)
         printf(" %s %s%s", profile_name[p],

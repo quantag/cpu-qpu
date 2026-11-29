@@ -29,6 +29,11 @@
  *                               CX CZ SWAP CCX), every qubit measured at the end; samples[i] bit q = qubit q. 1: run
  *                               by the coprocessor (qarm_caps says whether it is hardware), 0: simulated here (up
  *                               to QARM_VQE_MAX_QUBITS qubits), -1: refused
+ *   qarm_drun(&dcircuit, shots, out)  QDCIRC (1.3): a dynamic circuit (qarm_dcircuit): QCIRC's gates, MEASURE q0
+ *                               into classical bit q1 in the middle of the circuit, RESET, and any gate conditioned
+ *                               on classical bits (qarm_gate.reserved = QARM_IF(lo, n, v)); out[i] = shot i's
+ *                               classical register. 1: run by the coprocessor (feed-forward in real time on a
+ *                               device), 0: simulated here, -1: refused
  *   qarm_rand(buf, n)           QRAND: n random bytes. 1: measurements on quantum hardware (8 qubits in H, one shot
  *                               per byte); 0: pseudo-random (a simulator's measurements, or made here)
  *   qarm_caps(&caps)            QCAPS: the coprocessor: features, qubits, backend name, flags (hardware, measured)
@@ -234,6 +239,10 @@ static inline int qarm_run(const qarm_circuit *c, int shots, uint64_t *samples)
 {
     return qarm_rt_circuit(c, shots, samples);
 }
+static inline int qarm_drun(const qarm_dcircuit *c, int shots, uint64_t *out)
+{
+    return qarm_rt_dcircuit(c, shots, out);
+}
 static inline int qarm_vsample(qarm_vqe *v, const double *theta, int shots, uint64_t *samples)
 {
     if (!v->handle) return -1;
@@ -309,6 +318,16 @@ static int qarm__run(const qarm_circuit *c, int shots, uint64_t *samples)
     qarm_sv s = qarm__sv((int)c->qubits);
     qarm_sv_circuit(&s, c);
     qarm__draw(&s, shots, samples);
+    return 0;
+}
+static double qarm__uniform_ctx(void *ctx) { (void)ctx; return qarm__uniform(); }
+static int qarm__drun(const qarm_dcircuit *c, int shots, uint64_t *out)
+{
+    uint32_t bad;
+    if (shots < 0 || qarm_sv_dcheck(c, &bad) || c->qubits > QARM_VQE_MAX_QUBITS || qarm_sv_dwork(c, shots) > QARM_SV_D_WORK)
+        return -1;
+    qarm_sv s = qarm__sv((int)c->qubits);
+    qarm_sv_dynamic(&s, c, shots, out, qarm__uniform_ctx, 0);
     return 0;
 }
 static int qarm__rand(void *buf, int n)
@@ -550,6 +569,18 @@ static inline int qarm_run(const qarm_circuit *c, int shots, uint64_t *samples)
     return qarm__run(c, shots, samples);
 }
 
+static inline int qarm_drun(const qarm_dcircuit *c, int shots, uint64_t *out)
+{
+    register long x0 __asm__(QARM_X0) = 0;                     /* 0: not executed, 1: sampled, 2: refused */
+    register const qarm_dcircuit *x1 __asm__(QARM_X1) = c;
+    register long x2 __asm__(QARM_X2) = shots;
+    register uint64_t *x3 __asm__(QARM_X3) = out;
+    __asm__ volatile(QARM_PACKET(0x02290000) : "+r"(x0) : "r"(x1), "r"(x2), "r"(x3) : "memory");
+    if (x0 == 1) return 1;
+    if (x0 == 2) return -1;
+    return qarm__drun(c, shots, out);
+}
+
 static inline int qarm_rand(void *buf, int n)
 {
     register long x0 __asm__(QARM_X0) = 0;                     /* 1: hardware's bytes, 3: a simulator's */
@@ -660,6 +691,7 @@ static inline double qarm_grad(qarm_vqe *v, const double *theta, double *grad)
 }
 static inline int qarm_session(int open) { (void)open; return 0; }
 static inline int qarm_run(const qarm_circuit *c, int shots, uint64_t *samples) { return qarm__run(c, shots, samples); }
+static inline int qarm_drun(const qarm_dcircuit *c, int shots, uint64_t *out) { return qarm__drun(c, shots, out); }
 static inline int qarm_vsample(qarm_vqe *v, const double *theta, int shots, uint64_t *samples)
 {
     return qarm__vsample(v->a, theta, shots, samples);

@@ -6,7 +6,7 @@ step, from nothing to a runtime that passes the conformance program. Each step c
 [`runtime/minimal/qarm_minimal.c`](../runtime/minimal/qarm_minimal.c), a QEMU plugin of about 200 lines that
 implements the Core and Circuit profiles.
 
-The rules are in [`docs/qarm_isa.md`](qarm_isa.md), the specification (version 1.2). The constants and
+The rules are in [`docs/qarm_isa.md`](qarm_isa.md), the specification (version 1.3). The constants and
 layouts are in [`include/qarm_isa.h`](../include/qarm_isa.h). Include it and never retype a number.
 
 ## 0. What you need
@@ -98,8 +98,8 @@ qemu-aarch64 -L /usr/aarch64-linux-gnu -plugin build/minimal/libqarm-minimal.so 
 On `runtime/minimal` the result is:
 
 ```
-profiles: Core passed; Oracle not claimed; Variational not claimed; Circuit passed; Async not claimed; Dynamics not claimed; Open not claimed
-conformance: 5 passed, 0 failed, 12 skipped (features 0x700)
+profiles: Core passed; Oracle not claimed; Variational not claimed; Circuit passed; Async not claimed; Dynamics not claimed; Open not claimed; Dynamic not claimed
+conformance: 5 passed, 0 failed, 13 skipped (features 0x700)
 ```
 
 So that runtime conforms to Core and Circuit. Any program built with `include/qarm.h` runs on it:
@@ -131,6 +131,14 @@ So that runtime conforms to Core and Circuit. Any program built with `include/qa
   - `qarm_ev_steps_table` writes a product formula as an ansatz table, for a QPU.
 
   With `steps = 0`, meet `eps` or refuse. Never report a bound that you have not proven.
+- **Dynamic** (sections 5.9, 6.8). `QDCIRC` is `QCIRC` with mid-circuit measurements, resets and
+  conditions. On a simulator, `qarm_sv.h` has all of it:
+  - `qarm_sv_dcheck` refuses the cases of 5.9;
+  - `qarm_sv_dynamic` runs the shots as trajectories into the classical registers;
+  - `qarm_sv_dwork` estimates the cost, so that you can refuse what is too large.
+
+  On a device, the corrections must happen within the shot (feed-forward). If the device cannot do that,
+  refuse; do not post-select.
 
 The full implementations to read are:
 - `runtime/qemu/qarm_qemu.c`, every profile, with libqarm as the backend;
@@ -139,6 +147,6 @@ The full implementations to read are:
 ## 7. Claiming conformance
 
 Run the conformance program on your runtime, on every architecture it supports. Then state the profiles
-it reports as passed and the specification's version, for example "Q-ARM ISA 1.2: Core, Circuit". The
+it reports as passed and the specification's version, for example "Q-ARM ISA 1.3: Core, Circuit". The
 statistical tests assume an ideal backend. On a noisy QPU they show the device's errors; judge
 conformance on its simulator.

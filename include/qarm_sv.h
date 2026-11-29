@@ -597,6 +597,118 @@ static void qarm_sv_circuit(qarm_sv *s, const qarm_circuit *c)
     }
 }
 
+/* ---------------------------------------------------------------- dynamic circuits (QDCIRC, docs/qarm_isa.md 5.9, 6.8)
+ * Each shot a trajectory: the state vector collapses at every MEASURE and RESET (Born's rule, then renormalized),
+ * and a gate whose condition does not hold is skipped. The gates before the first MEASURE, RESET or condition are
+ * the same in every shot: they run once, and each shot starts from a copy (in tr, ti). */
+#define QARM_SV_D_MAX_QUBITS 24
+#ifndef QARM_SV_D_WORK
+#define QARM_SV_D_WORK 4e10                       /* amplitude updates a QDCIRC may take on a simulator */
+#endif
+
+/* NULL, or why the table is refused (5.9); *bad: the gate */
+static const char *qarm_sv_dcheck(const qarm_dcircuit *c, uint32_t *bad)
+{
+    *bad = 0;
+    if (!c || c->qubits < 1 || c->qubits > 64) return "qubits must be 1 to 64";
+    if (c->clbits < 1 || c->clbits > 64) return "clbits must be 1 to 64";
+    if (c->flags) return "flags must be 0";
+    if (c->gates && !c->g) return "no gate table";
+    for (uint32_t i = 0; i < c->gates; i++) {
+        const qarm_gate *g = &c->g[i];
+        uint32_t cond = g->reserved;
+        *bad = i;
+        if (g->kind == QARM_G_MEASURE) {
+            if (g->q0 >= c->qubits || g->q1 >= c->clbits) return "a MEASURE's qubit or classical bit is out of range";
+        } else if (g->kind == QARM_G_RESET) {
+            if (g->q0 >= c->qubits) return "a RESET's qubit is out of range";
+        } else if (!qarm_sv_gate_ok(g, c->qubits)) {
+            return "a gate's kind or qubits";
+        }
+        if (!QARM_COND_VALID(cond)) return "a condition with bits QARM_IF does not set";
+        if (cond && (QARM_COND_LO(cond) + QARM_COND_N(cond) > c->clbits || QARM_COND_V(cond) >> QARM_COND_N(cond)))
+            return "a condition on classical bits out of range, or a value wider than its bits";
+    }
+    return 0;
+}
+
+static int qarm_sv_dtaken(uint32_t cond, uint64_t reg)
+{
+    if (!cond) return 1;
+    uint64_t mask = (1ULL << QARM_COND_N(cond)) - 1;
+    return ((reg >> QARM_COND_LO(cond)) & mask) == QARM_COND_V(cond);
+}
+
+/* the first gate that is not the same in every shot */
+static uint32_t qarm_sv_dprefix(const qarm_dcircuit *c)
+{
+    uint32_t i = 0;
+    while (i < c->gates && c->g[i].kind <= QARM_G_LAST && !c->g[i].reserved) i++;
+    return i;
+}
+
+/* measure qubit q: the outcome (u uniform in [0, 1)), the state collapsed onto it */
+static int qarm_sv_measure(qarm_sv *s, int q, double u)
+{
+    long N = 1L << s->n, m = 1L << q;
+    double p1 = 0;
+    for (long b = 0; b < N; b++)
+        if (b & m) p1 += s->re[b] * s->re[b] + s->im[b] * s->im[b];
+    int one = u < p1;
+    double p = one ? p1 : 1 - p1, f = p > 0 ? 1 / sqrt(p) : 0;
+    for (long b = 0; b < N; b++) {
+        if (!!(b & m) == one) { s->re[b] *= f; s->im[b] *= f; }
+        else s->re[b] = s->im[b] = 0;
+    }
+    return one;
+}
+
+/* shots outcomes (the classical registers); s holds 2^qubits amplitudes and its tr, ti as many. The table checked. */
+static void qarm_sv_dynamic(qarm_sv *s, const qarm_dcircuit *c, int shots, uint64_t *out, double (*uniform)(void *),
+                            void *ctx)
+{
+    static const double one = 1;
+    long N = 1L << s->n;
+    qarm_op ops[16];
+    uint32_t pre = qarm_sv_dprefix(c);
+    for (long b = 0; b < N; b++) s->re[b] = s->im[b] = 0;
+    s->re[0] = 1;
+    for (uint32_t i = 0; i < pre; i++) {
+        int k = qarm_sv_lower(&c->g[i], ops);
+        for (int j = 0; j < k; j++) qarm_sv_apply(s, s->re, s->im, &ops[j], qarm_sv_angle(&ops[j], &one));
+    }
+    for (long b = 0; b < N; b++) { s->tr[b] = s->re[b]; s->ti[b] = s->im[b]; }
+    for (int shot = 0; shot < shots; shot++) {
+        if (shot)
+            for (long b = 0; b < N; b++) { s->re[b] = s->tr[b]; s->im[b] = s->ti[b]; }
+        uint64_t reg = 0;
+        for (uint32_t i = pre; i < c->gates; i++) {
+            const qarm_gate *g = &c->g[i];
+            if (!qarm_sv_dtaken(g->reserved, reg)) continue;
+            if (g->kind == QARM_G_MEASURE) {
+                int r = qarm_sv_measure(s, g->q0, uniform(ctx));
+                reg = (reg & ~(1ULL << g->q1)) | (uint64_t)r << g->q1;
+            } else if (g->kind == QARM_G_RESET) {
+                if (qarm_sv_measure(s, g->q0, uniform(ctx))) {
+                    qarm_op x = {QARM_X, g->q0, 0, 0, 0, 0, 0, 0};
+                    qarm_sv_apply(s, s->re, s->im, &x, 0);
+                }
+            } else {
+                int k = qarm_sv_lower(g, ops);
+                for (int j = 0; j < k; j++) qarm_sv_apply(s, s->re, s->im, &ops[j], qarm_sv_angle(&ops[j], &one));
+            }
+        }
+        out[shot] = reg;
+    }
+}
+
+/* the amplitude updates qarm_sv_dynamic takes, about: for a refusal above QARM_SV_D_WORK */
+static double qarm_sv_dwork(const qarm_dcircuit *c, int shots)
+{
+    uint32_t pre = qarm_sv_dprefix(c);
+    return (double)(1L << (c->qubits < 40 ? c->qubits : 40)) * ((double)pre + (double)shots * (double)(c->gates - pre + 1));
+}
+
 /* ---------------------------------------------------------------- time evolution (QEVOLVE, docs/qarm_isa.md 6.6)
  * <init| exp(iHt) O exp(-iHt) |init> for each t of a qarm_evolution, with a bound D0 that holds for every t:
  *   |result - exact| <= D0 (rounding aside); for qDRIFT, |E[result] - exact| <= D0 and se is the standard error.

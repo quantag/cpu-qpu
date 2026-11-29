@@ -709,6 +709,66 @@ done:
     return rc;
 }
 
+/* ---------------------------------------------------------------- QDCIRC (1.3) */
+static double uniform_ctx(void *ctx) { (void)ctx; return uniform(); }
+
+int qarm_rt_dcircuit(const qarm_dcircuit *c, int shots, uint64_t *out)
+{
+    config();
+    uint32_t bad;
+    const char *why = qarm_sv_dcheck(c, &bad);
+    if (shots < 1 || !out) { qarm_note("QDCIRC refused: %d shots", shots); return -1; }
+    if (why) {
+        if (c && c->gates && c->g && bad < c->gates) qarm_note("QDCIRC refused: gate %u: %s", bad, why);
+        else qarm_note("QDCIRC refused: %s", why);
+        return -1;
+    }
+    int meas = 0, resets = 0, conds = 0, rc = -1;
+    for (uint32_t i = 0; i < c->gates; i++) {
+        meas += c->g[i].kind == QARM_G_MEASURE;
+        resets += c->g[i].kind == QARM_G_RESET;
+        conds += c->g[i].reserved != 0;
+    }
+    char where[300];
+    if (cfg.backend == B_IBM) {
+        qcirc q = {0};
+        q.qubits = (int)c->qubits;
+        q.clbits = (int)c->clbits;
+        qarm_op ops[16];
+        for (uint32_t i = 0; i < c->gates; i++) {
+            const qarm_gate *g = &c->g[i];
+            if (g->kind == QARM_G_MEASURE) { qc_add_if(&q, G_MEASURE, g->q0, g->q1, 0, g->reserved); continue; }
+            if (g->kind == QARM_G_RESET) { qc_add_if(&q, G_RESET, g->q0, 0, 0, g->reserved); continue; }
+            int k = qarm_sv_lower(g, ops);
+            for (int j = 0; j < k; j++) {
+                static const int map[] = {[QARM_X] = G_X, [QARM_H] = G_H, [QARM_CX] = G_CX, [QARM_CZ] = G_CZ,
+                                          [QARM_RY] = G_RY, [QARM_RZ] = G_RZ};
+                qc_add_if(&q, map[ops[j].kind], ops[j].q0, ops[j].q1, ops[j].scale, g->reserved);
+            }
+        }
+        rc = sample_ibm(NULL, &q, shots, out, "QDCIRC", where, sizeof where);
+        qc_free(&q);
+    } else {
+        if (c->qubits > MAX_QUBITS || qarm_sv_dwork(c, shots) > QARM_SV_D_WORK) {
+            qarm_note("QDCIRC refused: %u qubits and %d shots: more than the simulator takes (%d qubits, %.0e amplitude "
+                      "updates)", c->qubits, shots, MAX_QUBITS, QARM_SV_D_WORK);
+            return -1;
+        }
+        long N = 1L << c->qubits;
+        double *buf = malloc(sizeof *buf * 4 * (size_t)N);
+        if (!buf) { qarm_note("QDCIRC refused: out of memory"); return -1; }
+        qarm_sv s = {(int)c->qubits, buf, buf + N, buf + 2 * N, buf + 3 * N, NULL, NULL};
+        qarm_sv_dynamic(&s, c, shots, out, uniform_ctx, NULL);
+        free(buf);
+        snprintf(where, sizeof where, "the state vector (one trajectory per shot)");
+        rc = 1;
+    }
+    if (rc > 0)
+        qarm_note("QDCIRC: %u qubits, %u classical bits, %u gates (%d measurements, %d resets, %d conditional), %d shots on %s",
+                  c->qubits, c->clbits, c->gates, meas, resets, conds, shots, where);
+    return rc;
+}
+
 int qarm_rt_rand(void *buf, int n)
 {
     config();
@@ -744,7 +804,7 @@ int qarm_rt_caps(qarm_capabilities *caps)
     memset(caps, 0, sizeof *caps);
     caps->version = 1;
     caps->features = QARM_F_VQE | QARM_F_CIRC | QARM_F_RAND | QARM_F_CAPS | QARM_F_VSAMPLE | QARM_F_ASYNC
-                     | QARM_F_EVOLVE | QARM_F_LINDBLAD;   /* natively */
+                     | QARM_F_EVOLVE | QARM_F_LINDBLAD | QARM_F_DCIRC;   /* natively */
     caps->qubits = MAX_QUBITS;
     const char *name = cfg.backend == B_EXACT ? "exact" : cfg.backend == B_SIMULATOR ? "simulator" : "ibm";
     if (cfg.backend == B_IBM) {

@@ -17,14 +17,16 @@
 #else
 #endif
 
-void qc_add(qcirc *c, int kind, int q0, int q1, double a)
+void qc_add_if(qcirc *c, int kind, int q0, int q1, double a, uint32_t cond)
 {
     if (c->n == c->cap) {
         c->cap = c->cap ? 2 * c->cap : 64;
         c->g = realloc(c->g, sizeof *c->g * (size_t)c->cap);
     }
-    c->g[c->n++] = (qgate){kind, q0, q1, a};
+    c->g[c->n++] = (qgate){kind, q0, q1, a, cond};
 }
+
+void qc_add(qcirc *c, int kind, int q0, int q1, double a) { qc_add_if(c, kind, q0, q1, a, 0); }
 
 void qc_free(qcirc *c) { free(c->g); c->g = NULL; c->n = c->cap = 0; }
 
