@@ -4,7 +4,7 @@
 name: qcpucc
 on:
   push:
-    branches: [main, x86-stack]
+    branches: [main]
   pull_request:
   workflow_dispatch:
 jobs:
