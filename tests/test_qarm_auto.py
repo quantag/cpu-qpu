@@ -7,7 +7,9 @@ docs/qarm_auto.md).
   2. tests/qarm_auto_cases.c: every loop gets the remark its comment expects: QSEARCH, QMIN, QCOUNT or QAMPEST
      (rewritten), missed (marked, but not a loop the mark allows: side effects, a bound over 65536, a start of 1, a
      step of 2, a maximum, an inverted update, a store; a sum of values of no known width, a signed char, a capped
-     count, a product), candidate (unmarked, or a count in a QARM_AUTO function). The IR verifies;
+     count, a product; a table shorter than the loop, a body whose reads of x meet the loop twice), candidate
+     (unmarked, or a count in a QARM_AUTO function). Loops that call nothing and read tables (table[x] == target,
+     a[x] == key, a function of x alone) are rewritten from the body. The IR verifies;
      -qarm-auto=all-estimate rewrites the unmarked count and sum too.
   3. The rewritten loops keep their promises, on this CPU with a stand-in coprocessor (tests/qarm_auto_fake.c)
      that answers differently from the loops (the largest solution, the last minimizer), the same way, or not at
@@ -20,6 +22,9 @@ docs/qarm_auto.md).
      test_qarm_qemu) the same answers, from QSEARCH and QMIN.
   5. examples/qarm/estimate.c, plain C with QARM_ESTIMATE: exact, bound 0, on this CPU; under qarm_exec.py and QEMU
      (seeded) estimates from QCOUNT and QAMPEST within the bounds they print.
+  6. examples/qarm/tables.c, loops over arrays filled at run time, no helper functions: the same search and minimum
+     answers everywhere, from QSEARCH and QMIN, and counts and an average within their bounds; its second count,
+     after the data change, from a new oracle (QEMU builds it from the data at the time of the call).
 Run: python3 -m tests.test_qarm_auto"""
 import os, re, shutil, subprocess, sys, tempfile
 from tests.test_qarm_exec import ROOT, sh
@@ -30,14 +35,20 @@ FAKE = os.path.join(ROOT, "tests", "qarm_auto_fake.c")
 RUNTIME = os.path.join(ROOT, "compiler", "qarm_auto.c")
 DEMO = os.path.join(ROOT, "examples", "qarm", "auto.c")
 ESTIMATE = os.path.join(ROOT, "examples", "qarm", "estimate.c")
+TABLES = os.path.join(ROOT, "examples", "qarm", "tables.c")
 KINDS = ("QSEARCH", "QMIN", "QCOUNT", "QAMPEST")
 
 
-def estimates(out):
-    """examples/qarm/estimate.c's two lines: [(value, bound), (value, bound)]"""
+def estimates(out, n):
+    """an example's estimate lines, "... VALUE (bound B)": [(value, bound)] * n"""
     m = re.findall(r"(-?[\d.]+) (?:on average )?\(bound ([\d.]+)\)", out)
-    assert len(m) == 2, out
+    assert len(m) == n, out
     return [(float(a), float(b)) for a, b in m]
+
+
+def exact_lines(out):
+    """the lines with no bound: answers that must be the same everywhere"""
+    return [l for l in out.splitlines() if "(bound" not in l]
 
 
 def within(got, exact, integral):
@@ -95,7 +106,7 @@ def main():
                 assert kinds.get(n) == [m.group(1)], (n, line, kinds.get(n))
                 checked += 1
         total = {k: sum(v.count(k) for v in kinds.values()) for k in KINDS + ("missed", "candidate", "?")}
-        assert total == {"QSEARCH": 7, "QMIN": 5, "QCOUNT": 5, "QAMPEST": 5, "missed": 11, "candidate": 23, "?": 0}, total
+        assert total == {"QSEARCH": 10, "QMIN": 7, "QCOUNT": 7, "QAMPEST": 7, "missed": 13, "candidate": 33, "?": 0}, total
         p = sh(cc + ["-Xclang", "-load", "-Xclang", plugin, "-mllvm", "-qarm-auto=all-estimate", "-Rpass=qarm-auto", "-c", CASES, "-o", os.path.join(d, "c.o")])
         for line, kind in (("long unmarked_sum", "QAMPEST"), ("int unmarked(void)", "QSEARCH"), ("QARM_AUTO int count", "QCOUNT")):
             n = next(i for i, l in enumerate(src, 1) if l.startswith(line))
@@ -167,47 +178,49 @@ def main():
                     ran.append("QEMU (x86-64)")
         print("4) examples/qarm/auto.c: the same answers on " + ", ".join(ran) + "; QSEARCH and QMIN under the runtimes")
 
-        # 5. examples/qarm/estimate.c
-        host = os.path.join(d, "est_host")
-        sh(cc + [ESTIMATE, RUNTIME, "-o", host])
-        sh([clang, "-O1", "-iquote", INC, ESTIMATE, "-o", plain])
-        want = sh([plain]).stdout
-        exact = estimates(want)
-        assert sh([host]).stdout == want and all(b == 0 for _, b in exact) and exact[0][0] == 56, want
-        ran = ["this CPU (exact)"]
-        seeded = dict(os.environ, QCPU_SEED="1", QARM_SEED="1")
-        if sys.platform == "linux" and shutil.which("aarch64-linux-gnu-gcc"):
-            a64 = os.path.join(d, "est.a64")
-            sh(cc + ["--target=aarch64-linux-gnu", ESTIMATE, RUNTIME, "-o", a64])
-            try:
-                import unicorn  # noqa: F401
-                p = sh([sys.executable, os.path.join(ROOT, "qarm_exec.py"), a64], env=seeded)
-                got = estimates(p.stdout)
-                assert "QCOUNT" in p.stderr and "QAMPEST" in p.stderr and all(b > 0 for _, b in got), p.stdout + p.stderr
+        # 5. examples/qarm/estimate.c, 6. examples/qarm/tables.c: exact lines equal, estimates within their bounds
+        for part, src, n, kinds, first in ((5, ESTIMATE, 2, ("QCOUNT", "QAMPEST"), 56),
+                                           (6, TABLES, 3, ("QSEARCH", "QMIN", "QCOUNT", "QAMPEST"), 59)):
+            name = os.path.splitext(os.path.basename(src))[0]
+            host = os.path.join(d, name + "_host")
+            sh(cc + [src, RUNTIME, "-o", host])
+            sh([clang, "-O1", "-iquote", INC, src, "-o", plain])
+            want = sh([plain]).stdout
+            exact = estimates(want, n)
+            assert sh([host]).stdout == want and all(b == 0 for _, b in exact) and exact[0][0] == first, want
+
+            def agrees(p):
+                got = estimates(p.stdout, n)
+                assert all(k in p.stderr for k in kinds) and all(b > 0 for _, b in got), p.stdout + p.stderr
+                assert exact_lines(p.stdout) == exact_lines(want), p.stdout
                 within(got, exact, True)
-                ran.append("qarm_exec.py")
-            except ImportError:
-                pass
-            from tests.test_qarm_qemu import find_qemu
-            q, inc, why = find_qemu()
-            if not why:
-                plug = os.path.join(d, "qemu", "libqarm-qemu.so") + ",helper=" + os.path.join(ROOT, "tools", "qarm_oracle.py")
-                sysroot = [] if os.uname().machine == "aarch64" else ["-L", "/usr/aarch64-linux-gnu"]
-                p = sh([q] + sysroot + ["-plugin", plug, a64], env=seeded)
-                got = estimates(p.stdout)
-                assert "QCOUNT" in p.stderr and "QAMPEST" in p.stderr and all(b > 0 for _, b in got), p.stdout + p.stderr
-                within(got, exact, True)
-                ran.append("QEMU (arm64)")
-                q86 = os.path.join(os.path.dirname(q), "qemu-x86_64")
-                if os.uname().machine == "x86_64" and os.path.exists(q86):
-                    x64 = os.path.join(d, "est.x64")
-                    sh(cc + [ESTIMATE, RUNTIME, "-o", x64])
-                    p = sh([q86, "-plugin", plug, x64], env=seeded)
-                    got = estimates(p.stdout)
-                    assert "QCOUNT" in p.stderr and "QAMPEST" in p.stderr and all(b > 0 for _, b in got), p.stdout + p.stderr
-                    within(got, exact, True)
-                    ran.append("QEMU (x86-64)")
-        print("5) examples/qarm/estimate.c: " + ", ".join(ran) + "; QCOUNT and QAMPEST within their bounds")
+
+            ran = ["this CPU (exact)"]
+            seeded = dict(os.environ, QCPU_SEED="1", QARM_SEED="1")
+            if sys.platform == "linux" and shutil.which("aarch64-linux-gnu-gcc"):
+                a64 = os.path.join(d, name + ".a64")
+                sh(cc + ["--target=aarch64-linux-gnu", src, RUNTIME, "-o", a64])
+                try:
+                    import unicorn  # noqa: F401
+                    agrees(sh([sys.executable, os.path.join(ROOT, "qarm_exec.py"), a64], env=seeded))
+                    ran.append("qarm_exec.py")
+                except ImportError:
+                    pass
+                from tests.test_qarm_qemu import find_qemu
+                q, inc, why = find_qemu()
+                if not why:
+                    plug = os.path.join(d, "qemu", "libqarm-qemu.so") + ",helper=" + os.path.join(ROOT, "tools", "qarm_oracle.py")
+                    sysroot = [] if os.uname().machine == "aarch64" else ["-L", "/usr/aarch64-linux-gnu"]
+                    agrees(sh([q] + sysroot + ["-plugin", plug, a64], env=seeded))
+                    ran.append("QEMU (arm64)")
+                    q86 = os.path.join(os.path.dirname(q), "qemu-x86_64")
+                    if os.uname().machine == "x86_64" and os.path.exists(q86):
+                        x64 = os.path.join(d, name + ".x64")
+                        sh(cc + [src, RUNTIME, "-o", x64])
+                        agrees(sh([q86, "-plugin", plug, x64], env=seeded))
+                        ran.append("QEMU (x86-64)")
+            print(f"{part}) examples/qarm/{name}.c: " + ", ".join(ran) + f"; {', '.join(kinds)}: exact answers equal, "
+                  "estimates within their bounds")
     print("PASS")
 
 

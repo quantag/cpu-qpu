@@ -8,7 +8,8 @@
 //   ... -Xclang -load -Xclang QArmAuto.so -mllvm -qarm-auto=all          every eligible loop
 //   ... -Rpass=qarm-auto  -Rpass-missed=qarm-auto  -Rpass-analysis=qarm-auto     what it did, did not, could do
 //
-// Counts and sums (QCOUNT, QAMPEST), in QARM_ESTIMATE functions, are below, before the pass.
+// Counts and sums (QCOUNT, QAMPEST), in QARM_ESTIMATE functions, are below, before the pass. A loop that calls no
+// function (if (table[x] == key) return x;) gets one from its body first: "loops with no call" below.
 //
 // The loops, as clang writes them before inlining (top-tested, the induction variable x from 0 by 1 to a constant
 // N <= 65536, nothing else changing from one iteration to the next):
@@ -34,6 +35,7 @@
 #include "llvm/IR/Dominators.h"
 #include "llvm/IR/IRBuilder.h"
 #include "llvm/IR/Instructions.h"
+#include "llvm/IR/MDBuilder.h"
 #include "llvm/IR/IntrinsicInst.h"
 #include "llvm/IR/Module.h"
 #include "llvm/IR/PatternMatch.h"
@@ -216,6 +218,200 @@ static FunctionCallee runtimeMin(Module &M)
     LLVMContext &C = M.getContext();
     auto *P = PointerType::get(C, 0);
     return M.getOrInsertFunction("__qarm_auto_min", FunctionType::get(Type::getInt32Ty(C), {P, Type::getInt32Ty(C), P, P}, false));
+}
+
+// ---------------------------------------------------------------- loops with no call: the body's function of x
+// for (x = 0; x < N; x++) if (table[x] == key) return x;       (a search, and so on for the other kinds)
+// When the loop calls nothing, the part of its body computed from x, constants, memory (global arrays, or arrays
+// through a pointer the loop does not change) and values the loop does not change (key, the pointer) is moved
+// into a function of x, if it meets the rest of the loop in one value: arithmetic, casts, comparisons, selects and
+// loads. The values the loop does not change reach the function through internal globals, set before the loop.
+// The loop calls that function, and the matchers below see the loop they know. Not rewritten after all, the
+// function is copied back: the loop is as it was.
+struct Outlined {
+    CallInst *Call = nullptr;                    // in the loop
+    Function *Fn = nullptr;
+    SmallVector<std::pair<GlobalVariable *, Value *>, 4> Captured;     // the global, the value it holds
+    SmallVector<StoreInst *, 4> Stores;          // in the preheader
+    std::string Desc;                            // for remarks: table[x], arg1[x], x
+};
+
+static bool invariantIn(const Loop *L, Value *V)
+{
+    if (isa<Constant>(V)) return true;
+    if (isa<Argument>(V)) return true;
+    auto *I = dyn_cast<Instruction>(V);
+    return I && !L->contains(I);
+}
+
+static bool sliceable(const Loop *L, Instruction &I)
+{
+    if (auto *Ld = dyn_cast<LoadInst>(&I)) {
+        if (!Ld->isSimple()) return false;
+        Value *Base = getUnderlyingObject(Ld->getPointerOperand());
+        return isa<GlobalVariable>(Base) || (!isa<AllocaInst>(Base) && invariantIn(L, Base));
+    }
+    return isa<BinaryOperator>(I) || isa<CastInst>(I) || isa<ICmpInst>(I) || isa<SelectInst>(I) || isa<GetElementPtrInst>(I);
+}
+
+static bool narrowEnough(Type *T)
+{
+    return T->isIntegerTy(1) || T->isIntegerTy(8) || T->isIntegerTy(16) || T->isIntegerTy(32);
+}
+
+static bool hasCall(const Loop *L)
+{
+    for (BasicBlock *BB : L->blocks())
+        for (Instruction &I : *BB)
+            if (auto *CB = dyn_cast<CallBase>(&I))
+                if (!isa<DbgInfoIntrinsic>(CB) && !(isa<IntrinsicInst>(CB) && onlyHarmless(I))) return true;
+    return false;
+}
+
+static bool outline(Module &M, const Canon &C, Outlined &O, std::string &why)
+{
+    const Loop *Lp = C.L;
+    BasicBlock *Latch = Lp->getLoopLatch();
+    Value *Step = C.IV->getIncomingValueForBlock(Latch);
+    // S: the loop's instructions computed from x, constants, memory and values the loop does not change; in the
+    // order found, which puts every operand before its users
+    SmallVector<Instruction *, 32> S;
+    SmallPtrSet<Value *, 32> in;
+    for (bool grew = true; grew;) {
+        grew = false;
+        for (BasicBlock *BB : Lp->blocks()) {
+            if (BB == C.Header) continue;
+            for (Instruction &I : *BB) {
+                if (in.count(&I) || &I == Step || !sliceable(Lp, I)) continue;
+                bool ok = true;
+                for (Value *Op : I.operands())
+                    if (Op != C.IV && !in.count(Op) && !invariantIn(Lp, Op)) ok = false;
+                if (ok) { S.push_back(&I); in.insert(&I); grew = true; }
+            }
+        }
+    }
+    // the one value where it meets the rest of the loop
+    Instruction *V = nullptr;
+    for (Instruction *I : S)
+        for (User *U : I->users())
+            if (!in.count(U)) {
+                if (V && V != I) { why = "the loop's reads of x meet the rest of the loop in more than one value"; return false; }
+                V = I;
+            }
+    if (!V) { why = "the loop computes nothing from x"; return false; }
+    while (!narrowEnough(V->getType()) && isa<CastInst>(V) && in.count(V->getOperand(0)))
+        V = cast<Instruction>(V->getOperand(0));                // s += table8[x]: the byte, widened in the loop
+    if (!narrowEnough(V->getType())) { why = "the value the loop computes from x is not an int, a short, a char or a bool"; return false; }
+    // the slice V needs, in S's order
+    SmallPtrSet<Value *, 32> need;
+    need.insert(V);
+    for (auto it = S.rbegin(); it != S.rend(); ++it)
+        if (need.count(*it))
+            for (Value *Op : (*it)->operands())
+                if (in.count(Op) || Op == C.IV) need.insert(Op);
+    if (!need.count(C.IV)) { why = "the loop computes nothing from x"; return false; }
+    // a global array indexed by x itself must have N entries; the arrays read at an index computed from x name it
+    SmallVector<std::string, 2> arrays;
+    for (Instruction *I : S)
+        if (auto *Ld = dyn_cast<LoadInst>(I); Ld && need.count(I)) {
+            auto *Addr = dyn_cast<Instruction>(Ld->getPointerOperand());
+            if (!Addr || !in.count(Addr)) continue;                    // key, a value the loop does not change
+            Value *Base = getUnderlyingObject(Ld->getPointerOperand());
+            std::string nm = isa<GlobalVariable>(Base) ? Base->getName().str()
+                             : isa<Argument>(Base) ? "arg" + std::to_string(cast<Argument>(Base)->getArgNo() + 1) : "an array";
+            if (std::find(arrays.begin(), arrays.end(), nm + "[x]") == arrays.end()) arrays.push_back(nm + "[x]");
+            auto *G = dyn_cast<GlobalVariable>(Base);
+            auto *A = G ? dyn_cast<ArrayType>(G->getValueType()) : nullptr;
+            auto *Gep = dyn_cast<GetElementPtrInst>(Ld->getPointerOperand());
+            if (A && Gep && Gep->getNumIndices() >= 1 && Gep->getPointerOperand() == G) {
+                Value *Idx = Gep->getOperand(Gep->getNumOperands() - 1);
+                while (auto *Cast = dyn_cast<CastInst>(Idx)) Idx = Cast->getOperand(0);
+                if (Idx == C.IV && A->getNumElements() < C.N) {
+                    why = "the table " + G->getName().str() + " has fewer entries than the loop's bound"; return false;
+                }
+            }
+        }
+    O.Desc = arrays.empty() ? "x" : arrays[0];
+    for (size_t i = 1; i < arrays.size(); i++) O.Desc += (i + 1 == arrays.size() ? " and " : ", ") + arrays[i];
+    O.Desc = "a function of " + O.Desc;
+    LLVMContext &Ctx = M.getContext();
+    Function *F = C.Header->getParent();
+    std::string name = (F->getName() + ".qarmx").str();
+    Function *G = Function::Create(FunctionType::get(V->getType(), {Type::getInt32Ty(Ctx)}, false),
+                                   GlobalValue::InternalLinkage, name, M);
+    BasicBlock *Entry = BasicBlock::Create(Ctx, "entry", G);
+    IRBuilder<> B(Entry);
+    IRBuilder<> Pre(C.Pre->getTerminator());
+    ValueToValueMapTy VM;
+    VM[C.IV] = G->getArg(0);
+    auto capture = [&](Value *Op) -> Value * {           // a value the loop does not change, through a global
+        if (Value *R = VM.lookup(Op)) return R;
+        auto *Gv = new GlobalVariable(M, Op->getType(), false, GlobalValue::InternalLinkage, Constant::getNullValue(Op->getType()),
+                                      (name + ".in").c_str());
+        O.Captured.push_back({Gv, Op});
+        O.Stores.push_back(Pre.CreateStore(Op, Gv));
+        Value *R = B.CreateLoad(Op->getType(), Gv, Op->hasName() ? Op->getName() : "in");
+        VM[Op] = R;
+        return R;
+    };
+    for (Instruction *I : S)
+        if (need.count(I)) {
+            Instruction *K = I->clone();
+            for (Use &Op : K->operands()) {
+                Value *X = Op.get();
+                if (Value *R = VM.lookup(X)) Op.set(R);
+                else if (!isa<Constant>(X)) Op.set(capture(X));
+            }
+            B.Insert(K);
+            VM[I] = K;
+        }
+    B.CreateRet(VM[V]);
+    // the loop calls it in V's place; inlined there again at -O1
+    IRBuilder<> L(V);
+    O.Call = L.CreateCall(G, {C.IV});
+    O.Call->addFnAttr(Attribute::AlwaysInline);
+    O.Fn = G;
+    // what is known of its result (table8[x] & 0x7f: 7 bits) stays known in the loop, as the sum's width needs
+    if (auto *IT = dyn_cast<IntegerType>(V->getType()); IT && IT->getBitWidth() > 1) {
+        KnownBits KB = computeKnownBits(VM[V], M.getDataLayout());
+        unsigned lz = KB.countMinLeadingZeros(), w = IT->getBitWidth();
+        if (lz > 0 && lz < w) {
+            MDBuilder MB(Ctx);
+            O.Call->setMetadata(LLVMContext::MD_range, MB.createRange(APInt(w, 0), APInt(w, 1).shl(w - lz)));
+        }
+    }
+    V->replaceAllUsesWith(O.Call);
+    for (auto it = S.rbegin(); it != S.rend(); ++it)
+        if ((*it)->use_empty()) (*it)->eraseFromParent();
+    return true;
+}
+
+// not rewritten: back as it was. The function is one block, copied in before the call (no new blocks: the loop
+// information stays valid); its reads of the globals become the values again
+static void inlineBack(Outlined &O)
+{
+    ValueToValueMapTy VM;
+    VM[O.Fn->getArg(0)] = O.Call->getArgOperand(0);
+    Value *R = nullptr;
+    for (Instruction &I : O.Fn->getEntryBlock()) {
+        if (auto *Ret = dyn_cast<ReturnInst>(&I)) { R = Ret->getReturnValue(); break; }
+        if (auto *Ld = dyn_cast<LoadInst>(&I)) {
+            auto c = std::find_if(O.Captured.begin(), O.Captured.end(), [&](auto &p) { return p.first == Ld->getPointerOperand(); });
+            if (c != O.Captured.end()) { VM[&I] = c->second; continue; }
+        }
+        Instruction *K = I.clone();
+        for (Use &Op : K->operands())
+            if (Value *X = VM.lookup(Op.get())) Op.set(X);
+        K->insertBefore(O.Call);
+        VM[&I] = K;
+    }
+    Value *X = VM.lookup(R);
+    O.Call->replaceAllUsesWith(X ? X : R);
+    O.Call->eraseFromParent();
+    O.Fn->eraseFromParent();
+    for (StoreInst *St : O.Stores) St->eraseFromParent();
+    for (auto &c : O.Captured) c.first->eraseFromParent();
+    O = Outlined();
 }
 
 // ---------------------------------------------------------------- search
@@ -675,16 +871,22 @@ struct QArmAuto : PassInfoMixin<QArmAuto> {
                 Min R;
                 Est E;
                 bool ok = canon(L, C, why);
+                Outlined O;
+                if (ok && !hasCall(L) && !outline(M, C, O, why)) { why = "the loop calls no function, and " + why; ok = false; }
                 bool isSearch = ok && matchSearch(C, S, why);
                 bool isMin = ok && !isSearch && matchMin(C, R, why2);
                 bool isEst = ok && !isSearch && !isMin && matchEst(C, M.getDataLayout(), E, why3);
                 const char *kind = isSearch ? "search" : isMin ? "minimum" : isEst && E.Count ? "count" : "sum";
                 std::string fn = isSearch ? S.Pred->getName().str() : isMin ? R.Cost->getName().str() : isEst ? E.Fn->getName().str() : "";
+                if (O.Call && !fn.empty()) fn = O.Desc;                    // the loop's own reads: a function of table[x]
+                else if (!fn.empty()) fn += "(x)";
+                bool rewritten = ((isSearch || isMin) && enabled) || (isEst && estimate);
+                if (O.Call && !rewritten) inlineBack(O);
                 if ((isSearch || isMin) && enabled) {
                     if (isSearch) searches.push_back(S); else mins.push_back(R);
                     ORE.emit([&] {
                         return OptimizationRemark(DEBUG_NAME, isSearch ? "QSEARCH" : "QMIN", L->getStartLoc(), L->getHeader())
-                               << "a " << kind << " over " << fn << "(x), x < " << ore::NV("N", C.N) << ": "
+                               << "a " << kind << " over " << fn << ", x < " << ore::NV("N", C.N) << ": "
                                << (isSearch ? "QSEARCH (any solution; the loop checks it, and runs in full when none is found)"
                                             : "QMIN (a minimizer with high probability; the loop runs as written without a coprocessor)");
                     });
@@ -692,7 +894,7 @@ struct QArmAuto : PassInfoMixin<QArmAuto> {
                     ests.push_back(E);
                     ORE.emit([&] {
                         auto Rm = OptimizationRemark(DEBUG_NAME, E.Count ? "QCOUNT" : "QAMPEST", L->getStartLoc(), L->getHeader());
-                        Rm << "a " << kind << " over " << fn << "(x), x < " << ore::NV("N", C.N);
+                        Rm << "a " << kind << " over " << fn << ", x < " << ore::NV("N", C.N);
                         if (!E.Count) Rm << " of " << ore::NV("K", E.K) << "-bit values";
                         Rm << ": " << (E.Count ? "QCOUNT" : "QAMPEST")
                            << " (an estimate, its bound in qarm_auto_error(); the loop runs as written without a coprocessor)";
@@ -702,7 +904,7 @@ struct QArmAuto : PassInfoMixin<QArmAuto> {
                     bool est = isEst;
                     ORE.emit([&] {
                         return OptimizationRemarkAnalysis(DEBUG_NAME, "Candidate", L->getStartLoc(), L->getHeader())
-                               << "a " << kind << " over " << fn << "(x), x < " << ore::NV("N", C.N)
+                               << "a " << kind << " over " << fn << ", x < " << ore::NV("N", C.N)
                                << (est ? ": mark the function QARM_ESTIMATE (qarm_auto.h), or compile with -mllvm -qarm-auto=all-estimate, "
                                          "to estimate it on the coprocessor"
                                        : ": mark the function QARM_AUTO (qarm_auto.h), or compile with -mllvm -qarm-auto=all, to give it to the coprocessor");

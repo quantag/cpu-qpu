@@ -126,6 +126,29 @@ the same way, since the ABI leaves a bool's upper bits undefined. The wrapper ca
 | sum: the only values that change are x and s; `s += v` where v is f(x) through casts and constant arithmetic, of at most 16 bits that the compiler can see (an `unsigned char` or `unsigned short` result, a mask such as `& 0xff`, a bool); s an integer of 32 bits or more, a `float` or a `double` | QAMPEST estimates the mean of values in 0 … 2^k − 1; a sum of a bool is a count |
 | no other side effects in the loop, and no value computed in it used after it, except x, the best and its argument (or the count or sum) | |
 
+**Loops that call no function** work too. They are the common form:
+
+```c
+QARM_AUTO int where(const unsigned char *a, int key)
+{
+    for (int x = 0; x < 256; x++)
+        if (a[x] == key) return x;                  /* a search over a function of arg1[x]: QSEARCH */
+    return -1;
+}
+```
+
+The pass collects the part of the body that is computed from x alone. That includes constants, loads from
+global arrays or through a pointer the loop does not change, and values the loop does not change (`key`, the
+pointer itself), combined by arithmetic, casts, comparisons and selects. It moves that part into a function
+of x, which the coprocessor gets. The values the loop does not change reach the function through internal
+globals that are set just before the loop. The loop calls the function, and is then matched as above; at
+-O1 the call is inlined back. If the loop is not rewritten after all, the function is copied back and the
+loop is as it was. That part must meet the rest of the loop in one value: the condition of a search or
+count, the cost of a minimum, the added value of a sum. The width of a sum's values stays known
+(`bytes[x]`, `table[x] & 0xff`). A global array indexed by x itself must have at least N entries. Local
+arrays are not read this way. [examples/qarm/tables.c](../examples/qarm/tables.c) has all four kinds over
+arrays filled at run time.
+
 A signed `char`, an `int` result with no mask, or a count that the loop also reads (`if (n < 10 && ...)`) is
 left alone: its values are not known to be in range, or the count changes what the loop does.
 

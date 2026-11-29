@@ -832,8 +832,11 @@ plugin API has `qemu_plugin_write_register`.
    `tools/qarm_oracle.py` with the program's path (`qemu_plugin_path_to_binary`), `f`'s address and those
    bytes.
 2. The helper finds the load base: the one at which a function of the file has exactly these bytes. It
-   lays the file's segments out there and has qoracle build the phase oracle from `f`'s machine code, as
-   `qarm_exec.py` does. It prints the gates (x, cx, ccx, z).
+   lays the file's segments out there, with the program's data as it is now over them, and has qoracle
+   build the phase oracle from `f`'s machine code, as `qarm_exec.py` does. It prints the gates (x, cx,
+   ccx, z). The data: once per run, the helper lists the data segments (`--ranges`), and before each
+   oracle the plugin reads their bytes from guest memory and hands them over (`--memory`). So `f`'s tables
+   and the values it reads are those of the moment of the call, not the file's initial ones.
 3. libqarm (`qarm_search.c`) runs every basis input through the reversible gates to get the oracle's
    sign, checking that each work qubit returns to 0. It then simulates Grover's search (BBHT, for an
    unknown number of answers) on the 2^bits amplitudes of the search register alone. So a 1120-qubit
@@ -842,7 +845,8 @@ plugin API has `qemu_plugin_write_register`.
    classical search. "None found" (`W0 = 2`) is returned as 0 after the search budget, without a classical
    search, so a solution may still exist.
 
-Oracles are cached per function. The helper is spawned with `posix_spawn`: a `fork` from a vCPU callback
+Oracles are cached per function and the hash of the data segments' bytes: when the data change, the next
+call builds a new oracle. The helper is spawned with `posix_spawn`: a `fork` from a vCPU callback
 deadlocks on QEMU's RCU lock.
 - `tiny_search` finds `x = 3` from a 9-qubit, 21-gate oracle.
 - Code Breaker finds BYRG from `consistent()`'s 1120-qubit, 4543-gate oracle, in 0.75 s. That matches
