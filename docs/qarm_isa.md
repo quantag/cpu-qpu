@@ -1,8 +1,10 @@
-# The Q-ARM instruction set, version 1.2
+# The Q-ARM instruction set, version 1.3
 
-**Status:** version 1.2, 2026-11-28. Version 1.1 added `QEVOLVE`, time evolution with a guaranteed error bound,
-in the Dynamics profile. Version 1.2 adds `QLINDBLAD`, the same for open systems (Lindblad dynamics with Pauli
-jump operators), in the Open profile, and lets `QEVOLVE`'s qDRIFT run on QPUs. Version 1.0 was published on
+**Status:** version 1.3, 2026-11-29. Version 1.1 added `QEVOLVE`, time evolution with a guaranteed error bound,
+in the Dynamics profile. Version 1.2 added `QLINDBLAD`, the same for open systems (Lindblad dynamics with Pauli
+jump operators), in the Open profile, and let `QEVOLVE`'s qDRIFT run on QPUs. Version 1.3 adds `QDCIRC`,
+dynamic circuits: measurements in the middle of a circuit, resets, and gates conditioned on what was measured,
+in the Dynamic profile. Version 1.0 was published on
 2026-11-28 (release `isa-v1.0` of github.com/quantag/cpu-qpu). Quantag
 IT Solutions GmbH. The specification is under Apache-2.0, like the rest of this repository.
 
@@ -149,8 +151,9 @@ answer has a cheap classical check, the library MUST run it (section 6) before i
 | `QARM_F_COLLISION` | 8192 | `QCOLLISION` |
 | `QARM_F_EVOLVE` | 16384 | `QEVOLVE` (1.1) |
 | `QARM_F_LINDBLAD` | 32768 | `QLINDBLAD` (1.2) |
+| `QARM_F_DCIRC` | 65536 | `QDCIRC` (1.3) |
 
-Bits 16–31 are reserved and MUST be 0 in 1.2 (bits 15–31 in 1.1, bits 14–31 in 1.0). A runtime that returns `W0 = 1` with `W1 = 0` is a runtime
+Bits 17–31 are reserved and MUST be 0 in 1.3 (bits 16–31 in 1.2, bits 15–31 in 1.1, bits 14–31 in 1.0). A runtime that returns `W0 = 1` with `W1 = 0` is a runtime
 from before feature bits. Libraries treat it as `QARM_F_SEARCH` only.
 
 ## 5. Operands
@@ -328,6 +331,35 @@ A runtime MUST refuse with `W0 = 2` what 5.7 refuses, and also these:
 - `method` is `QDRIFT`, or `order` is 4 or 6;
 - a time is negative: an open system evolves forward only.
 
+### 5.9 Dynamic circuits (1.3)
+
+```c
+enum { QARM_G_MEASURE = 17, QARM_G_RESET = 18 };     /* besides 5.4's kinds, in a dynamic circuit only */
+#define QARM_IF(lo, n, v) (0x80000000u | ((uint32_t)(n) - 1u) << 24 | ((uint32_t)(v) & 0xffu) << 8 | (uint32_t)(lo))
+#define QARM_IF_BIT(b, v) QARM_IF(b, 1, v)
+typedef struct { uint32_t qubits, gates, clbits, flags; const qarm_gate *g; } qarm_dcircuit;   /* 24 bytes */
+```
+
+A dynamic circuit is a gate table like 5.4's, with `clbits` classical bits beside the qubits. A shot starts in
+|0…0⟩ with every classical bit 0 and runs the gates in order:
+
+- 5.4's kinds act as in 5.4.
+- `MEASURE` measures qubit `q0` in the Z basis and writes the outcome into classical bit `q1`. The qubit keeps
+  the state it collapsed to. A later `MEASURE` into the same bit overwrites it.
+- `RESET` puts qubit `q0` into |0⟩, whatever its state, without writing any classical bit.
+- `reserved` is the gate's **condition**. 0 means always. `QARM_IF(lo, n, v)` means: when classical bits
+  lo … lo+n−1, read as an n-bit number with bit lo the lowest, equal v at that point of the shot. Otherwise the
+  gate does nothing. Any kind can be conditioned, `MEASURE` and `RESET` included. 1 ≤ n ≤ 8.
+- Nothing is measured at the end. The outcome of a shot is its classical register: bit k is classical bit k.
+
+A runtime MUST refuse with `W0 = 2`:
+- `qubits` or `clbits` of 0 or above 64, `flags` ≠ 0, a null `g` with `gates` > 0;
+- a kind outside 1 … 18; a gate's qubits out of range or not distinct, as in 5.4;
+- a `MEASURE` whose `q1` is not below `clbits`;
+- a condition with bits other than those `QARM_IF` sets, with lo + n > `clbits`, or with v ≥ 2ⁿ.
+
+`reserved` stays 0 in a 5.4 table: `QCIRC` has no classical bits.
+
 ## 6. Instructions
 
 The tables give the inputs and outputs, then what every answer satisfies. "Check" is what the library
@@ -502,6 +534,22 @@ simulators only.
 
 There is no check, as for `QEVOLVE`.
 
+### 6.8 Dynamic circuits (1.3)
+
+| opcode | name | in | out |
+|---|---|---|---|
+| 0x29 | `QDCIRC` | `X1` = `qarm_dcircuit *`, `W2` = shots, `X3` = shots `uint64_t` out | `W0 = 1`: the shots' classical registers; `W0 = 2`: refused (5.9) |
+
+**The guarantee:** the shots are independent samples of the circuit run as 5.9 says, on the backend's
+hardware or simulator. On a device, measurements, resets and conditions MUST happen within the shot, while
+the qubits are coherent: feed-forward in real time. A runtime that cannot do that MUST refuse. It MUST NOT
+substitute post-selection or a deferred measurement, because those change what the circuit does when it
+reuses a qubit.
+
+A simulator MAY run each shot as a trajectory: the state vector collapses at each `MEASURE` and `RESET`. A
+runtime MAY refuse a circuit too large for it. `QSUBMIT` applies as to `QCIRC`. There is no check: the
+outcomes are samples.
+
 ## 7. Library obligations and reserved opcodes
 
 ### 7.1 Classical paths
@@ -530,9 +578,9 @@ takes on the library's obligations: the check and the classical path.
 
 | opcode | name | for |
 |---|---|---|
-| 0x29–0x2F, 0x32–0x3F | — | future variational and circuit instructions |
+| 0x2A–0x2F, 0x32–0x3F | — | future variational and circuit instructions |
 
-0x27 was reserved in 1.0 and is `QEVOLVE` in 1.1; 0x28 is `QLINDBLAD` in 1.2.
+0x27 was reserved in 1.0 and is `QEVOLVE` in 1.1; 0x28 is `QLINDBLAD` in 1.2; 0x29 is `QDCIRC` in 1.3.
 | 0x00–0x0F, 0x40–0xFF | — | reserved |
 
 Vendors MAY use opcodes 0xF0–0xFF for experiments. They MUST NOT report those instructions in the
@@ -551,10 +599,12 @@ A runtime states the profiles it implements. Its feature bits must cover them.
 | Async | `QSUBMIT`, `QPOLL`, `QWAIT` | 4096 |
 | Dynamics (1.1) | `QEVOLVE` | 16384 |
 | Open (1.2) | `QLINDBLAD` | 32768 |
+| Dynamic (1.3) | `QDCIRC` | 65536 |
 
-`qarm_exec.py` and the QEMU plugin with its oracle helper implement all seven. `qarm_exec.py` completes
+`qarm_exec.py` and the QEMU plugin with its oracle helper implement all eight. `qarm_exec.py` completes
 every request at `QSUBMIT`. The QEMU plugin submits `QEXPECTN` to libqarm, which polls an IBM job while
-the program runs. Without its oracle helper, the plugin implements Core, Variational, Circuit, Async, Dynamics and Open.
+the program runs. Without its oracle helper, the plugin implements Core, Variational, Circuit, Async, Dynamics, Open
+and Dynamic.
 
 ## 9. Conformance
 
@@ -565,12 +615,12 @@ the runtime:
 ```
 $ aarch64-linux-gnu-gcc -O1 -iquote include tests/conformance/qarm_conformance.c -o conformance -lm
 $ python3 qarm_exec.py -q conformance
-Q-ARM ISA 1.2 conformance (docs/qarm_isa.md, section 9)
+Q-ARM ISA 1.3 conformance (docs/qarm_isa.md, section 9)
 PASS QAVAIL
 PASS unassigned opcode
 ...
-profiles: Core passed; Oracle passed; Variational passed; Circuit passed; Async passed; Dynamics passed; Open passed
-conformance: 17 passed, 0 failed, 0 skipped (features 0xffff)
+profiles: Core passed; Oracle passed; Variational passed; Circuit passed; Async passed; Dynamics passed; Open passed; Dynamic passed
+conformance: 18 passed, 0 failed, 0 skipped (features 0x1ffff)
 ```
 
 Each profile of section 8 is reported in one of three ways:
@@ -584,7 +634,7 @@ Circuit.
 For each test it checks:
 
 - **the status protocol:** for example, an unassigned opcode MUST leave `W0 = 0`;
-- **the refusal cases** of 5.3 and 5.4;
+- **the refusal cases** of 5.3, 5.4 and 5.9;
 - **side effects:** registers `X5` and `X9`–`X15` (on x86-64, `R8` and `RBX`, `R9`–`R14`) are unchanged after
   every packet, and guard bytes around every output buffer are intact;
 - **the answers:** exact ones where defined, otherwise within the stated bounds, with up to three tries
@@ -597,8 +647,9 @@ conformance.
 
 ## 10. Versions
 
-This is version 1.2, packet format 2, `QCAPS.version` 1. An older runtime leaves `QEVOLVE` (1.1) and `QLINDBLAD`
-(1.2) unexecuted (`W0 = 0`), so a newer program runs on it through the library's classical path.
+This is version 1.3, packet format 2, `QCAPS.version` 1. An older runtime leaves `QEVOLVE` (1.1), `QLINDBLAD`
+(1.2) and `QDCIRC` (1.3) unexecuted (`W0 = 0`), so a newer program runs on it through the library's classical
+path.
 
 - **Minor versions** (1.1, …) may add instructions on reserved opcodes, feature bits and operand fields
   in reserved words. A program discovers additions through the feature bits. Programs and runtimes of
@@ -612,6 +663,7 @@ This is version 1.2, packet format 2, `QCAPS.version` 1. An older runtime leaves
 
 | version | date | changes |
 |---|---|---|
+| 1.3 | 2026-11-29 | `QDCIRC` (0x29, formerly reserved): dynamic circuits, with `MEASURE` into classical bits, `RESET`, and gates conditioned on up to 8 classical bits (`qarm_gate.reserved`, `QARM_IF`); the `qarm_dcircuit` table (5.9); feature bit 65536; the Dynamic profile; the conformance program's `QDCIRC` test. 25 instructions in eight profiles. |
 | 1.2.1 | 2026-11-29 | Relaxed (5.5, function operands): f may use its own stack frame (constant offsets, and local arrays read at an index from x) on AArch64 and x86-64; on x86-64 only jump tables remain excluded. Clarified: f reads memory as it is when the instruction is issued (it need not be constant in the file). No change to encodings, headers or conformance. |
 | 1.2 | 2026-11-28 | `QLINDBLAD` (0x28, formerly reserved): open-system evolution under the Lindblad equation with Pauli jump operators, with a guaranteed error bound: exact on the density matrix, Lie–Trotter or Strang, on the density matrix or by trajectories; the `qarm_lindblad` table (5.8); feature bit 32768; the Open profile; the conformance program's `QLINDBLAD` test. `QEVOLVE`'s qDRIFT on measured backends, as R random circuits (6.6). 24 instructions in seven profiles. |
 | 1.1 | 2026-11-28 | `QEVOLVE` (0x27, formerly reserved): time evolution with a guaranteed error bound, by exact evolution, product formulas of order 1, 2, 4 and 6, or qDRIFT; the `qarm_evolution` table (5.7); feature bit 16384; the Dynamics profile; the conformance program's `QEVOLVE` test. 23 instructions in six profiles. Clarified: what each check establishes (6.2), and that `W0 = 2` from an oracle instruction means none found, not none exists (QSIMON's said "f is one-to-one"). |

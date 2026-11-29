@@ -11,6 +11,8 @@
      3b. QMIN and QCOUNT: examples/qarm/partition.c (number partitioning), oracles from imbalance()'s and
      nearly_balanced()'s machine code; on the plain CPU every split is tried.
      3c. QPERIOD, QSIMON, QBV, QCOLLISION: examples/qarm/shor.c (factoring 15 and 21), hidden.c, collision.c.
+     3e. QDCIRC (1.3): examples/qarm/feedforward.c, dynamic circuits, and three tables refused; on the Fez noise
+         model as Qiskit dynamic circuits (4c).
      3d. QCIRC, QRAND, QCAPS: examples/qarm/ghz.c (a GHZ state, a Toffoli truth table), the circuit tables read
      from the program's memory; with 4's packages, the same binary on the noise model of Fez.
   5. The conformance program (tests/conformance/qarm_conformance.c, docs/qarm_isa.md): every test passes under
@@ -175,16 +177,34 @@ def main():
         print("3d) QCIRC, QRAND, QCAPS (examples/qarm/ghz.c): GHZ on 5 qubits, only 00000 and 11111; Toffoli's truth "
               "table; the plain CPU's state vector gives the same")
 
+        from tests.test_libqarm import feedforward_ok, BADDCIRC
+        fexe = os.path.join(d, "feedforward")
+        sh(cc + ["-O1", "-iquote", os.path.join(ROOT, "include"), os.path.join(ROOT, "examples", "qarm", "feedforward.c"),
+                 "-o", fexe, "-lm"])
+        p = sh(EXEC + [fexe], env=dict(os.environ, QCPU_SEED="3"))
+        feedforward_ok(p.stdout)
+        assert p.stderr.count("QDCIRC: ") == 8 and "exact simulator (one trajectory per shot)" in p.stderr, p.stderr
+        bsrc, bexe = os.path.join(d, "baddcirc.c"), os.path.join(d, "baddcirc")
+        open(bsrc, "w").write(BADDCIRC)
+        sh(cc + ["-O1", "-iquote", os.path.join(ROOT, "include"), bsrc, "-o", bexe, "-lm"])
+        p = sh(EXEC + [bexe])
+        assert p.stdout.split() == ["-1", "-1", "-1"] and p.stderr.count("QDCIRC refused") == 3, (p.stdout, p.stderr)
+        if native:
+            feedforward_ok(sh(native + [fexe]).stdout)
+        print("3e) QDCIRC (examples/qarm/feedforward.c, ISA 1.3): teleportation in every shot; the repetition code's "
+              "syndromes and corrections; p = 0.1 flips corrected in 0.97 of shots; three bad tables refused"
+              + ("; the plain CPU's trajectories give the same" if native else ""))
+
         cexe = os.path.join(d, "conformance")
         sh(cc + ["-O1", "-iquote", os.path.join(ROOT, "include"),
                  os.path.join(ROOT, "tests", "conformance", "qarm_conformance.c"), "-o", cexe, "-lm"])
         p = sh(EXEC + ["-q", cexe], check=False)
-        assert p.returncode == 0 and "conformance: 17 passed, 0 failed, 0 skipped (features 0xffff)" in p.stdout, \
+        assert p.returncode == 0 and "conformance: 18 passed, 0 failed, 0 skipped (features 0x1ffff)" in p.stdout, \
             (p.stdout, p.stderr)
         if native:
             q = sh(native + [cexe])
             assert "SKIP QAVAIL: no runtime" in q.stdout, q.stdout
-        print("5) conformance (tests/conformance/qarm_conformance.c): 17 of 17 under qarm_exec.py, features 0xffff"
+        print("5) conformance (tests/conformance/qarm_conformance.c): 18 of 18 under qarm_exec.py, features 0x1ffff"
               + ("; the plain CPU: no runtime" if native else ""))
 
         try:
@@ -217,6 +237,11 @@ def main():
             assert g and int(g[1]) + int(g[2]) > 1600 and "156 qubits, flags 2" in p.stdout, (p.stdout, p.stderr)
             assert re.search(r"QCIRC: 5 qubits, 5 gates .* on preview: noise model of fake_fez", p.stderr), p.stderr
             print(f"4b) ghz.c on the noise model of Fez: GHZ {g[1]}/{g[2]}, {g[3]} other (device errors), one job each")
+            p = sh(EXEC + ["--config", config(backend="preview", shots=2000, options={"device": "fez"}), fexe], check=False)
+            tel, raw, fixed = feedforward_ok(p.stdout, noisy=True)
+            assert p.stderr.count("on preview: noise model of fake_fez") == 8, p.stderr
+            print(f"4c) feedforward.c on the noise model of Fez, as Qiskit dynamic circuits: teleportation {tel} of 2000; "
+                  f"p = 0.1 flips: {fixed:.3f} of shots right corrected, {raw:.3f} not")
     print("PASS")
 
 

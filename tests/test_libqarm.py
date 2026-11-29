@@ -42,6 +42,40 @@ int main(void)
     return 0;
 }
 """
+FEEDFORWARD = os.path.join(ROOT, "examples", "qarm", "feedforward.c")
+BADDCIRC = r"""
+#include <stdio.h>
+#include "qarm.h"
+static const qarm_gate m[] = {{QARM_G_MEASURE, 0, 3, 0, 0, 0}};                    /* clbit 3 of 3 */
+static const qarm_gate c[] = {{QARM_G_X, 0, 0, 0, QARM_IF(1, 2, 1), 0}};          /* clbits 1, 2 of 2 */
+static const qarm_gate v[] = {{QARM_G_X, 0, 0, 0, QARM_IF(0, 1, 2), 0}};          /* 2 on one bit */
+int main(void)
+{
+    static uint64_t s[4];
+    qarm_dcircuit a = {2, 1, 3, 0, m}, b = {2, 1, 2, 0, c}, d = {2, 1, 2, 0, v};
+    printf("%d %d %d\n", qarm_drun(&a, 4, s), qarm_drun(&b, 4, s), qarm_drun(&d, 4, s));
+    return 0;
+}
+"""
+
+
+def feedforward_ok(out, noisy=False):
+    """examples/qarm/feedforward.c's output: teleportation and the repetition code right in every shot (ideal), or in
+    most (a device's noise model); the code with p = 0.1 corrects most flips. Returns the numbers for a report."""
+    t = re.search(r"back to \|0> in (\d+) of 2000 shots with the corrections, (\d+) without", out)
+    ok = [int(x) for x in re.findall(r"(?:no error|corrected): (\d+) of 2000 shots read 000", out)]
+    syn = re.findall(r"a bit flip on qubit (\d): syndrome (\d\d)", out)
+    f = re.search(r"data 000 in ([\d.]+) of the shots uncorrected, ([\d.]+) corrected", out)
+    assert t and len(ok) == 4 and f and syn == [("0", "01"), ("1", "11"), ("2", "10")], out
+    raw, fixed = float(f[1]), float(f[2])
+    if noisy:
+        assert int(t[1]) > 1800 and min(ok) > 1800 and fixed > raw + 0.1, out
+    else:
+        assert int(t[1]) == 2000 and abs(int(t[2]) - 1000) < 150 and ok == [2000] * 4, out
+        assert abs(raw - 0.729) < 0.04 and abs(fixed - 0.972) < 0.015, out
+    return int(t[1]), raw, fixed
+
+
 EXE = ".exe" if os.name == "nt" else ""
 
 ASYNC = r"""
@@ -189,10 +223,11 @@ def main():
         env = {"QARM_CONFIG": os.path.join(d, "none.json")}             # no config: the exact backend
         exe = {}
         for name, src in (("h2", H2), ("all", None), ("async", None), ("ghz", GHZ), ("badcirc", None),
-                          ("maxcut", MAXCUT), ("vsample", None), ("spin", SPIN)):
+                          ("maxcut", MAXCUT), ("vsample", None), ("spin", SPIN), ("ff", FEEDFORWARD), ("baddcirc", None)):
             if src is None:
                 src = os.path.join(d, name + ".c")
-                open(src, "w").write({"all": ALL_OPS, "async": ASYNC, "badcirc": BADCIRC, "vsample": VSAMPLE}[name])
+                open(src, "w").write({"all": ALL_OPS, "async": ASYNC, "badcirc": BADCIRC, "vsample": VSAMPLE,
+                                      "baddcirc": BADDCIRC}[name])
             for native in (False, True):
                 exe[name, native] = os.path.join(d, f"{name}_{'native' if native else 'plain'}{EXE}")
                 build(cc, src, exe[name, native], native, curl)
@@ -243,6 +278,17 @@ def main():
         assert sh([exe["badcirc", False]]).stdout.split() == ["-1", "-1"]
         print("7) QCIRC, QRAND, QCAPS: ghz.c in the plain and the native build (GHZ: only 00000 and 11111; Toffoli's "
               "truth table); a qubit out of range and a CX on one qubit refused by both")
+        for native in (False, True):
+            p = sh([exe["ff", native]], dict(env, QARM_SEED="3"))
+            feedforward_ok(p.stdout)
+        assert p.stderr.count("QDCIRC: ") == 8 and "one trajectory per shot" in p.stderr, p.stderr
+        p = sh([exe["baddcirc", True]], env)
+        assert p.stdout.split() == ["-1", "-1", "-1"] and p.stderr.count("QDCIRC refused") == 3, (p.stdout, p.stderr)
+        assert sh([exe["baddcirc", False]]).stdout.split() == ["-1", "-1", "-1"]
+        print("7d) QDCIRC (1.3): feedforward.c in the plain and the native build: teleportation 2000 of 2000, the "
+              "repetition code corrects a flip on each qubit (syndromes 01 11 10) and p = 0.1 flips (0.97 of shots "
+              "right, 0.73 without); a MEASURE or a condition past the classical bits, a value wider than its bits, "
+              "refused by both")
 
         p = sh([exe["maxcut", True]], env)
         assert "best cut 10" in p.stdout and "QVSAMPLE: 8 qubits, 1000 shots" in p.stderr, (p.stdout, p.stderr)
@@ -315,6 +361,14 @@ def main():
         assert g and int(g[3]) < 100 and "quantum hardware" in p.stdout and "flags 7 (hardware)" in p.stdout, p.stdout
         assert len(re.findall(r"QCIRC: .* shots on ibm_fez \(job mock-", p.stderr)) == 5 and "QRAND: 16 bytes" in p.stderr
         print(f"5d) ghz.c on ibm (mock): GHZ {g[1]}/{g[2]}/{g[3]}, Toffoli's table, QRAND measured, QCAPS: hardware")
+        p = sh([exe["ff", True]], {"QARM_CONFIG": cfg})
+        feedforward_ok(p.stdout)
+        assert len(re.findall(r"QDCIRC: .* shots on ibm_fez \(job mock-", p.stderr)) == 8, p.stderr
+        qasm = [pub[0] for meth, path, b in mock.log if path == "/api/v1/jobs" for pub in json.loads(b)["params"]["pubs"]]
+        dyn = [q for q in qasm if "reset $" in q]
+        assert dyn and all(re.search(r"if \(c\[\d+\] == (true|false)\) \{ if \(c\[\d+\] == ", q) for q in dyn[-1:]), dyn[-1:]
+        print("5f) QDCIRC on ibm (mock): feedforward.c as OpenQASM 3 dynamic circuits (mid-circuit measure, reset, "
+              "nested if on the syndrome bits), checked to be ISA circuits for ibm_fez: every shot as on the simulator")
         w, *c = (int(v) for v in sh([exe["vsample", True]], {"QARM_CONFIG": cfg}).stdout.split())
         assert w == 1 and c[1] == c[2] == 0 and abs(c[0] - 1000) < 150, (w, c)
         print(f"5e) QVSAMPLE on ibm (mock): 00 {c[0]}, 11 {c[3]}")

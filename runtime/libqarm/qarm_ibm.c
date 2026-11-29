@@ -9,6 +9,7 @@
  * into rz sx rz sx rz. Devices with the CZ gate set (Heron: Fez, Torino, Aachen, Marrakesh, Kingston).
  * Built with -DQARM_NO_CURL the ibm backend is absent. */
 #include "qarm_internal.h"
+#include "qarm_isa.h"
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -407,9 +408,11 @@ char *qibm_qasm(qibm *b, const qcirc *c, int *final, int *twoq)
     for (int q = 0; q < n; q++) pos[q] = occ[q] = q;
     qcirc r = {0};                                             /* on chain positions, CX and CZ only */
     r.qubits = n;
+    r.clbits = c->clbits;
     for (int i = 0; i < c->n; i++) {
         const qgate *g = &c->g[i];
-        if (g->kind != G_CX && g->kind != G_CZ) { qc_add(&r, g->kind, pos[g->q0], 0, g->a); continue; }
+        if (g->kind == G_MEASURE) { qc_add_if(&r, G_MEASURE, pos[g->q0], g->q1, 0, g->cond); continue; }
+        if (g->kind != G_CX && g->kind != G_CZ) { qc_add_if(&r, g->kind, pos[g->q0], 0, g->a, g->cond); continue; }
         int pa = pos[g->q0], pb = pos[g->q1];
         while (abs(pa - pb) > 1) {                             /* SWAP the control along the chain */
             int nx = pa + (pb > pa ? 1 : -1);
@@ -418,11 +421,11 @@ char *qibm_qasm(qibm *b, const qcirc *c, int *final, int *twoq)
             occ[pa] = lb; occ[nx] = la; pos[la] = nx; pos[lb] = pa;
             pa = nx;
         }
-        qc_add(&r, g->kind, pa, pb, 0);
+        qc_add_if(&r, g->kind, pa, pb, 0, g->cond);              /* the SWAPs above run in every shot */
     }
     for (int q = 0; q < n; q++) final[q] = pos[q];
     qbuf o = {0};
-    qb_printf(&o, "OPENQASM 3.0;\ninclude \"stdgates.inc\";\nbit[%d] c;\n", n);
+    qb_printf(&o, "OPENQASM 3.0;\ninclude \"stdgates.inc\";\nbit[%d] c;\n", c->clbits ? c->clbits : n);
     mat m[64];
     int pending[64] = {0};
     const mat id = {{{1, 0}, {0, 0}, {0, 0}, {1, 0}}};
@@ -432,6 +435,27 @@ char *qibm_qasm(qibm *b, const qcirc *c, int *final, int *twoq)
 #define FLUSH(p) do { if (pending[p]) emit_1q(&o, m[p], b->chain[p]); m[p] = id; pending[p] = 0; } while (0)
     for (int i = 0; i < r.n; i++) {
         const qgate *g = &r.g[i];
+        if (g->kind == G_MEASURE || g->kind == G_RESET || g->cond) {
+            /* a dynamic operation (QDCIRC): the pending 1-qubit gates first, then the operation inside nested ifs on
+             * its condition's bits (OpenQASM 3's if on single bits; IBM's dynamic circuits) */
+            int two = g->kind == G_CX || g->kind == G_CZ;
+            FLUSH(g->q0);
+            if (two) FLUSH(g->q1);
+            int nb = g->cond ? (int)QARM_COND_N(g->cond) : 0, lo = (int)QARM_COND_LO(g->cond), v = (int)QARM_COND_V(g->cond);
+            for (int j = 0; j < nb; j++) qb_printf(&o, "if (c[%d] == %s) { ", lo + j, (v >> j) & 1 ? "true" : "false");
+            if (g->kind == G_MEASURE) qb_printf(&o, "c[%d] = measure $%d;", g->q1, b->chain[g->q0]);
+            else if (g->kind == G_RESET) qb_printf(&o, "reset $%d;", b->chain[g->q0]);
+            else if (two) {
+                if (g->kind == G_CX) emit_1q(&o, gate_matrix(G_H, 0), b->chain[g->q1]);
+                qb_printf(&o, "cz $%d, $%d;", b->chain[g->q0], b->chain[g->q1]);
+                if (g->kind == G_CX) emit_1q(&o, gate_matrix(G_H, 0), b->chain[g->q1]);
+                ++*twoq;
+            } else
+                emit_1q(&o, gate_matrix(g->kind, g->a), b->chain[g->q0]);
+            for (int j = 0; j < nb; j++) qb_printf(&o, " }");
+            qb_printf(&o, "\n");
+            continue;
+        }
         if (g->kind == G_CX || g->kind == G_CZ) {
             if (g->kind == G_CX) APPLY(g->q1, G_H, 0);
             FLUSH(g->q0);
@@ -443,7 +467,8 @@ char *qibm_qasm(qibm *b, const qcirc *c, int *final, int *twoq)
             APPLY(g->q0, g->kind, g->a);
     }
     for (int p = 0; p < n; p++) FLUSH(p);
-    for (int q = 0; q < n; q++) qb_printf(&o, "c[%d] = measure $%d;\n", q, b->chain[final[q]]);
+    if (!c->clbits)
+        for (int q = 0; q < n; q++) qb_printf(&o, "c[%d] = measure $%d;\n", q, b->chain[final[q]]);
 #undef APPLY
 #undef FLUSH
     qc_free(&r);

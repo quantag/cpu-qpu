@@ -48,12 +48,13 @@ OP_QVLOAD, OP_QEXPECT, OP_QEXPECTN, OP_QGRAD, OP_QSESSION, OP_QVFREE = 0x20, 0x2
 OP_QVSAMPLE = 0x25
 OP_QEVOLVE = 0x27          # ISA 1.1
 OP_QLINDBLAD = 0x28        # ISA 1.2
+OP_QDCIRC = 0x29           # ISA 1.3
 OP_QSUBMIT, OP_QPOLL, OP_QWAIT = 0x12, 0x13, 0x14
-FEATURES = 65535          # QAVAIL's W1: QSEARCH VQE QMIN QCOUNT QPERIOD QSIMON QBV QAMPEST QCIRC QRAND QCAPS QVSAMPLE ASYNC
-                          #              QCOLLISION EVOLVE LINDBLAD
+FEATURES = 131071         # QAVAIL's W1: QSEARCH VQE QMIN QCOUNT QPERIOD QSIMON QBV QAMPEST QCIRC QRAND QCAPS QVSAMPLE ASYNC
+                          #              QCOLLISION EVOLVE LINDBLAD DCIRC
 OPS = (OP_QAVAIL, OP_QSEARCH, OP_QCOLLISION, OP_QMIN, OP_QCOUNT, OP_QAMPEST, OP_QPERIOD, OP_QSIMON, OP_QBV, OP_QRAND, OP_QCIRC,
        OP_QCAPS, OP_QVLOAD, OP_QEXPECT, OP_QEXPECTN, OP_QGRAD, OP_QVSAMPLE, OP_QSESSION, OP_QVFREE, OP_QSUBMIT, OP_QPOLL,
-       OP_QWAIT, OP_QEVOLVE, OP_QLINDBLAD)
+       OP_QWAIT, OP_QEVOLVE, OP_QLINDBLAD, OP_QDCIRC)
 
 
 class QarmError(Exception):
@@ -400,6 +401,8 @@ class Runtime:
             self.qcount(self.x(1), self.x(2) & 0xFFFFFFFF)
         elif op == OP_QCIRC:
             self.qcirc(self.x(1), self.x(2) & 0xFFFFFFFF, self.x(3))
+        elif op == OP_QDCIRC:
+            self.qdcirc(self.x(1), self.x(2) & 0xFFFFFFFF, self.x(3))
         elif op == OP_QRAND:
             self.qrand(self.x(1), self.x(2) & 0xFFFFFFFF)
         elif op == OP_QCAPS:
@@ -568,6 +571,58 @@ class Runtime:
         self.set_x(0, 1)
         twoq = sum(1 for g in gates if g[0] in ("cx", "cz", "swap", "ccx"))
         self.note(f"QCIRC: {n} qubits, {len(gates)} gates ({twoq} multi-qubit), {shots} shots on {where}")
+
+    def read_dcircuit(self, addr):
+        """A qarm_dcircuit {u32 qubits, gates, clbits, flags; qarm_gate *g}, checked as 5.9 says."""
+        n, count, clbits, flags, gp = struct.unpack("<IIIIQ", bytes(self.mu.mem_read(addr, 24)))
+        if not 1 <= n <= 64 or not 1 <= clbits <= 64 or flags or count > 100000:
+            raise QarmError(f"QDCIRC refused: {n} qubits, {clbits} classical bits, flags {flags}, {count} gates")
+        raw = bytes(self.mu.mem_read(gp, 16 * count)) if count else b""
+        gates = []
+        for i in range(count):
+            k, q0, q1, q2, cond, ang = struct.unpack_from("<BBBBId", raw, 16 * i)
+            if k == 17:
+                name, qs, ok = "measure", (q0, q1), q0 < n and q1 < clbits
+            elif k == 18:
+                name, qs, ok = "reset", (q0,), q0 < n
+            else:
+                name = GATES.get(k)
+                arity = 3 if name == "ccx" else 2 if name in ("cx", "cz", "swap") else 1
+                qs = (q0, q1, q2)[:arity]
+                ok = name is not None and all(q < n for q in qs) and len(set(qs)) == arity
+            lo, nb, v = cond & 0x3F, ((cond >> 24) & 7) + 1, (cond >> 8) & 0xFF
+            if cond and (cond & 0x78FF00C0 or not cond >> 31 or lo + nb > clbits or v >> nb):
+                ok = False
+            if not ok:
+                raise QarmError(f"QDCIRC refused: gate {i}: kind {k}, operands {q0} {q1} {q2}, condition {cond:#x}")
+            gates.append((name, qs, ang, cond))
+        return n, clbits, gates
+
+    def qdcirc(self, addr, shots, out):
+        """QDCIRC (1.3): X1 = a qarm_dcircuit, W2 = shots, X3 = shots uint64 classical registers; W0 = 1, or 2:
+        refused. Exact: one trajectory per shot on the state vector; --qpu: a Qiskit dynamic circuit on the backend
+        (feed-forward in real time on a device)."""
+        try:
+            n, clbits, gates = self.read_dcircuit(addr)
+            if shots < 1:
+                raise QarmError(f"QDCIRC refused: {shots} shots")
+            if self.qpu is None:
+                if n > 20:
+                    raise QarmError(f"QDCIRC refused: {n} qubits; the exact simulator takes up to 20")
+                regs, where = dcircuit_samples(n, gates, shots), "the exact simulator (one trajectory per shot)"
+            else:
+                regs, where = dcircuit_on_backend(n, clbits, gates, shots, self.qpu)
+        except QarmError as e:
+            self.set_x(0, 2)
+            self.note(str(e))
+            return
+        self.mu.mem_write(out, struct.pack(f"<{shots}Q", *regs))
+        self.set_x(0, 1)
+        meas = sum(g[0] == "measure" for g in gates)
+        resets = sum(g[0] == "reset" for g in gates)
+        conds = sum(1 for g in gates if g[3])
+        self.note(f"QDCIRC: {n} qubits, {clbits} classical bits, {len(gates)} gates ({meas} measurements, {resets} resets, "
+                  f"{conds} conditional), {shots} shots on {where}")
 
     def qrand(self, buf, n):
         """QRAND: X1 = a buffer, W2 = bytes: 8 qubits in H, measured once per byte. W0 = 1 on a real device
@@ -1461,6 +1516,37 @@ def amplitude_estimate(a, bits, seed=None):
     return est, bound, t, MEDIAN_OF * (T - 1)
 
 
+def _apply_gate(psi, idx, name, qs, ang):
+    """One gate of 5.4 on the state vector psi (numpy, 2^n), in place."""
+    r2 = 1 / math.sqrt(2)
+    one = {"x": [[0, 1], [1, 0]], "y": [[0, -1j], [1j, 0]], "z": [[1, 0], [0, -1]], "h": [[r2, r2], [r2, -r2]],
+           "s": [[1, 0], [0, 1j]], "sdg": [[1, 0], [0, -1j]], "t": [[1, 0], [0, complex(r2, r2)]],
+           "tdg": [[1, 0], [0, complex(r2, -r2)]], "sx": [[0.5 + 0.5j, 0.5 - 0.5j], [0.5 - 0.5j, 0.5 + 0.5j]]}
+    if name in ("rx", "ry", "rz"):
+        c, s_ = math.cos(ang / 2), math.sin(ang / 2)
+        m = {"rx": [[c, -1j * s_], [-1j * s_, c]], "ry": [[c, -s_], [s_, c]],
+             "rz": [[complex(c, -s_), 0], [0, complex(c, s_)]]}[name]
+    else:
+        m = one.get(name)
+    if m is not None:
+        q = 1 << qs[0]
+        lo = idx[(idx & q) == 0]
+        a, b = psi[lo].copy(), psi[lo | q].copy()
+        psi[lo], psi[lo | q] = m[0][0] * a + m[0][1] * b, m[1][0] * a + m[1][1] * b
+    elif name == "cx" or name == "ccx":
+        ctl = (1 << qs[0]) | ((1 << qs[1]) if name == "ccx" else 0)
+        t = 1 << qs[-1]
+        sel = idx[((idx & ctl) == ctl) & ((idx & t) == 0)]
+        psi[sel], psi[sel | t] = psi[sel | t].copy(), psi[sel].copy()
+    elif name == "cz":
+        both = (1 << qs[0]) | (1 << qs[1])
+        psi[(idx & both) == both] *= -1
+    elif name == "swap":
+        a, b = 1 << qs[0], 1 << qs[1]
+        sel = idx[((idx & a) != 0) & ((idx & b) == 0)]
+        psi[sel], psi[sel ^ a ^ b] = psi[sel ^ a ^ b].copy(), psi[sel].copy()
+
+
 def circuit_samples(n, gates, shots, seed=None):
     """The state vector of a gate list on |0..0>, then shots outcomes (bit q = qubit q)."""
     import numpy as np
@@ -1468,37 +1554,90 @@ def circuit_samples(n, gates, shots, seed=None):
     psi = np.zeros(N, dtype=complex)
     psi[0] = 1
     idx = np.arange(N)
-    r2 = 1 / math.sqrt(2)
-    one = {"x": [[0, 1], [1, 0]], "y": [[0, -1j], [1j, 0]], "z": [[1, 0], [0, -1]], "h": [[r2, r2], [r2, -r2]],
-           "s": [[1, 0], [0, 1j]], "sdg": [[1, 0], [0, -1j]], "t": [[1, 0], [0, complex(r2, r2)]],
-           "tdg": [[1, 0], [0, complex(r2, -r2)]], "sx": [[0.5 + 0.5j, 0.5 - 0.5j], [0.5 - 0.5j, 0.5 + 0.5j]]}
     for name, qs, ang in gates:
-        if name in ("rx", "ry", "rz"):
-            c, s_ = math.cos(ang / 2), math.sin(ang / 2)
-            m = {"rx": [[c, -1j * s_], [-1j * s_, c]], "ry": [[c, -s_], [s_, c]],
-                 "rz": [[complex(c, -s_), 0], [0, complex(c, s_)]]}[name]
-        else:
-            m = one.get(name)
-        if m is not None:
-            q = 1 << qs[0]
-            lo = idx[(idx & q) == 0]
-            a, b = psi[lo].copy(), psi[lo | q].copy()
-            psi[lo], psi[lo | q] = m[0][0] * a + m[0][1] * b, m[1][0] * a + m[1][1] * b
-        elif name == "cx" or name == "ccx":
-            ctl = (1 << qs[0]) | ((1 << qs[1]) if name == "ccx" else 0)
-            t = 1 << qs[-1]
-            sel = idx[((idx & ctl) == ctl) & ((idx & t) == 0)]
-            psi[sel], psi[sel | t] = psi[sel | t].copy(), psi[sel].copy()
-        elif name == "cz":
-            both = (1 << qs[0]) | (1 << qs[1])
-            psi[(idx & both) == both] *= -1
-        elif name == "swap":
-            a, b = 1 << qs[0], 1 << qs[1]
-            sel = idx[((idx & a) != 0) & ((idx & b) == 0)]
-            psi[sel], psi[sel ^ a ^ b] = psi[sel ^ a ^ b].copy(), psi[sel].copy()
+        _apply_gate(psi, idx, name, qs, ang)
     p = np.abs(psi) ** 2
     rng = np.random.default_rng(int(os.environ["QCPU_SEED"]) if os.environ.get("QCPU_SEED") else None)
     return [int(v) for v in rng.choice(N, size=shots, p=p / p.sum())]
+
+
+def cond_taken(cond, reg):
+    """A QDCIRC condition (5.9): 0 always; QARM_IF(lo, n, v): clbits lo .. lo+n-1 equal v."""
+    if not cond:
+        return True
+    lo, nb, v = cond & 0x3F, ((cond >> 24) & 7) + 1, (cond >> 8) & 0xFF
+    return (reg >> lo) & ((1 << nb) - 1) == v
+
+
+def dcircuit_samples(n, gates, shots):
+    """QDCIRC on the state vector: one trajectory per shot (collapse at MEASURE and RESET); the gates before the first
+    MEASURE, RESET or condition once. gates: (name, qubits, angle, cond), MEASURE as ("measure", (q, clbit), ..).
+    Returns the classical registers."""
+    import numpy as np
+    N = 1 << n
+    idx = np.arange(N)
+    rng = np.random.default_rng(int(os.environ["QCPU_SEED"]) if os.environ.get("QCPU_SEED") else None)
+    pre = 0
+    while pre < len(gates) and gates[pre][0] not in ("measure", "reset") and not gates[pre][3]:
+        pre += 1
+    psi0 = np.zeros(N, dtype=complex)
+    psi0[0] = 1
+    for name, qs, ang, _ in gates[:pre]:
+        _apply_gate(psi0, idx, name, qs, ang)
+    out = []
+    for _ in range(shots):
+        psi, reg = psi0.copy(), 0
+        for name, qs, ang, cond in gates[pre:]:
+            if not cond_taken(cond, reg):
+                continue
+            if name in ("measure", "reset"):
+                m = 1 << qs[0]
+                p1 = float(np.sum(np.abs(psi[(idx & m) != 0]) ** 2))
+                one = rng.random() < p1
+                psi[((idx & m) != 0) != one] = 0
+                psi /= math.sqrt(p1 if one else 1 - p1) if (p1 if one else 1 - p1) > 0 else 1
+                if name == "measure":
+                    reg = (reg & ~(1 << qs[1])) | (int(one) << qs[1])
+                elif one:
+                    _apply_gate(psi, idx, "x", (qs[0],), 0)
+            else:
+                _apply_gate(psi, idx, name, qs, ang)
+        out.append(reg)
+    return out
+
+
+def dcircuit_on_backend(n, clbits, gates, shots, cfg):
+    """QDCIRC on a backend of qcpu_run.py: a Qiskit dynamic circuit (measure, reset, if_test on single bits, nested for
+    a condition on several), transpiled and sampled with the Sampler. Returns (registers, where)."""
+    if cfg["backend"] == "cudaq":
+        raise QarmError("QDCIRC: the CUDA-Q backend runs no dynamic circuits here")
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import qcpu_run
+    from contextlib import ExitStack
+    from qiskit import QuantumCircuit
+    qc = QuantumCircuit(n, clbits)
+    for name, qs, ang, cond in gates:
+        with ExitStack() as stack:
+            if cond:
+                lo, nb, v = cond & 0x3F, ((cond >> 24) & 7) + 1, (cond >> 8) & 0xFF
+                for j in range(nb):
+                    stack.enter_context(qc.if_test((qc.clbits[lo + j], (v >> j) & 1)))
+            if name == "measure":
+                qc.measure(qs[0], qs[1])
+            elif name == "reset":
+                qc.reset(qs[0])
+            elif name in ("rx", "ry", "rz"):
+                getattr(qc, name)(ang, *qs)
+            else:
+                getattr(qc, name)(*qs)
+    try:
+        dev, where = qcpu_run.backend_for(cfg, n)
+    except qcpu_run.Error as e:
+        raise QarmError(f"QDCIRC: {e}")
+    counts, job_id, twoq, depth, secs = qcpu_run.sample(qc, dev, cfg, shots)
+    outcomes = [int(k, 2) for k, c in counts.items() for _ in range(c)]
+    random.Random(0).shuffle(outcomes)
+    return outcomes[:shots], f"{where.split(';')[0]} (job {job_id}, {two_q_note(twoq)}, {secs:.1f} s)"
 
 
 def circuit_on_cudaq(n, gates, shots, cfg):

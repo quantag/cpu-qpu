@@ -19,6 +19,7 @@
  *   QCOLLISION X1 = f, W2 = bits: a compute oracle, Brassard-Hoyer-Tapp in libqarm: W0 = 1, W3 = x, W4 = y with
  *             f(x) = f(y), or W0 = 2: none found
  *   QPERIOD, QSIMON (compute oracles), QBV (phase oracle): X1 = f, W2 = bits: W0 = 1, W3 = r or s; W0 = 2: none
+ *   QDCIRC    X1 = a qarm_dcircuit (1.3), W2 = shots, X3 = the classical registers: as QCIRC, by libqarm
  *   QCIRC     X1 = a qarm_circuit, W2 = shots, X3 = the samples: the gate table read from guest memory and run by
  *             libqarm (state vector, or a real device on ibm): W0 = 1, or 2: refused
  *   QRAND     X1 = a buffer, W2 = bytes: W0 = 1 (ibm's measurements) or 3 (pseudo-random, libqarm's generator)
@@ -58,7 +59,8 @@ QEMU_PLUGIN_EXPORT int qemu_plugin_version = QEMU_PLUGIN_VERSION;
 #define MAGIC 0x4d524151u
 enum { OP_QAVAIL = 0x10, OP_QSEARCH = 0x11, OP_QMIN = 0x15, OP_QCOUNT = 0x16, OP_QAMPEST = 0x17, OP_QPERIOD = 0x18, OP_QSIMON = 0x19,
        OP_QBV = 0x1A, OP_QCOLLISION = 0x1B, OP_QSUBMIT = 0x12, OP_QPOLL = 0x13, OP_QWAIT = 0x14, OP_QRAND = 0x1C, OP_QCIRC = 0x30, OP_QCAPS = 0x31, OP_QVLOAD = 0x20, OP_QEXPECT = 0x21, OP_QEXPECTN = 0x22,
-       OP_QGRAD = 0x23, OP_QSESSION = 0x24, OP_QVSAMPLE = 0x25, OP_QVFREE = 0x26, OP_QEVOLVE = 0x27, OP_QLINDBLAD = 0x28 };
+       OP_QGRAD = 0x23, OP_QSESSION = 0x24, OP_QVSAMPLE = 0x25, OP_QVFREE = 0x26, OP_QEVOLVE = 0x27, OP_QLINDBLAD = 0x28,
+       OP_QDCIRC = 0x29 };
 
 static struct qemu_plugin_register *reg_x[6], *reg_v[2];   /* X0..X5, D0, D1 of the ISA (docs/qarm_isa.md 3) */
 static int x86;                        /* an x86-64 guest: X0..X5 are RAX RDI RSI RDX RCX R8, D0 D1 XMM0 XMM1 */
@@ -460,7 +462,7 @@ static void qstructure(unsigned op)
 static uint32_t features(void)
 {
     return QARM_F_VQE | QARM_F_CIRC | QARM_F_RAND | QARM_F_CAPS | QARM_F_VSAMPLE | QARM_F_ASYNC | QARM_F_EVOLVE | QARM_F_LINDBLAD
-           | (have_search ? QARM_F_SEARCH | QARM_F_MIN | QARM_F_COUNT | QARM_F_PERIOD | QARM_F_SIMON | QARM_F_BV
+           | QARM_F_DCIRC | (have_search ? QARM_F_SEARCH | QARM_F_MIN | QARM_F_COUNT | QARM_F_PERIOD | QARM_F_SIMON | QARM_F_BV
                             | QARM_F_AMPEST | QARM_F_COLLISION : 0);
 }
 
@@ -550,6 +552,29 @@ static int qcirc(void)
     }
     g_free(g);
     g_free(samples);
+    return rc;
+}
+
+/* QDCIRC (1.3): X1 = a qarm_dcircuit {u32 qubits, gates, clbits, flags; qarm_gate *g}, W2 = shots, X3 = the classical
+ * registers: the table read from guest memory and run by libqarm (trajectories on the state vector, or the device) */
+static int qdcirc(void)
+{
+    struct { uint32_t qubits, gates, clbits, flags; uint64_t g; } h;
+    int shots = (int)(uint32_t)x(2);
+    if (!rd(x(1), &h, sizeof h) || h.gates > 1000000 || shots < 1 || shots > MAX_SHOTS) {
+        note("QDCIRC refused: unreadable circuit at %#llx, or %d shots", (unsigned long long)x(1), shots);
+        return 2;
+    }
+    qarm_gate *g = g_new0(qarm_gate, h.gates + 1);
+    uint64_t *out = g_new(uint64_t, (size_t)shots);
+    int rc = 2;
+    if (h.gates && !rd(h.g, g, sizeof *g * h.gates)) note("QDCIRC refused: unreadable gate table");
+    else {
+        qarm_dcircuit c = {h.qubits, h.gates, h.clbits, h.flags, g};
+        if (qarm_rt_dcircuit(&c, shots, out) > 0 && wr(x(3), out, sizeof *out * (size_t)shots)) rc = 1;
+    }
+    g_free(g);
+    g_free(out);
     return rc;
 }
 
@@ -672,6 +697,9 @@ static void dispatch(unsigned op, uint64_t pc)
         break;
     case OP_QCIRC:
         set_x(0, qcirc());
+        break;
+    case OP_QDCIRC:
+        set_x(0, qdcirc());
         break;
     case OP_QRAND:
         set_x(0, qrand());

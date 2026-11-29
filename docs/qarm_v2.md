@@ -1,6 +1,6 @@
 # Q-ARM v2: quantum instructions with a classical fallback, in one ARM binary
 
-> The instruction set is specified, vendor-neutrally, in [`docs/qarm_isa.md`](qarm_isa.md) (version 1.2,
+> The instruction set is specified, vendor-neutrally, in [`docs/qarm_isa.md`](qarm_isa.md) (version 1.3,
 > constants in `include/qarm_isa.h`), with a conformance program in `tests/conformance` and a guide to writing
 > a runtime in [`docs/qarm_runtime_guide.md`](qarm_runtime_guide.md). This document is the reference
 > implementation's.
@@ -74,6 +74,7 @@ The operands are in fixed registers, so the packet itself has none:
 | `0x31` | `QCAPS` | `X1` = `qarm_capabilities` | `W0 = 1`: version, features, qubits, flags (1 hardware, 2 measured, 4 async), backend name |
 | `0x20`–`0x26` | VQE | section 6 | |
 | `0x27` | `QEVOLVE` | `X1` = `qarm_evolution`, `X2` = k doubles out (ISA 1.1) | `W0 = 1`, the k values ⟨O(t)⟩ within `D0`, the guaranteed error bound; `D1` its standard error; `W3` = method \| order << 8, `X4` = steps (section 6, `QEVOLVE`) |
+| `0x29` | `QDCIRC` | `X1` = `qarm_dcircuit`, `W2` = shots, `X3` = `uint64_t` registers (ISA 1.3) | `W0 = 1`: each shot's classical register; `W0 = 2`: refused. Mid-circuit `MEASURE`, `RESET`, gates conditioned on classical bits |
 | `0x28` | `QLINDBLAD` | `X1` = `qarm_lindblad`, `X2` = k doubles out (ISA 1.2) | as `QEVOLVE`, for Tr(O ρ(t)) under a Lindblad equation (section 6, `QLINDBLAD`) |
 
 Programs reach the instructions through `qarm.h`'s calls. For search and minimum loops, there is also the
@@ -461,6 +462,37 @@ spins, closed and with dephasing at two rates:
 | γ = 0.5, Strang for eps 5·10⁻² (1090 steps) | 0.05 | 4.8·10⁻⁷ |
 
 The reference runtimes run `QLINDBLAD` on their exact simulators. On a QPU it is refused for now.
+
+### Dynamic circuits: `QDCIRC` (ISA 1.3)
+
+A dynamic circuit measures qubits in the middle of the circuit and acts on the outcomes within the same shot.
+The table is QCIRC's gates plus two kinds, and a condition on any gate:
+
+```c
+qarm_gate g[] = {
+    {QARM_G_RY, 0, 0, 0, 0, theta},                             /* teleport qubit 0's state to qubit 2 */
+    {QARM_G_H, 1}, {QARM_G_CX, 1, 2}, {QARM_G_CX, 0, 1}, {QARM_G_H, 0},
+    {QARM_G_MEASURE, 0, 0}, {QARM_G_MEASURE, 1, 1},             /* qubit -> classical bit */
+    {QARM_G_X, 2, 0, 0, QARM_IF_BIT(1, 1)},                     /* if c1 == 1 */
+    {QARM_G_Z, 2, 0, 0, QARM_IF_BIT(0, 1)},                     /* if c0 == 1 */
+};
+qarm_dcircuit c = {3, 9, 2, 0, g};                              /* qubits, gates, classical bits, flags */
+qarm_drun(&c, shots, registers);
+```
+
+`QARM_IF(lo, n, v)` conditions a gate on n ≤ 8 classical bits at once. A repetition code's correction is
+`QARM_IF(0, 2, 3)`, for syndrome 11. `RESET` returns a qubit to |0⟩ for reuse.
+[examples/qarm/feedforward.c](../examples/qarm/feedforward.c) teleports a state and runs a three-qubit
+repetition code with syndrome measurements and corrections.
+
+The runtimes:
+- **On a simulator** (qarm.h's classical path, `qarm_exec.py`, libqarm's exact and simulator backends), each
+  shot is one trajectory. The state vector collapses at each measurement, and the gates before the first one
+  run once.
+- **On IBM** (libqarm), the table becomes an OpenQASM 3 dynamic circuit: `c[k] = measure $p;`, `reset $p;`,
+  and nested `if (c[k] == true) { … }` for a condition. Routing SWAPs are placed before an `if`, so they run
+  in every shot. `qarm_exec.py --qpu` builds the same circuit in Qiskit (`if_test`).
+- **On CUDA-Q**, the instruction is refused, so the program simulates the table itself.
 
 ### Time evolution on the 1.0 instructions: `qarm_evolve_n`
 

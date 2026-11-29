@@ -10,6 +10,7 @@ It serves the calls libqarm makes, with IBM's paths, headers and JSON:
     POST /api/v1/jobs                         a Sampler job: OpenQASM 3 pubs, checked to be ISA circuits
     GET  /api/v1/jobs/<id>                    Queued, Running, then Completed: the client has to poll
     GET  /api/v1/jobs/<id>/results            data.c.samples, as hex strings
+Dynamic circuits (mid-circuit measure, reset, if on classical bits) are accepted and run as such.
     POST /api/v1/sessions, PATCH /api/v1/sessions/<id>
 The circuits run on Aer: ideal, or with the fake device's noise model (noise=True)."""
 import json
@@ -20,7 +21,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 KEY, TOKEN = "test-api-key", "test-bearer-token"
 CRN = "crn:v1:bluemix:public:quantum-computing:eu-de:a/0123456789:instance-1::"
-ISA = {"rz", "sx", "x", "cz", "measure", "barrier"}
+ISA = {"rz", "sx", "x", "cz", "measure", "barrier", "reset", "if_else"}     # dynamic circuits: reset, if (QDCIRC)
 
 
 def fake_backend(device):
@@ -66,14 +67,20 @@ class Mock:
             if params is not None:
                 raise ValueError("libqarm binds the parameters itself")
             qc = qasm3.loads(qasm)
-            for inst in qc.data:
-                name = inst.operation.name
-                if name not in ISA:
-                    raise ValueError(f"not an ISA circuit: the gate {name}")
-                if name == "cz":
-                    a, b = (qc.find_bit(q).index for q in inst.qubits)
-                    if (a, b) not in edges:
-                        raise ValueError(f"not an ISA circuit: cz on {a}, {b}, which are not connected")
+
+            def check(circ, phys):                    # phys: the circuit's qubits as device qubits (if blocks too)
+                for inst in circ.data:
+                    name = inst.operation.name
+                    if name not in ISA:
+                        raise ValueError(f"not an ISA circuit: the gate {name}")
+                    qs = [phys[circ.find_bit(q).index] for q in inst.qubits]
+                    if name == "cz" and tuple(qs) not in edges:
+                        raise ValueError(f"not an ISA circuit: cz on {qs[0]}, {qs[1]}, which are not connected")
+                    if name == "if_else":
+                        for block in inst.operation.blocks:
+                            if block is not None:
+                                check(block, qs)
+            check(qc, list(range(qc.num_qubits)))
             out.append((qc, int(shots)))
         return dev, out
 
@@ -85,12 +92,12 @@ class Mock:
         props = dev.properties() if self.noise else None
         results = []
         for qc, shots in circuits:
+            from qiskit.converters import circuit_to_dag, dag_to_circuit
             used = sorted({qc.find_bit(q).index for inst in qc.data for q in inst.qubits})
             idx = {p: i for i, p in enumerate(used)}
-            small = QuantumCircuit(len(used), qc.num_clbits)
-            for inst in qc.data:
-                small.append(inst.operation, [idx[qc.find_bit(q).index] for q in inst.qubits],
-                             [qc.find_bit(c).index for c in inst.clbits])
+            dag = circuit_to_dag(qc)                  # the idle qubits dropped; if blocks keep their own wires
+            dag.remove_qubits(*[q for q in dag.qubits if qc.find_bit(q).index not in idx])
+            small = dag_to_circuit(dag)
             sim = AerSimulator()
             if props is not None:
                 nm = NoiseModel(basis_gates=["cz", "rz", "sx", "x"])
