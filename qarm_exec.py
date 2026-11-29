@@ -1154,7 +1154,24 @@ def _strtol(rt):
     rt.ret((-value if sign == "-" else value) & 0xFFFFFFFFFFFFFFFF)
 
 
-MATH = {name: _math(getattr(math, name)) for name in ("sin", "cos", "tan", "exp", "log", "sqrt", "atan", "fabs")}
+def _math2(fn):
+    """A libm function of two doubles: D0, D1 in, the result in D0 (atan2, pow, fmod, hypot)."""
+    def call(rt):
+        a, b = (struct.unpack("<d", struct.pack("<Q", rt.mu.reg_read(r)))[0]
+                for r in (rt.A.UC_ARM64_REG_D0, rt.A.UC_ARM64_REG_D1))
+        try:
+            r = fn(a, b)
+        except (ValueError, OverflowError, ZeroDivisionError):
+            r = float("nan")
+        rt.set_d(0, r)
+        rt.ret(None)
+    return call
+
+
+MATH = {name: _math(getattr(math, name)) for name in ("sin", "cos", "tan", "asin", "acos", "atan", "sinh", "cosh",
+                                                       "tanh", "exp", "log", "log2", "log10", "sqrt", "fabs", "floor",
+                                                       "ceil", "trunc")}
+MATH.update({name: _math2(getattr(math, name)) for name in ("atan2", "pow", "fmod", "hypot")})
 
 
 LIBC = {**MATH, "sincos": _sincos, "__sincos_stret": _sincos_stret, "strcmp": _strcmp, "strncmp": _strncmp, "atoi": _atoi, "atol": _atoi, "strtol": _strtol, "strtoul": _strtol,
