@@ -78,6 +78,9 @@ jobs:
           docker run --rm qarm:test sh -c "qarm-cc --auto /opt/qarm/share/qarm/examples/estimate.c -o /tmp/e && qarm-run /tmp/e" > est.txt 2>&1 || { cat est.txt; exit 1; }
           cat est.txt
           grep -q "QCOUNT fits" est.txt && grep -q "QAMPEST imbalance" est.txt
+          docker run --rm qarm:test sh -c "qarm-cc --auto /opt/qarm/share/qarm/examples/tables.c -o /tmp/t && qarm-run /tmp/t" > tab.txt 2>&1 || { cat tab.txt; exit 1; }
+          cat tab.txt
+          grep -q "QSEARCH where" tab.txt && grep -q "QMIN closest" tab.txt && grep -q "QCOUNT loud" tab.txt && grep -q "QAMPEST average" tab.txt && grep -q "index 23" tab.txt
       - name: Push ghcr.io/quantag/qarm:${{ inputs.version }}-${{ matrix.arch }}
         if: inputs.publish
         run: |

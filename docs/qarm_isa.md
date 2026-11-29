@@ -226,8 +226,10 @@ for x in 0 … 2^bits − 1. For the operand to be valid:
 
 - f MUST be a leaf function: no calls, no system calls.
 - f MUST NOT write memory other than its own stack frame.
-- f may read constant data.
-- f's result MUST depend only on x and on constant data.
+- f may read memory that does not change while the instruction executes: constant tables, and global
+  arrays and values the program set before it. A runtime builds its oracle from that memory as it is
+  when the instruction is issued, not from the program file's initial data.
+- f's result MUST depend only on x and on that memory.
 - f MUST NOT use SIMD or floating-point instructions. With GCC and clang this means `-O1`, and helpers
   marked `always_inline`.
 - On x86-64, f MUST NOT use a jump table. It may keep values in its own stack frame (`PUSH`, `POP`, and
@@ -610,7 +612,7 @@ This is version 1.2, packet format 2, `QCAPS.version` 1. An older runtime leaves
 
 | version | date | changes |
 |---|---|---|
-| 1.2.1 | 2026-11-29 | Relaxed (6.2, the oracle operand): on x86-64, f may use its own stack frame at constant offsets; only jump tables remain excluded. No change to encodings, headers or conformance. |
+| 1.2.1 | 2026-11-29 | Relaxed (6.2, the oracle operand): on x86-64, f may use its own stack frame at constant offsets; only jump tables remain excluded. Clarified: f reads memory as it is when the instruction is issued (it need not be constant in the file). No change to encodings, headers or conformance. |
 | 1.2 | 2026-11-28 | `QLINDBLAD` (0x28, formerly reserved): open-system evolution under the Lindblad equation with Pauli jump operators, with a guaranteed error bound: exact on the density matrix, Lie–Trotter or Strang, on the density matrix or by trajectories; the `qarm_lindblad` table (5.8); feature bit 32768; the Open profile; the conformance program's `QLINDBLAD` test. `QEVOLVE`'s qDRIFT on measured backends, as R random circuits (6.6). 24 instructions in seven profiles. |
 | 1.1 | 2026-11-28 | `QEVOLVE` (0x27, formerly reserved): time evolution with a guaranteed error bound, by exact evolution, product formulas of order 1, 2, 4 and 6, or qDRIFT; the `qarm_evolution` table (5.7); feature bit 16384; the Dynamics profile; the conformance program's `QEVOLVE` test. 23 instructions in six profiles. Clarified: what each check establishes (6.2), and that `W0 = 2` from an oracle instruction means none found, not none exists (QSIMON's said "f is one-to-one"). |
 | 1.0 | 2026-11-28 | First publication. 22 instructions in five profiles; packets for AArch64 and x86-64; `qarm_isa.h`; the conformance program with per-profile results. |

@@ -260,24 +260,92 @@ static int run(char *const argv[], gchar **out, gchar **err)
     return WIFEXITED(status) ? WEXITSTATUS(status) : -1;
 }
 
+/* The program's data as it is now: the helper lists its data segments once (--ranges), and every oracle is built
+ * from their current bytes (--memory), so that f's tables and the values it reads are the ones f would read now. An
+ * oracle is kept for its function and the hash of those bytes: when the data change, the next one is built anew. */
+static GArray *data_ranges;                        /* pairs of guint64: address, size */
+static int ranges_failed;
+
+static void load_ranges(const char *path, const char *func, const char *hex)
+{
+    if (data_ranges || ranges_failed) return;
+    char *argv[] = {python, helper, "--elf", (char *)path, "--function", (char *)func, "--code", (char *)hex, "--ranges", NULL};
+    gchar *out = NULL, *err = NULL;
+    if (run(argv, &out, &err) != 0 || !out) {
+        ranges_failed = 1;
+        note("the oracle: the program's data segments: %s", err && *err ? g_strstrip(err) : "the helper failed");
+    } else {
+        data_ranges = g_array_new(FALSE, FALSE, sizeof(guint64));
+        gchar **lines = g_strsplit(out, "\n", -1);
+        for (gchar **l = lines; *l; l++) {
+            guint64 a, n;
+            if (sscanf(*l, "%" G_GINT64_MODIFIER "x %" G_GINT64_MODIFIER "u", &a, &n) == 2) {
+                g_array_append_val(data_ranges, a);
+                g_array_append_val(data_ranges, n);
+            }
+        }
+        g_strfreev(lines);
+    }
+    g_free(out);
+    g_free(err);
+}
+
+/* the data segments' bytes now, as records: address (8 bytes), size (8), the bytes; pages that cannot be read are 0 */
+static GByteArray *dump_data(guint64 *hash)
+{
+    GByteArray *d = g_byte_array_new();
+    guint64 h = 1469598103934665603ULL;
+    for (guint i = 0; data_ranges && i + 1 < data_ranges->len; i += 2) {
+        guint64 a = g_array_index(data_ranges, guint64, i), n = g_array_index(data_ranges, guint64, i + 1);
+        g_byte_array_append(d, (guint8 *)&a, 8);
+        g_byte_array_append(d, (guint8 *)&n, 8);
+        guint off = d->len;
+        g_byte_array_set_size(d, off + n);
+        for (guint64 p = 0; p < n; p += 4096) {
+            size_t k = n - p < 4096 ? n - p : 4096;
+            if (!rd(a + p, d->data + off + p, k)) memset(d->data + off + p, 0, k);
+        }
+    }
+    for (guint i = 0; i < d->len; i++) h = (h ^ d->data[i]) * 1099511628211ULL;
+    *hash = h;
+    return d;
+}
+
 static qarm_oracle *oracle_for(uint64_t fn, unsigned bits, int compute)
 {
-    gpointer key = (gpointer)(uintptr_t)(fn * 2 + (compute != 0));     /* f is 4-byte aligned: room for the kind */
-    qarm_oracle *o = g_hash_table_lookup(oracles, key);
-    if (o) return o == ORACLE_FAILED ? NULL : o;
-    o = ORACLE_FAILED;
     const char *path = qemu_plugin_path_to_binary();
     unsigned char code[32];
-    if (have_search && path && rd(fn, code, sizeof code)) {
-        char func[32], nb[16], hex[2 * sizeof code + 1];
-        snprintf(func, sizeof func, "%#llx", (unsigned long long)fn);
-        snprintf(nb, sizeof nb, "%u", bits);
-        for (size_t i = 0; i < sizeof code; i++) snprintf(hex + 2 * i, 3, "%02x", code[i]);
+    if (!have_search || !path || !rd(fn, code, sizeof code)) { g_free((gpointer)path); return NULL; }
+    char func[32], nb[16], hex[2 * sizeof code + 1];
+    snprintf(func, sizeof func, "%#llx", (unsigned long long)fn);
+    snprintf(nb, sizeof nb, "%u", bits);
+    for (size_t i = 0; i < sizeof code; i++) snprintf(hex + 2 * i, 3, "%02x", code[i]);
+    load_ranges(path, func, hex);
+    guint64 h = 0;
+    GByteArray *data = dump_data(&h);
+    gchar *key = g_strdup_printf("%llx %d %u %llx", (unsigned long long)fn, compute != 0, bits, (unsigned long long)h);
+    qarm_oracle *o = g_hash_table_lookup(oracles, key);
+    if (o) {
+        g_free(key);
+        g_byte_array_unref(data);
+        g_free((gpointer)path);
+        return o == ORACLE_FAILED ? NULL : o;
+    }
+    o = ORACLE_FAILED;
+    gchar *mp = NULL;
+    int mf = data->len ? g_file_open_tmp("qarm-memory-XXXXXX", &mp, NULL) : -1;
+    if (mf >= 0) {
+        if (write(mf, data->data, data->len) != (ssize_t)data->len) { g_unlink(mp); g_free(mp); mp = NULL; }
+        close(mf);
+    }
+    g_byte_array_unref(data);
+    {
         char *argv[] = {python, helper, "--elf", (char *)path, "--function", func, "--code", hex, "--bits", nb,
-                        "--kind", compute ? "compute" : "phase", NULL};
+                        "--kind", compute ? "compute" : "phase", mp ? "--memory" : NULL, mp, NULL};
         gchar *out = NULL, *err = NULL;
         gint64 t0 = g_get_monotonic_time();
         int status = run(argv, &out, &err);
+        if (mp) { g_unlink(mp); g_free(mp); }
         if (status < 0) {
             note("the oracle: cannot run %s %s", python, helper);
         } else if (status != 0) {
@@ -290,7 +358,7 @@ static qarm_oracle *oracle_for(uint64_t fn, unsigned bits, int compute)
                 note("the %s oracle of %s from its machine code: %d qubits, %d gates (%.1f s)",
                      compute ? "compute" : "phase", qarm_rt_oracle_name(p), qarm_rt_oracle_qubits(p), qarm_rt_oracle_gates(p), (g_get_monotonic_time() - t0) / 1e6);
             } else
-                note("QSEARCH: the helper's oracle: %s", perr);
+                note("the oracle: the helper's oracle: %s", perr);
         }
         g_free(out);
         g_free(err);
@@ -739,7 +807,7 @@ QEMU_PLUGIN_EXPORT int qemu_plugin_install(qemu_plugin_id_t id, const qemu_info_
                                                                     : QARM_TOOLS_DIR "/qarm_oracle.py");
     if (!python) python = g_strdup("python3");
     have_search = g_file_test(helper, G_FILE_TEST_EXISTS);
-    oracles = g_hash_table_new(g_direct_hash, g_direct_equal);
+    oracles = g_hash_table_new_full(g_str_hash, g_str_equal, g_free, NULL);
     requests = g_hash_table_new_full(g_direct_hash, g_direct_equal, NULL, g_free);
     problems = g_ptr_array_new_with_free_func(problem_free);
     qemu_plugin_register_vcpu_init_cb(id, vcpu_init);

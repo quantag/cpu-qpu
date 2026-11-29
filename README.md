@@ -831,8 +831,8 @@ $ docker run --rm -v "$PWD:/work" ghcr.io/quantag/qarm qarm-run ./hello
 
 `qarm-cc --auto` adds QArmAuto, an LLVM pass, which turns plain search and minimum loops in functions marked
 `QARM_AUTO` into QSEARCH and QMIN, and count and sum loops in functions marked `QARM_ESTIMATE` into QCOUNT and
-QAMPEST estimates, with `qarm_auto_error()` the bound ([docs/qarm_auto.md](docs/qarm_auto.md)). The program
-needs no quantum code.
+QAMPEST estimates, with `qarm_auto_error()` the bound ([docs/qarm_auto.md](docs/qarm_auto.md)). The loops may call
+a function of x or read arrays directly (`if (a[x] == key) return x;`). The program needs no quantum code.
 On a CPU without the coprocessor, the loops run as written. It needs clang, and the pass is built for that
 clang on first use; the image has it ready.
 
