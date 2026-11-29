@@ -232,10 +232,10 @@ for x in 0 … 2^bits − 1. For the operand to be valid:
 - f's result MUST depend only on x and on that memory.
 - f MUST NOT use SIMD or floating-point instructions. With GCC and clang this means `-O1`, and helpers
   marked `always_inline`.
-- On x86-64, f MUST NOT use a jump table. It may keep values in its own stack frame (`PUSH`, `POP`, and
-  `RSP`- or `RBP`-relative memory at constant offsets, as compilers do for callee-saved registers and
-  spills). A runtime that cannot translate a stack address computed from x (a local array indexed by x)
-  declines.
+- f may keep values in its own stack frame: callee-saved registers, spills and local variables (`STP`,
+  `LDP`, `PUSH`, `POP`, and memory at constant offsets from `SP`, `X29`, `RSP` or `RBP`), and local
+  arrays read at an index computed from x. A runtime that cannot translate such code declines.
+- On x86-64, f MUST NOT use a jump table.
 
 A runtime's oracle MUST agree with f on every x in the domain. A runtime that cannot establish this
 (an instruction it cannot translate, a resource limit) MUST decline (section 3). It MUST NOT execute
@@ -612,7 +612,7 @@ This is version 1.2, packet format 2, `QCAPS.version` 1. An older runtime leaves
 
 | version | date | changes |
 |---|---|---|
-| 1.2.1 | 2026-11-29 | Relaxed (6.2, the oracle operand): on x86-64, f may use its own stack frame at constant offsets; only jump tables remain excluded. Clarified: f reads memory as it is when the instruction is issued (it need not be constant in the file). No change to encodings, headers or conformance. |
+| 1.2.1 | 2026-11-29 | Relaxed (5.5, function operands): f may use its own stack frame (constant offsets, and local arrays read at an index from x) on AArch64 and x86-64; on x86-64 only jump tables remain excluded. Clarified: f reads memory as it is when the instruction is issued (it need not be constant in the file). No change to encodings, headers or conformance. |
 | 1.2 | 2026-11-28 | `QLINDBLAD` (0x28, formerly reserved): open-system evolution under the Lindblad equation with Pauli jump operators, with a guaranteed error bound: exact on the density matrix, Lie–Trotter or Strang, on the density matrix or by trajectories; the `qarm_lindblad` table (5.8); feature bit 32768; the Open profile; the conformance program's `QLINDBLAD` test. `QEVOLVE`'s qDRIFT on measured backends, as R random circuits (6.6). 24 instructions in seven profiles. |
 | 1.1 | 2026-11-28 | `QEVOLVE` (0x27, formerly reserved): time evolution with a guaranteed error bound, by exact evolution, product formulas of order 1, 2, 4 and 6, or qDRIFT; the `qarm_evolution` table (5.7); feature bit 16384; the Dynamics profile; the conformance program's `QEVOLVE` test. 23 instructions in six profiles. Clarified: what each check establishes (6.2), and that `W0 = 2` from an oracle instruction means none found, not none exists (QSIMON's said "f is one-to-one"). |
 | 1.0 | 2026-11-28 | First publication. 22 instructions in five profiles; packets for AArch64 and x86-64; `qarm_isa.h`; the conformance program with per-profile results. |

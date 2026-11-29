@@ -594,7 +594,7 @@ Each one is enforced:
 | | qoracle circuit | build error: use `qcpu` |
 |---|---|---|
 | arguments and result | integers | buffers (`QCPU_IN/OUT/INOUT`), `void` result, no arguments |
-| code | arithmetic, branches, loops, read-only tables; on x86-64 also the stack frame (callee-saved registers, spills, `-O0` code) | writing memory (local arrays, pointers; the stack on AArch64), calls the compiler does not inline, floating point |
+| code | arithmetic, branches, loops, read-only tables; the stack frame (callee-saved registers, spills, `-O0` code) and local arrays read at an index from x | writing memory at an index from x (arrays the function changes, pointers), calls the compiler does not inline, floating point and SIMD |
 | checked on | every input, when the inputs total at most 16 bits | |
 | or | no loops and no tables (then the translation is exact for all inputs; qoracle tests 4,096 inputs) | loops or tables with more than 16 input bits: needs run-time guards, not implemented yet |
 | quantum-CPU ISA | AArch64 (`--qcpu-isa arm64`, the default) | RISC-V, x86-64 |
