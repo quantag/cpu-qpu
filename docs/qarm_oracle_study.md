@@ -310,8 +310,8 @@ small:
   gates and checked that way. That checks every gate's translation and every optimization inside a window,
   though not those across windows.
 
-**The result:** all 60 forms checked at 4 to 10 bits are equal to the phase oracle (overlap ≥ 1 − 2·10⁻¹³). Ten
-whole-circuit forms at 8 and 10 bits are too large to check.
+**The result:** of the 60 forms at 4 to 10 bits, 50 were checked, and all 50 equal the phase oracle (overlap
+≥ 1 − 2·10⁻¹³). The other ten are whole circuits at 8 and 10 bits, too large to check.
 
 **The check catches errors.** Four deliberately broken circuits are all caught:
 - a T gate removed (overlap 0.924);
