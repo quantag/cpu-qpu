@@ -99,7 +99,7 @@ On `runtime/minimal` the result is:
 
 ```
 profiles: Core passed; Oracle not claimed; Variational not claimed; Circuit passed; Async not claimed; Dynamics not claimed; Open not claimed; Dynamic not claimed
-conformance: 5 passed, 0 failed, 13 skipped (features 0x700)
+conformance: 5 passed, 0 failed, 14 skipped (features 0x700)
 ```
 
 So that runtime conforms to Core and Circuit. Any program built with `include/qarm.h` runs on it:
@@ -136,6 +136,9 @@ So that runtime conforms to Core and Circuit. Any program built with `include/qa
   - `qarm_sv_dcheck` refuses the cases of 5.9;
   - `qarm_sv_dynamic` runs the shots as trajectories into the classical registers;
   - `qarm_sv_dwork` estimates the cost, so that you can refuse what is too large.
+
+  `PARITY` (1.4) is in the same functions: `qarm_sv_parity_mask` checks a gate and gives its source bits. Claim
+  `QARM_F_PARITY` only if your backend computes it within the shot.
 
   On a device, the corrections must happen within the shot (feed-forward). If the device cannot do that,
   refuse; do not post-select.

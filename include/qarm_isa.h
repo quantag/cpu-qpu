@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0
  * Copyright 2026 Quantag IT Solutions GmbH
  *
- * The Q-ARM instruction set, version 1.3 (docs/qarm_isa.md): its constants and data layouts, and nothing else.
+ * The Q-ARM instruction set, version 1.4 (docs/qarm_isa.md): its constants and data layouts, and nothing else.
  * A runtime, a library or a tool includes this header to speak the ISA; include/qarm.h (the library) includes it.
  * Every value here is normative: the section of the specification is named beside it. C99; LP64, little-endian. */
 #ifndef QARM_ISA_H
@@ -10,7 +10,7 @@
 
 /* ---------------------------------------------------------------- 10. Versions */
 #define QARM_ISA_VERSION_MAJOR 1
-#define QARM_ISA_VERSION_MINOR 3
+#define QARM_ISA_VERSION_MINOR 4
 #define QARM_ISA_PACKET_FORMAT 2                 /* the V of word 2 */
 #define QARM_ISA_CAPS_VERSION 1                  /* qarm_capabilities.version */
 
@@ -43,11 +43,13 @@ enum { QARM_ST_NOT_EXECUTED = 0, QARM_ST_DONE = 1, QARM_ST_NEGATIVE = 2, QARM_ST
 enum { QARM_F_SEARCH = 1, QARM_F_VQE = 2, QARM_F_MIN = 4, QARM_F_COUNT = 8, QARM_F_PERIOD = 16, QARM_F_SIMON = 32,
        QARM_F_BV = 64, QARM_F_AMPEST = 128, QARM_F_CIRC = 256, QARM_F_RAND = 512, QARM_F_CAPS = 1024,
        QARM_F_VSAMPLE = 2048, QARM_F_ASYNC = 4096, QARM_F_COLLISION = 8192, QARM_F_EVOLVE = 16384 /* 1.1 */,
-       QARM_F_LINDBLAD = 32768 /* 1.2 */, QARM_F_DCIRC = 65536 /* 1.3 */ };
+       QARM_F_LINDBLAD = 32768 /* 1.2 */, QARM_F_DCIRC = 65536 /* 1.3 */,
+       QARM_F_PARITY = 131072 /* 1.4: QDCIRC's PARITY */ };
 #define QARM_F_ALL_1_0 0x3fffu                   /* every bit of 1.0 */
 #define QARM_F_ALL_1_1 0x7fffu                   /* every bit of 1.1 */
 #define QARM_F_ALL_1_2 0xffffu                   /* every bit of 1.2 */
-#define QARM_F_ALL_1_3 0x1ffffu                  /* every bit of 1.3; bits 17-31 are reserved */
+#define QARM_F_ALL_1_3 0x1ffffu                  /* every bit of 1.3 */
+#define QARM_F_ALL_1_4 0x3ffffu                  /* every bit of 1.4; bits 18-31 are reserved */
 
 /* 8. Profiles */
 #define QARM_PROFILE_CORE QARM_F_CAPS
@@ -59,6 +61,7 @@ enum { QARM_F_SEARCH = 1, QARM_F_VQE = 2, QARM_F_MIN = 4, QARM_F_COUNT = 8, QARM
 #define QARM_PROFILE_DYNAMICS QARM_F_EVOLVE        /* 1.1 */
 #define QARM_PROFILE_OPEN QARM_F_LINDBLAD          /* 1.2: open-system dynamics */
 #define QARM_PROFILE_DYNAMIC QARM_F_DCIRC          /* 1.3: dynamic circuits */
+#define QARM_PROFILE_PARITY QARM_F_PARITY          /* 1.4: classical parity inside a shot */
 
 /* ---------------------------------------------------------------- 5.2 Pauli operators and Hamiltonians */
 /* P(x, z) = i^popcount(x & z) X^x Z^z: on qubit q, I X Z Y for (x_q, z_q) = 00 10 01 11; H = constant + sum c P */
@@ -82,8 +85,12 @@ typedef struct { uint32_t qubits, gates; const qarm_gate *g; } qarm_circuit;    
 /* from |0..0> and clbits 0, the gates in order; nothing is measured but by MEASURE; the outcome of a shot is the
  * classical register (bit k = clbit k). MEASURE: qubit q0 in the Z basis into clbit q1 (the qubit keeps the state
  * it collapsed to); RESET: qubit q0 to |0>. qarm_gate.reserved is the condition: 0, always; QARM_IF(lo, n, v):
- * when clbits lo .. lo + n - 1, read as an n-bit number (clbit lo the lowest bit), equal v. 1 <= n <= 8. */
-enum { QARM_G_MEASURE = 17, QARM_G_RESET = 18, QARM_G_DLAST = QARM_G_RESET };
+ * when clbits lo .. lo + n - 1, read as an n-bit number (clbit lo the lowest bit), equal v. 1 <= n <= 8.
+ * PARITY (1.4, QARM_F_PARITY): clbit q0 = the XOR of the clbits in m << q1, m = angle (an integer, 1 <= m < 2^53),
+ * all read before q0 is written; q2 = 0. QARM_PARITY(dst, shift, m, cond) is the gate. */
+enum { QARM_G_MEASURE = 17, QARM_G_RESET = 18, QARM_G_PARITY = 19 /* 1.4 */, QARM_G_DLAST = QARM_G_PARITY };
+#define QARM_PARITY(dst, shift, m, cond) {QARM_G_PARITY, (uint8_t)(dst), (uint8_t)(shift), 0, (cond), (double)(m)}
+#define QARM_PARITY_MAX_MASK 9007199254740991.0  /* 2^53 - 1: every m an exact double */
 #define QARM_IF(lo, n, v) (0x80000000u | ((uint32_t)(n) - 1u) << 24 | ((uint32_t)(v) & 0xffu) << 8 | (uint32_t)(lo))
 #define QARM_IF_BIT(b, v) QARM_IF(b, 1, v)
 #define QARM_COND_LO(c) ((c) & 0x3fu)

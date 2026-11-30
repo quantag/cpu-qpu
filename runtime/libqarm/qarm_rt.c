@@ -660,7 +660,7 @@ static int sample_ibm(qibm *open, const qcirc *c, int shots, uint64_t *samples, 
     int *final = malloc(sizeof *final * (size_t)c->qubits), twoq = 0, rc = -1;
     char *qasm = qibm_qasm(b, c, final, &twoq);
     double t0 = qarm_now();
-    if (qibm_submit(b, &qasm, 1, shots, id, sizeof id, err, sizeof err) < 0) {
+    if (!qibm_submit(b, &qasm, 1, shots, id, sizeof id, err, sizeof err)) {      /* 1 sent, 0 not */
         qarm_note("%s: ibm: %s", what, err);
         goto done;
     }
@@ -723,10 +723,11 @@ int qarm_rt_dcircuit(const qarm_dcircuit *c, int shots, uint64_t *out)
         else qarm_note("QDCIRC refused: %s", why);
         return -1;
     }
-    int meas = 0, resets = 0, conds = 0, rc = -1;
+    int meas = 0, resets = 0, parities = 0, conds = 0, rc = -1;
     for (uint32_t i = 0; i < c->gates; i++) {
         meas += c->g[i].kind == QARM_G_MEASURE;
         resets += c->g[i].kind == QARM_G_RESET;
+        parities += c->g[i].kind == QARM_G_PARITY;
         conds += c->g[i].reserved != 0;
     }
     char where[300];
@@ -739,6 +740,10 @@ int qarm_rt_dcircuit(const qarm_dcircuit *c, int shots, uint64_t *out)
             const qarm_gate *g = &c->g[i];
             if (g->kind == QARM_G_MEASURE) { qc_add_if(&q, G_MEASURE, g->q0, g->q1, 0, g->reserved); continue; }
             if (g->kind == QARM_G_RESET) { qc_add_if(&q, G_RESET, g->q0, 0, 0, g->reserved); continue; }
+            if (g->kind == QARM_G_PARITY) {
+                qc_add_parity(&q, g->q0, qarm_sv_parity_mask(g, c->clbits), g->reserved);
+                continue;
+            }
             int k = qarm_sv_lower(g, ops);
             for (int j = 0; j < k; j++) {
                 static const int map[] = {[QARM_X] = G_X, [QARM_H] = G_H, [QARM_CX] = G_CX, [QARM_CZ] = G_CZ,
@@ -763,9 +768,11 @@ int qarm_rt_dcircuit(const qarm_dcircuit *c, int shots, uint64_t *out)
         snprintf(where, sizeof where, "the state vector (one trajectory per shot)");
         rc = 1;
     }
+    char par[40] = "";
+    if (parities) snprintf(par, sizeof par, "%d %s, ", parities, parities == 1 ? "parity" : "parities");
     if (rc > 0)
-        qarm_note("QDCIRC: %u qubits, %u classical bits, %u gates (%d measurements, %d resets, %d conditional), %d shots on %s",
-                  c->qubits, c->clbits, c->gates, meas, resets, conds, shots, where);
+        qarm_note("QDCIRC: %u qubits, %u classical bits, %u gates (%d measurements, %d resets, %s%d conditional), %d "
+                  "shots on %s", c->qubits, c->clbits, c->gates, meas, resets, par, conds, shots, where);
     return rc;
 }
 
@@ -804,7 +811,7 @@ int qarm_rt_caps(qarm_capabilities *caps)
     memset(caps, 0, sizeof *caps);
     caps->version = 1;
     caps->features = QARM_F_VQE | QARM_F_CIRC | QARM_F_RAND | QARM_F_CAPS | QARM_F_VSAMPLE | QARM_F_ASYNC
-                     | QARM_F_EVOLVE | QARM_F_LINDBLAD | QARM_F_DCIRC;   /* natively */
+                     | QARM_F_EVOLVE | QARM_F_LINDBLAD | QARM_F_DCIRC | QARM_F_PARITY;   /* natively */
     caps->qubits = MAX_QUBITS;
     const char *name = cfg.backend == B_EXACT ? "exact" : cfg.backend == B_SIMULATOR ? "simulator" : "ibm";
     if (cfg.backend == B_IBM) {

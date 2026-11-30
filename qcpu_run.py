@@ -147,6 +147,13 @@ def sample(qc, dev, cfg, shots):
     ops = t.count_ops()
     twoq = sum(v for k, v in ops.items() if k in ("cx", "cz", "ecr", "rzz"))
     t0 = time.time()
+    from qiskit_ibm_runtime.fake_provider.fake_backend import FakeBackendV2
+    if "store" in ops and isinstance(dev, FakeBackendV2):
+        # a classical store (QDCIRC's PARITY) stops Aer from dropping the device's idle qubits, and a 156-qubit state
+        # vector does not fit: the same noise model on a matrix product state, which idle qubits cost nothing in
+        from qiskit_aer import AerSimulator
+        job = AerSimulator.from_backend(dev, method="matrix_product_state").run(t, shots=shots, seed_simulator=1)
+        return job.result().get_counts(), job.job_id(), twoq, t.depth(), time.time() - t0
     job = SamplerV2(mode=dev).run([t], shots=shots)
     res = job.result()[0]
     counts = res.data[t.cregs[0].name].get_counts()

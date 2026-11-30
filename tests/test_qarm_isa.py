@@ -117,7 +117,7 @@ def main():
         want = ("profiles: Core passed; Oracle not claimed; Variational not claimed; Circuit passed; Async not claimed; "
                 "Dynamics not claimed; Open not claimed")
         p = sh([q] + sysroot + ["-plugin", plug, conf], check=False)
-        assert p.returncode == 0 and want in p.stdout and "5 passed, 0 failed, 13 skipped" in p.stdout, p.stdout
+        assert p.returncode == 0 and want in p.stdout and "5 passed, 0 failed, 14 skipped" in p.stdout, p.stdout
         ghz = os.path.join(d, "ghz")
         sh(cc64 + ["-O1", "-iquote", INC, os.path.join(ROOT, "examples", "qarm", "ghz.c"), "-o", ghz, "-lm"])
         p = sh([q] + sysroot + ["-plugin", plug, ghz])

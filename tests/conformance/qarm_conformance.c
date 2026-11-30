@@ -68,9 +68,9 @@ static char why[200];
 
 /* 8. Profiles: each test belongs to one; a profile passes when all its tests pass, and is not claimed when all
  * are skipped */
-enum { P_CORE, P_ORACLE, P_VARIATIONAL, P_CIRCUIT, P_ASYNC, P_DYNAMICS, P_OPEN, P_DYNAMIC, NPROFILES };
+enum { P_CORE, P_ORACLE, P_VARIATIONAL, P_CIRCUIT, P_ASYNC, P_DYNAMICS, P_OPEN, P_DYNAMIC, P_PARITY, NPROFILES };
 static const char *profile_name[NPROFILES] = {"Core", "Oracle", "Variational", "Circuit", "Async", "Dynamics", "Open",
-                                              "Dynamic"};
+                                              "Dynamic", "Parity"};
 static int prof_pass[NPROFILES], prof_fail[NPROFILES], prof_skip[NPROFILES], current = P_CORE;
 
 static void result(const char *name, int ok)
@@ -130,7 +130,7 @@ static int t_qavail(void)
     PRESERVED();
     features = (uint32_t)r.x[1];
     REQUIRE(features != 0, "W1 = 0: no features");
-    REQUIRE((features & ~QARM_F_ALL_1_3) == 0, "W1 = %#x: bits above QARM_F_DCIRC are reserved", features);
+    REQUIRE((features & ~QARM_F_ALL_1_4) == 0, "W1 = %#x: bits above QARM_F_PARITY are reserved", features);
     return 1;
 }
 
@@ -777,7 +777,8 @@ static const qarm_gate dyn_g[] = {
 };
 static const qarm_dcircuit dyn = {3, sizeof dyn_g / sizeof dyn_g[0], 8, 0, dyn_g};
 static const qarm_gate dyn_bad_m[] = {M(0, 4)}, dyn_bad_c[] = {{QARM_G_X, 0, 0, 0, QARM_IF(3, 2, 1), 0}},
-                       dyn_bad_v[] = {{QARM_G_X, 0, 0, 0, QARM_IF(0, 2, 4), 0}}, dyn_bad_k[] = {{19, 0, 0, 0, 0, 0}};
+                       dyn_bad_v[] = {{QARM_G_X, 0, 0, 0, QARM_IF(0, 2, 4), 0}}, dyn_bad_k[] = {{20, 0, 0, 0, 0, 0}},
+                       dyn_parity[] = {QARM_PARITY(0, 0, 1, 0)};
 #undef M
 
 static int t_qdcirc(void)
@@ -804,13 +805,75 @@ static int t_qdcirc(void)
         {3, 1, 4, 0, dyn_bad_m},                 /* MEASURE into clbit 4 of 4 */
         {3, 1, 4, 0, dyn_bad_c},                 /* a condition on clbits 3 and 4 of 4 */
         {3, 1, 4, 0, dyn_bad_v},                 /* the value 4 on two bits */
-        {3, 1, 4, 0, dyn_bad_k},                 /* kind 19 */
+        {3, 1, 4, 0, dyn_bad_k},                 /* kind 20 */
         {3, 1, 4, 1, dyn_g},                     /* flags 1 */
+        {3, 1, 4, 0, dyn_parity},                /* PARITY, refused only where QARM_F_PARITY is not claimed */
     };
     static const char *what[] = {"clbits 0", "MEASURE into a classical bit out of range", "a condition past clbits",
-                                 "a value wider than its bits", "kind 19", "flags 1"};
-    for (int k = 0; k < 6; k++) {
+                                 "a value wider than its bits", "kind 20", "flags 1",
+                                 "PARITY (kind 19) without QARM_F_PARITY"};
+    for (int k = 0; k < 7 - !!(features & QARM_F_PARITY); k++) {
         regs q = {{0, (uint64_t)(uintptr_t)&bad[k], 4, (uint64_t)(uintptr_t)s}, {0}};
+        CLEAN();
+        PACKET(0x02290000, &q);
+        PRESERVED();
+        REQUIRE(q.x[0] == 2, "%s: W0 = %llu, must be 2", what[k], (unsigned long long)q.x[0]);
+    }
+    return 1;
+}
+
+/* ---------------------------------------------------------------- PARITY (1.4) */
+/* X q0, MEASURE q0 -> c0 (1), MEASURE q1 -> c1 (0), X q1, MEASURE q1 -> c2 (1)
+ *   PARITY c3 = c0 ^ c1 ^ c2 (0); PARITY c4 = c1 ^ c2 (mask 3, shift 1: 1); PARITY c0 = c0 ^ c2 (0: read, then written)
+ *   RESET q0, H q0, MEASURE q0 -> c5 (r, random); PARITY c6 = c5 ^ c2 (not r, in each shot)
+ *   if c4 = 1: PARITY c7 = c6 (taken: not r); if c3 = 1: PARITY c1 = c2 (not taken: c1 stays 0)
+ * so every shot is 0x34 (r = 1) or 0xD4 (r = 0), about half each */
+#define M(q, c) {QARM_G_MEASURE, q, c, 0, 0, 0}
+static const qarm_gate par_g[] = {
+    {QARM_G_X, 0, 0, 0, 0, 0}, M(0, 0), M(1, 1), {QARM_G_X, 1, 0, 0, 0, 0}, M(1, 2),
+    QARM_PARITY(3, 0, 7, 0), QARM_PARITY(4, 1, 3, 0), QARM_PARITY(0, 0, 5, 0),
+    {QARM_G_RESET, 0, 0, 0, 0, 0}, {QARM_G_H, 0, 0, 0, 0, 0}, M(0, 5), QARM_PARITY(6, 0, 0x24, 0),
+    QARM_PARITY(7, 6, 1, QARM_IF_BIT(4, 1)), QARM_PARITY(1, 2, 1, QARM_IF_BIT(3, 1)),
+};
+#undef M
+static const qarm_dcircuit par = {2, sizeof par_g / sizeof par_g[0], 8, 0, par_g};
+static const qarm_gate par_bad[][1] = {
+    {QARM_PARITY(3, 0, 0, 0)},                   /* an empty mask */
+    {{QARM_G_PARITY, 3, 0, 0, 0, 2.5}},          /* a mask that is not an integer */
+    {QARM_PARITY(3, 0, 256, 0)},                 /* clbit 8 of 8 */
+    {QARM_PARITY(3, 6, 4, 0)},                   /* clbit 8 of 8, by the shift */
+    {QARM_PARITY(8, 0, 1, 0)},                   /* into clbit 8 of 8 */
+    {{QARM_G_PARITY, 3, 0, 1, 0, 1}},            /* q2 = 1 */
+    {{QARM_G_PARITY, 3, 0, 0, 0, 9007199254740992.0}},   /* a mask of 2^53 */
+};
+
+static int t_qparity(void)
+{
+    if (!have(QARM_F_PARITY, "PARITY")) return -1;
+    REQUIRE(features & QARM_F_DCIRC, "PARITY claimed without QDCIRC");
+    const int shots = 400;
+    uint64_t *s = guarded(8 * shots);
+    regs r = {{0, (uint64_t)(uintptr_t)&par, shots, (uint64_t)(uintptr_t)s}, {0}};
+    CLEAN();
+    PACKET(0x02290000, &r);
+    PRESERVED();
+    REQUIRE(r.x[0] == 1, "W0 = %llu", (unsigned long long)r.x[0]);
+    REQUIRE(guards_ok(8 * shots), "wrote outside the registers");
+    int a = 0, b = 0;
+    for (int i = 0; i < shots; i++) {
+        REQUIRE(s[i] == 0x34 || s[i] == 0xD4, "shot %d = %#llx: the circuit gives 0x34 or 0xd4 (parities of 1 to 3 "
+                "bits, a shift, a source that is the destination, a parity of a random bit, conditional parities)", i,
+                (unsigned long long)s[i]);
+        a += s[i] == 0x34;
+        b += s[i] == 0xD4;
+    }
+    REQUIRE(a > shots / 4 && b > shots / 4, "0x34 %d, 0xd4 %d of %d: not half each", a, b, shots);
+    static const char *what[] = {"an empty mask", "a mask that is not an integer", "a source past clbits",
+                                 "a source past clbits by the shift", "a destination past clbits", "q2 = 1",
+                                 "a mask of 2^53"};
+    for (int k = 0; k < 7; k++) {
+        qarm_dcircuit bad = {2, 1, 8, 0, par_bad[k]};
+        regs q = {{0, (uint64_t)(uintptr_t)&bad, 4, (uint64_t)(uintptr_t)s}, {0}};
         CLEAN();
         PACKET(0x02290000, &q);
         PRESERVED();
@@ -853,6 +916,8 @@ int main(void)
     result("QLINDBLAD", t_qlindblad());
     current = P_DYNAMIC;
     result("QDCIRC", t_qdcirc());
+    current = P_PARITY;
+    result("QDCIRC PARITY", t_qparity());
     printf("profiles:");
     for (int p = 0; p < NPROFILES; p++)
         printf(" %s %s%s", profile_name[p],

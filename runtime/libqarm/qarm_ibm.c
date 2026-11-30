@@ -412,6 +412,7 @@ char *qibm_qasm(qibm *b, const qcirc *c, int *final, int *twoq)
     for (int i = 0; i < c->n; i++) {
         const qgate *g = &c->g[i];
         if (g->kind == G_MEASURE) { qc_add_if(&r, G_MEASURE, pos[g->q0], g->q1, 0, g->cond); continue; }
+        if (g->kind == G_PARITY) { qc_add_parity(&r, g->q0, g->mask, g->cond); continue; }   /* no qubits */
         if (g->kind != G_CX && g->kind != G_CZ) { qc_add_if(&r, g->kind, pos[g->q0], 0, g->a, g->cond); continue; }
         int pa = pos[g->q0], pb = pos[g->q1];
         while (abs(pa - pb) > 1) {                             /* SWAP the control along the chain */
@@ -435,6 +436,18 @@ char *qibm_qasm(qibm *b, const qcirc *c, int *final, int *twoq)
 #define FLUSH(p) do { if (pending[p]) emit_1q(&o, m[p], b->chain[p]); m[p] = id; pending[p] = 0; } while (0)
     for (int i = 0; i < r.n; i++) {
         const qgate *g = &r.g[i];
+        if (g->kind == G_PARITY) {                     /* classical, in the shot: OpenQASM 3's bit XOR */
+            int nb = g->cond ? (int)QARM_COND_N(g->cond) : 0, lo = (int)QARM_COND_LO(g->cond), v = (int)QARM_COND_V(g->cond);
+            for (int j = 0; j < nb; j++) qb_printf(&o, "if (c[%d] == %s) { ", lo + j, (v >> j) & 1 ? "true" : "false");
+            qb_printf(&o, "c[%d] =", g->q0);
+            const char *sep = " ";
+            for (int k = 0; k < 64; k++)
+                if (g->mask >> k & 1) { qb_printf(&o, "%sc[%d]", sep, k); sep = " ^ "; }
+            qb_printf(&o, ";");
+            for (int j = 0; j < nb; j++) qb_printf(&o, " }");
+            qb_printf(&o, "\n");
+            continue;
+        }
         if (g->kind == G_MEASURE || g->kind == G_RESET || g->cond) {
             /* a dynamic operation (QDCIRC): the pending 1-qubit gates first, then the operation inside nested ifs on
              * its condition's bits (OpenQASM 3's if on single bits; IBM's dynamic circuits) */

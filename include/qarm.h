@@ -31,7 +31,8 @@
  *                               to QARM_VQE_MAX_QUBITS qubits), -1: refused
  *   qarm_drun(&dcircuit, shots, out)  QDCIRC (1.3): a dynamic circuit (qarm_dcircuit): QCIRC's gates, MEASURE q0
  *                               into classical bit q1 in the middle of the circuit, RESET, and any gate conditioned
- *                               on classical bits (qarm_gate.reserved = QARM_IF(lo, n, v)); out[i] = shot i's
+ *                               on classical bits (qarm_gate.reserved = QARM_IF(lo, n, v)); with QARM_F_PARITY
+ *                               (1.4), QARM_PARITY(dst, shift, mask, cond): a bit = the XOR of others; out[i] = shot i's
  *                               classical register. 1: run by the coprocessor (feed-forward in real time on a
  *                               device), 0: simulated here, -1: refused
  *   qarm_rand(buf, n)           QRAND: n random bytes. 1: measurements on quantum hardware (8 qubits in H, one shot

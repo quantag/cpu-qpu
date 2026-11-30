@@ -14,6 +14,7 @@ Dynamic circuits (mid-circuit measure, reset, if on classical bits) are accepted
     POST /api/v1/sessions, PATCH /api/v1/sessions/<id>
 The circuits run on Aer: ideal, or with the fake device's noise model (noise=True)."""
 import json
+import re
 import os
 import threading
 import uuid
@@ -21,7 +22,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 KEY, TOKEN = "test-api-key", "test-bearer-token"
 CRN = "crn:v1:bluemix:public:quantum-computing:eu-de:a/0123456789:instance-1::"
-ISA = {"rz", "sx", "x", "cz", "measure", "barrier", "reset", "if_else"}     # dynamic circuits: reset, if (QDCIRC)
+ISA = {"rz", "sx", "x", "cz", "measure", "barrier", "reset", "if_else",   # dynamic circuits: reset, if (QDCIRC)
+       "store"}                                                           # c[d] = c[a] ^ c[b] (QDCIRC's PARITY)
 
 
 def fake_backend(device):
@@ -31,6 +33,46 @@ def fake_backend(device):
     if cls is None:
         return None
     return cls()
+
+
+def load_libqarm_qasm(text):
+    """libqarm's ISA OpenQASM 3 (qarm_ibm.c) as a Qiskit circuit, classical assignments (PARITY) included: statements
+    ending in ';', inside `if (c[k] == true|false) { ... }` blocks."""
+    from contextlib import ExitStack
+    from qiskit import QuantumCircuit
+    from qiskit.circuit.classical import expr
+    nbits = int(re.search(r"bit\[(\d+)\] c;", text)[1])
+    nq = max([int(q) + 1 for q in re.findall(r"\$(\d+)", text)] or [1])
+    qc = QuantumCircuit(nq, nbits)
+    body = text.split(f"bit[{nbits}] c;", 1)[1]
+    tokens = re.findall(r"if \(c\[\d+\] == (?:true|false)\) \{|\}|[^;{}]+;", body)
+    stacks = [ExitStack()]
+    for tok in tokens:
+        tok = tok.strip()
+        if m := re.fullmatch(r"if \(c\[(\d+)\] == (true|false)\) \{", tok):
+            stacks.append(ExitStack())
+            stacks[-1].enter_context(qc.if_test((qc.clbits[int(m[1])], m[2] == "true")))
+        elif tok == "}":
+            stacks.pop().close()
+        elif m := re.fullmatch(r"c\[(\d+)\] = measure \$(\d+);", tok):
+            qc.measure(int(m[2]), int(m[1]))
+        elif m := re.fullmatch(r"c\[(\d+)\] = (c\[\d+\](?: \^ c\[\d+\])*);", tok):
+            srcs = [qc.clbits[int(x)] for x in re.findall(r"c\[(\d+)\]", m[2])]
+            e = srcs[0]
+            for x in srcs[1:]:
+                e = expr.bit_xor(e, x)
+            qc.store(qc.clbits[int(m[1])], e)
+        elif m := re.fullmatch(r"rz\(([^)]+)\) \$(\d+);", tok):
+            qc.rz(float(m[1]), int(m[2]))
+        elif m := re.fullmatch(r"(sx|x|reset) \$(\d+);", tok):
+            getattr(qc, m[1])(int(m[2]))
+        elif m := re.fullmatch(r"cz \$(\d+), \$(\d+);", tok):
+            qc.cz(int(m[1]), int(m[2]))
+        else:
+            raise ValueError(f"not libqarm's OpenQASM 3: {tok}")
+    if len(stacks) != 1:
+        raise ValueError("unbalanced braces")
+    return qc
 
 
 class Mock:
@@ -66,7 +108,8 @@ class Mock:
             qasm, params, shots = (list(pub) + [None, None])[:3]
             if params is not None:
                 raise ValueError("libqarm binds the parameters itself")
-            qc = qasm3.loads(qasm)
+            # Qiskit's OpenQASM 3 importer has no classical assignment: libqarm's own output, read by hand
+            qc = load_libqarm_qasm(qasm) if re.search(r"c\[\d+\] = c\[", qasm) else qasm3.loads(qasm)
 
             def check(circ, phys):                    # phys: the circuit's qubits as device qubits (if blocks too)
                 for inst in circ.data:
