@@ -73,7 +73,7 @@ def build(W, T, K):
     from qiskit import QuantumCircuit
     from qiskit.circuit.library import IntegerComparator, WeightedAdder
     n = len(W)
-    sums = WeightedAdder(n, W)
+    sums = WeightedAdder(n, list(W))           # a copy: WeightedAdder converts its list in place
     cnt = WeightedAdder(n, [1] * n)
     m, cb = sums.num_sum_qubits, cnt.num_sum_qubits
     cmp_ = IntegerComparator(cb, K + 1, geq=False)

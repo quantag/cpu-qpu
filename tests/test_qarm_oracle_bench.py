@@ -2,7 +2,8 @@
 # Copyright 2026 Quantag IT Solutions GmbH
 """The oracle study's benchmark (bench/qarm_oracles, docs/qarm_oracle_study.md) at its two smallest widths:
   1. instances.json is what instances.py generates, and both references agree on every solution count;
-  2. run.py: every generated and library oracle passes the independent check on every input; the application
+  2. run.py: every generated, library and hand oracle passes the independent check on every input; the
+     native solvers and the direct-library path answer right; the application
      answers right on the CPU and under QSEARCH (checked separately), reports none where there is none; the three
      unsupported predicates are declined and the program's answer is the CPU's.
 Needs qoracle, Qiskit, clang with the AArch64 target, aarch64-linux-gnu-gcc and QEMU (QARM_QEMU)."""
@@ -39,10 +40,14 @@ def main():
         p = subprocess.run([sys.executable, os.path.join(BENCH, "run.py"), "--widths", "4,6", "--out", out],
                            capture_output=True, text=True)
         assert p.returncode == 0, p.stdout + p.stderr
-        r = json.load(open(os.path.join(out, "wp1.json")))
+        r = json.load(open(os.path.join(out, "results.json")))
     assert len(r["rows"]) == 6
     for row in r["rows"]:
-        assert row["generated"]["check"] == "ok" and row["library"]["check"] == "ok", row["name"]
+        assert row["generated"]["check"] == row["library"]["check"] == row["hand"]["check"] == "ok", row["name"]
+        assert row["hand"]["toffoli"] < row["generated"]["toffoli"] and row["hand"]["qubits"] < row["library"]["qubits"]
+        want = "none" if row["solutions"] == 0 else "ok"
+        assert row["native"]["enumerate"]["answer_check"] == row["native"]["dp"]["answer_check"] == want, row["name"]
+        assert row["direct"]["answer_check"] == want, (row["name"], row["direct"])
         a = row["application"]
         for path in ("cpu", "qarm_exec"):
             want = "none" if row["solutions"] == 0 else "ok"
@@ -50,9 +55,9 @@ def main():
         assert a["cpu"]["path"] == "classical" and a["qarm_exec"]["path"] == "QSEARCH", row["name"]
     assert [x["function"] for x in r["refusals"]] == ["marks", "calls", "floats"], r["refusals"]
     assert all("declined (W0 = 0)" in x["runtime"] and x["same_as_cpu"] for x in r["refusals"]), r["refusals"]
-    print("2) widths 4 and 6: 12 oracles (generated and library) right on every input with clean work qubits; the "
-          "application right on the CPU and under QSEARCH, none where there is none; three refusals declined, "
-          "the CPU's answers")
+    print("2) widths 4 and 6: 18 oracles (generated, library, hand) right on every input with clean work qubits; "
+          "enumeration, the dynamic program, the direct-library path and the application (CPU and QSEARCH) right, "
+          "none where there is none; three refusals declined, the CPU's answers")
     print("PASS")
 
 
