@@ -5,7 +5,10 @@
   2. run.py: every generated, library and hand oracle passes the independent check on every input; the
      native solvers and the direct-library path answer right; the application
      answers right on the CPU and under QSEARCH (checked separately), reports none where there is none; the three
-     unsupported predicates are declined and the program's answer is the CPU's.
+     unsupported predicates are declined and the program's answer is the CPU's;
+  3. check.py (WP3) at widths 4 and 6: the semantic predicates against their references, every oracle still the
+     phase oracle after Clifford+T and Qiskit's IBM basis (on a superposition), every broken gate caught, and the
+     application's paths (first or any match, the budget, refusals, an unavailable backend).
 Needs qoracle, Qiskit, clang with the AArch64 target, aarch64-linux-gnu-gcc and QEMU (QARM_QEMU)."""
 import json
 import os
@@ -52,12 +55,24 @@ def main():
         for path in ("cpu", "qarm_exec"):
             want = "none" if row["solutions"] == 0 else "ok"
             assert a[path]["answer_check"] == want, (row["name"], path, a[path])
-        assert a["cpu"]["path"] == "classical" and a["qarm_exec"]["path"] == "QSEARCH", row["name"]
+        assert a["cpu"]["path"] == "classical", row["name"]
+        assert a["qarm_exec"]["path"] == ("QSEARCH (budget)" if row["solutions"] == 0 else "QSEARCH"), row["name"]
     assert [x["function"] for x in r["refusals"]] == ["marks", "calls", "floats"], r["refusals"]
     assert all("declined (W0 = 0)" in x["runtime"] and x["same_as_cpu"] for x in r["refusals"]), r["refusals"]
     print("2) widths 4 and 6: 18 oracles (generated, library, hand) right on every input with clean work qubits; "
           "enumeration, the dynamic program, the direct-library path and the application (CPU and QSEARCH) right, "
           "none where there is none; three refusals declined, the CPU's answers")
+    with tempfile.TemporaryDirectory() as out:
+        p = subprocess.run([sys.executable, os.path.join(BENCH, "check.py"), "--widths", "4,6", "--out", out],
+                           capture_output=True, text=True)
+        assert p.returncode == 0 and "all checks passed" in p.stdout, p.stdout + p.stderr
+        r = json.load(open(os.path.join(out, "wp3.json")))
+    assert len(r["semantics"]) == 8 and all(v["check"] == "ok" for v in r["semantics"].values())
+    forms = [x for rows in r["equivalence"].values() for x in rows]
+    assert len(forms) == 30 and all(x["ok"] and x["checked"] for x in forms), forms
+    print("3) WP3 at widths 4 and 6: 8 semantic predicates right on all 256 inputs; 30 rewritten oracles (Clifford+T, "
+          "IBM basis at levels 0 and 1, whole and windowed) equal to the phase oracle on a superposition; 4 broken "
+          "gates caught; the application's paths reported")
     print("PASS")
 
 

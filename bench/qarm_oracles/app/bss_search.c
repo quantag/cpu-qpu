@@ -36,8 +36,9 @@ int main(int argc, char **argv)
     T = atoi(argv[2]);
     K = atoi(argv[3]);
     for (int i = 0; i < N; i++) W[i] = atoi(argv[4 + i]);
-    int x = -1, r = qarm_search(feasible, N, &x);
-    printf("path %s\n", qarm_features() & QARM_F_SEARCH ? "QSEARCH" : "classical");
+    int x = -1, how, r = qarm_search_how(feasible, N, &x, &how);
+    static const char *path[] = {"classical", "QSEARCH", "QSEARCH (budget)", "classical (QSEARCH's answer failed)"};
+    printf("path %s\n", path[how]);          /* the path that answered, not merely the runtime's presence */
     if (r) printf("found %d check %s\n", x, check(x) ? "ok" : "FAILED");
     else printf("none\n");
     return 0;
