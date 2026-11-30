@@ -3,7 +3,7 @@
 //
 // One binary, two ways to break the Code Breaker code (Q-ARM v2, docs/qarm_v2.md).
 //
-//   clang -O2 -I include examples/qarm/codebreaker_search.c -o codebreaker_search     (any arm64 machine)
+//   clang -O2 -iquote include examples/qarm/codebreaker_search.c -o codebreaker_search     (any arm64 machine)
 //   ./codebreaker_search                       a plain CPU: classical search, up to 256 calls of consistent()
 //   python3 qarm_exec.py codebreaker_search    the Q-ARM runtime: Grover's search on the quantum coprocessor,
 //                                              the oracle built from consistent()'s machine code in this binary
