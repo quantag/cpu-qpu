@@ -11,7 +11,8 @@ binary add, beyond an ordinary library interface?
 ## 1. Baseline (WP0)
 
 **Pinned revisions.**
-- cpu-qpu `8a459a8`: ISA 1.4, with no change to QSEARCH since 1.0.
+- cpu-qpu `8a459a8` for the audit: ISA 1.4, with no change to QSEARCH since 1.0. The measurements were taken at
+  `8790ca9`, which adds the benchmark and changes only QSEARCH's "none found" note.
 - qoracle `8b5475e`.
 
 **The environment, recorded in each run's manifest (`results/wp1.json`):**
