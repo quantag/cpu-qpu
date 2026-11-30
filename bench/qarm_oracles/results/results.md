@@ -1,6 +1,6 @@
 # Oracle study: measurements (WP1, WP2)
 
-cpu-qpu 7a390fa, qoracle 8b5475e; Intel(R) Xeon(R) Processor @ 2.10GHz, 2 cores. Produced by `python3 bench/qarm_oracles/run.py`. Every oracle below was checked by this script on every input (signs equal the reference predicate, work qubits back to 0), independently of qoracle's own check. Every answer below was checked by the reference predicate.
+cpu-qpu 1248c46, qoracle 8b5475e; Intel(R) Xeon(R) Processor @ 2.10GHz, 2 cores. Produced by `python3 bench/qarm_oracles/run.py`. Every oracle below was checked by this script on every input (signs equal the reference predicate, work qubits back to 0), independently of qoracle's own check. Every answer below was checked by the reference predicate.
 
 ## Phase oracles: generated from the C function, assembled from Qiskit's library, written by hand
 
@@ -30,21 +30,21 @@ Native: -O2, median of 101 runs in one process. Direct: qoracle and the simulato
 
 | instance | enumerate | DP | direct: build | simulated | Grover | QSEARCH: build | simulated | Grover | process |
 |---|---|---|---|---|---|---|---|---|---|
-| bss4_none | 103 ns | 673 ns | 36.1 ms | 367.0 µs | 456.0 µs | 63.3 ms | 50.7 ms | 4.8 ms | 510.0 ms |
-| bss4_one | 40 ns | 546 ns | 35.6 ms | 417.0 µs | 211.0 µs | 54.4 ms | 43.4 ms | 1.4 ms | 551.0 ms |
-| bss4_several | 39 ns | 548 ns | 41.3 ms | 484.0 µs | 336.0 µs | 52.0 ms | 38.8 ms | 1.2 ms | 479.0 ms |
-| bss6_none | 313 ns | 2.1 µs | 46.9 ms | 845.0 µs | 492.0 µs | 67.9 ms | 37.7 ms | 3.8 ms | 519.0 ms |
-| bss6_one | 254 ns | 2.1 µs | 47.9 ms | 915.0 µs | 302.0 µs | 67.9 ms | 36.7 ms | 1.2 ms | 493.0 ms |
-| bss6_several | 128 ns | 2.4 µs | 42.1 ms | 672.0 µs | 206.0 µs | 76.5 ms | 40.6 ms | 1.4 ms | 537.0 ms |
-| bss8_none | 2.1 µs | 15.5 µs | 89.6 ms | 2.1 ms | 639.0 µs | 166.2 ms | 37.1 ms | 4.6 ms | 646.0 ms |
-| bss8_one | 526 ns | 15.6 µs | 81.0 ms | 1.4 ms | 286.0 µs | 150.9 ms | 41.0 ms | 2.9 ms | 604.0 ms |
-| bss8_several | 687 ns | 15.5 µs | 111.2 ms | 1.6 ms | 268.0 µs | 155.9 ms | 38.3 ms | 1.8 ms | 621.0 ms |
-| bss10_none | 29.1 µs | 37.8 µs | 202.5 ms | 2.2 ms | 963.0 µs | 459.0 ms | 56.4 ms | 9.3 ms | 1.01 s |
-| bss10_one | 537 ns | 33.7 µs | 199.9 ms | 2.5 ms | 544.0 µs | 556.6 ms | 31.9 ms | 2.3 ms | 1.01 s |
-| bss10_several | 529 ns | 41.5 µs | 249.0 ms | 3.9 ms | 504.0 µs | 475.9 ms | 46.0 ms | 2.6 ms | 1.01 s |
-| bss12_none | 207.4 µs | 235.9 µs | 679.5 ms | 7.4 ms | 3.2 ms | 1.78 s | 55.4 ms | 10.2 ms | 2.31 s |
-| bss12_one | 91.8 µs | 230.8 µs | 957.1 ms | 11.5 ms | 2.6 ms | 1.93 s | 51.6 ms | 6.7 ms | 2.53 s |
-| bss12_several | 81.2 µs | 234.5 µs | 929.1 ms | 9.3 ms | 1.1 ms | 2.11 s | 48.7 ms | 2.5 ms | 2.59 s |
+| bss4_none | 72 ns | 530 ns | 42.4 ms | 593.0 µs | 690.0 µs | 63.2 ms | 52.0 ms | 4.9 ms | 583.0 ms |
+| bss4_one | 66 ns | 899 ns | 44.7 ms | 427.0 µs | 285.0 µs | 50.7 ms | 56.0 ms | 2.0 ms | 538.0 ms |
+| bss4_several | 33 ns | 548 ns | 36.9 ms | 538.0 µs | 304.0 µs | 54.0 ms | 39.8 ms | 1.5 ms | 513.0 ms |
+| bss6_none | 401 ns | 2.5 µs | 50.3 ms | 872.0 µs | 527.0 µs | 70.6 ms | 38.1 ms | 3.6 ms | 498.0 ms |
+| bss6_one | 249 ns | 2.1 µs | 43.7 ms | 1.1 ms | 386.0 µs | 72.8 ms | 38.8 ms | 1.3 ms | 520.0 ms |
+| bss6_several | 170 ns | 4.3 µs | 44.3 ms | 808.0 µs | 220.0 µs | 70.2 ms | 38.5 ms | 1.2 ms | 514.0 ms |
+| bss8_none | 2.1 µs | 14.7 µs | 85.9 ms | 1.6 ms | 650.0 µs | 145.8 ms | 37.7 ms | 4.2 ms | 637.0 ms |
+| bss8_one | 533 ns | 15.6 µs | 69.9 ms | 1.3 ms | 273.0 µs | 146.4 ms | 37.0 ms | 2.5 ms | 594.0 ms |
+| bss8_several | 680 ns | 15.5 µs | 75.5 ms | 1.3 ms | 223.0 µs | 209.3 ms | 38.0 ms | 1.8 ms | 658.0 ms |
+| bss10_none | 24.8 µs | 32.4 µs | 206.1 ms | 2.6 ms | 1.1 ms | 622.2 ms | 53.7 ms | 6.3 ms | 1.19 s |
+| bss10_one | 635 ns | 41.5 µs | 202.8 ms | 2.7 ms | 550.0 µs | 587.9 ms | 37.8 ms | 2.9 ms | 1.10 s |
+| bss10_several | 471 ns | 36.5 µs | 255.7 ms | 4.2 ms | 520.0 µs | 505.9 ms | 38.3 ms | 2.5 ms | 964.0 ms |
+| bss12_none | 171.6 µs | 230.8 µs | 1.10 s | 10.6 ms | 3.5 ms | 1.90 s | 50.3 ms | 8.9 ms | 2.37 s |
+| bss12_one | 110.1 µs | 244.3 µs | 627.5 ms | 6.6 ms | 1.3 ms | 1.62 s | 53.7 ms | 8.0 ms | 2.14 s |
+| bss12_several | 78.2 µs | 226.4 µs | 749.5 ms | 7.6 ms | 1.0 ms | 1.72 s | 49.1 ms | 3.3 ms | 2.17 s |
 
 ## Answers
 
@@ -70,6 +70,6 @@ Native: -O2, median of 101 runs in one process. Direct: qoracle and the simulato
 
 | function | runtime | program output | as on the CPU |
 |---|---|---|---|
-| marks | qoracle: a memory write at 0x100008e8 'str w3, [x1, x2, lsl #2]' (a store to an address that depends on the input, or outside the stack); declined (W0 = 0): the program's classical path runs (--strict to stop here) | marks found 3 | yes |
-| calls | qoracle: a function call at 0x1000092c 'bl #0x10000914'; declined (W0 = 0): the program's classical path runs (--strict to stop here) | calls found 7 | yes |
-| floats | qoracle: a floating-point or SIMD register at 0x10000900 'ldr d0, [x1, #0xb40]'; declined (W0 = 0): the program's classical path runs (--strict to stop here) | floats found 7 | yes |
+| marks | qoracle: a memory write at 0x100008e8 'str w3, [x1, x2, lsl #2]' (a store to an address that depends on the input, or outside the stack); declined (W0 = 0): the program's classical path runs (--strict to stop here) | marks found 3 by the classical path | yes |
+| calls | qoracle: a function call at 0x1000092c 'bl #0x10000914'; declined (W0 = 0): the program's classical path runs (--strict to stop here) | calls found 7 by the classical path | yes |
+| floats | qoracle: a floating-point or SIMD register at 0x10000900 'ldr d0, [x1, #0xb88]'; declined (W0 = 0): the program's classical path runs (--strict to stop here) | floats found 7 by the classical path | yes |
