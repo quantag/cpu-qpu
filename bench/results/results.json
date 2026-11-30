@@ -1,0 +1,617 @@
+{
+ "info": {
+  "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+  "cores": 2,
+  "cudaq": "0.17.0",
+  "target": "qpp-cpu",
+  "python": "3.13.18",
+  "cc": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0"
+ },
+ "rows": [
+  {
+   "workload": "ghz",
+   "what": "GHZ state, 1000 shots",
+   "size": 8,
+   "unit": "qubits",
+   "plain": {
+    "cold": 3.9e-05,
+    "warm": 2.4e-05,
+    "wall": 0.002112252999950215,
+    "result": "1000 of 1000",
+    "runs": 3
+   },
+   "native": {
+    "cold": 6.8e-05,
+    "warm": 3.5e-05,
+    "wall": 0.0020159580000154165,
+    "result": "1000 of 1000",
+    "runs": 3
+   },
+   "qemu": {
+    "cold": 0.000179,
+    "warm": 5.2e-05,
+    "wall": 0.034910168000010344,
+    "result": "1000 of 1000",
+    "runs": 3
+   },
+   "cudaq": {
+    "cold": 0.072415,
+    "warm": 0.000932,
+    "wall": 0.6968446879999419,
+    "result": "1000 of 1000",
+    "runs": 3
+   }
+  },
+  {
+   "workload": "ghz",
+   "what": "GHZ state, 1000 shots",
+   "size": 12,
+   "unit": "qubits",
+   "plain": {
+    "cold": 0.000111,
+    "warm": 6.5e-05,
+    "wall": 0.0016548820000252817,
+    "result": "1000 of 1000",
+    "runs": 3
+   },
+   "native": {
+    "cold": 0.000144,
+    "warm": 7.4e-05,
+    "wall": 0.0017942800000128045,
+    "result": "1000 of 1000",
+    "runs": 3
+   },
+   "qemu": {
+    "cold": 0.000397,
+    "warm": 0.000197,
+    "wall": 0.033581053000034444,
+    "result": "1000 of 1000",
+    "runs": 3
+   },
+   "cudaq": {
+    "cold": 0.119503,
+    "warm": 0.008777,
+    "wall": 0.9540691619999961,
+    "result": "1000 of 1000",
+    "runs": 3
+   }
+  },
+  {
+   "workload": "ghz",
+   "what": "GHZ state, 1000 shots",
+   "size": 16,
+   "unit": "qubits",
+   "plain": null,
+   "native": {
+    "cold": 0.001748,
+    "warm": 0.000937,
+    "wall": 0.004613730999949439,
+    "result": "1000 of 1000",
+    "runs": 3
+   },
+   "qemu": {
+    "cold": 0.004576,
+    "warm": 0.003451,
+    "wall": 0.04663136199997098,
+    "result": "1000 of 1000",
+    "runs": 3
+   },
+   "cudaq": {
+    "cold": 0.235828,
+    "warm": 0.140945,
+    "wall": 1.0028153829999837,
+    "result": "1000 of 1000",
+    "runs": 3
+   }
+  },
+  {
+   "workload": "ghz",
+   "what": "GHZ state, 1000 shots",
+   "size": 20,
+   "unit": "qubits",
+   "plain": null,
+   "native": {
+    "cold": 0.041574,
+    "warm": 0.027051,
+    "wall": 0.07222405000004528,
+    "result": "1000 of 1000",
+    "runs": 3
+   },
+   "qemu": {
+    "cold": 0.081171,
+    "warm": 0.062281,
+    "wall": 0.19712507899998855,
+    "result": "1000 of 1000",
+    "runs": 3
+   },
+   "cudaq": {
+    "cold": 3.514012,
+    "warm": 3.610159,
+    "wall": 7.647514030000025,
+    "result": "1000 of 1000",
+    "runs": 3
+   }
+  },
+  {
+   "workload": "qaoa",
+   "what": "QAOA MaxCut, 3 layers, 20 energies",
+   "size": 8,
+   "unit": "qubits",
+   "plain": {
+    "cold": 0.000963,
+    "warm": 0.001012,
+    "wall": 0.003880311999978403,
+    "result": "-64.8389675130 -3.9112013131",
+    "runs": 3
+   },
+   "native": {
+    "cold": 0.001226,
+    "warm": 0.001211,
+    "wall": 0.004097509999951399,
+    "result": "-64.8389675130 -3.9112013131",
+    "runs": 3
+   },
+   "qemu": {
+    "cold": 0.003405,
+    "warm": 0.002542,
+    "wall": 0.04091277200006971,
+    "result": "-64.8389675130 -3.9112013131",
+    "runs": 3
+   },
+   "cudaq": {
+    "cold": 0.209935,
+    "warm": 0.099846,
+    "wall": 0.8647158200000149,
+    "result": "-64.8389675130 -3.9112013131",
+    "runs": 3
+   }
+  },
+  {
+   "workload": "qaoa",
+   "what": "QAOA MaxCut, 3 layers, 20 energies",
+   "size": 12,
+   "unit": "qubits",
+   "plain": {
+    "cold": 0.013055,
+    "warm": 0.012837,
+    "wall": 0.027592717000061384,
+    "result": "-98.6887283230 -5.9038669266",
+    "runs": 3
+   },
+   "native": {
+    "cold": 0.012093,
+    "warm": 0.015172,
+    "wall": 0.029889830999991318,
+    "result": "-98.6887283230 -5.9038669266",
+    "runs": 3
+   },
+   "qemu": {
+    "cold": 0.042295,
+    "warm": 0.040262,
+    "wall": 0.116408277000005,
+    "result": "-98.6887283230 -5.9038669266",
+    "runs": 3
+   },
+   "cudaq": {
+    "cold": 1.939033,
+    "warm": 1.986878,
+    "wall": 4.4706692469999325,
+    "result": "-98.6887283230 -5.9038669266",
+    "runs": 3
+   }
+  },
+  {
+   "workload": "qaoa",
+   "what": "QAOA MaxCut, 3 layers, 20 energies",
+   "size": 16,
+   "unit": "qubits",
+   "plain": null,
+   "native": {
+    "cold": 0.183541,
+    "warm": 0.264427,
+    "wall": 0.47747815399998217,
+    "result": "-131.5869181946 -7.8718615926",
+    "runs": 3
+   },
+   "qemu": {
+    "cold": 0.636706,
+    "warm": 0.644972,
+    "wall": 1.3181354470000315,
+    "result": "-131.5869181946 -7.8718615926",
+    "runs": 3
+   },
+   "cudaq": {
+    "cold": 47.948433,
+    "warm": 44.733472,
+    "wall": 93.26834969599997,
+    "result": "-131.5869181946 -7.8718615926",
+    "runs": 1
+   }
+  },
+  {
+   "workload": "qaoa",
+   "what": "QAOA MaxCut, 3 layers, 20 energies",
+   "size": 20,
+   "unit": "qubits",
+   "plain": null,
+   "native": {
+    "cold": 3.996411,
+    "warm": 4.029847,
+    "wall": 8.029964172000064,
+    "result": "-164.4836477433 -9.8398269907",
+    "runs": 3
+   },
+   "qemu": {
+    "cold": 8.799387,
+    "warm": 8.530305,
+    "wall": 17.27109496700018,
+    "result": "-164.4836477433 -9.8398269907",
+    "runs": 3
+   },
+   "cudaq": null,
+   "skipped": true
+  },
+  {
+   "workload": "vqe_grad",
+   "what": "VQE energy and gradient, 5n parameters",
+   "size": 8,
+   "unit": "qubits",
+   "plain": {
+    "cold": 0.000165,
+    "warm": 0.000115,
+    "wall": 0.0020324509998772555,
+    "result": "-8.2974146035 5.3047786131 1.1873486563",
+    "runs": 3
+   },
+   "native": {
+    "cold": 0.000171,
+    "warm": 0.000141,
+    "wall": 0.0018436959999235114,
+    "result": "-8.2974146035 5.3047786131 1.1873486563",
+    "runs": 3
+   },
+   "qemu": {
+    "cold": 0.000499,
+    "warm": 0.000345,
+    "wall": 0.035142231000008906,
+    "result": "-8.2974146035 5.3047786131 1.1873486563",
+    "runs": 3
+   },
+   "cudaq": {
+    "cold": 0.296784,
+    "warm": 0.204681,
+    "wall": 1.1341000720001375,
+    "result": "-8.2974146035 5.3047786131 1.1873486563",
+    "runs": 3
+   }
+  },
+  {
+   "workload": "vqe_grad",
+   "what": "VQE energy and gradient, 5n parameters",
+   "size": 12,
+   "unit": "qubits",
+   "plain": {
+    "cold": 0.001984,
+    "warm": 0.001492,
+    "wall": 0.005098153000062666,
+    "result": "-13.2353943960 3.9999284740 0.7054638260",
+    "runs": 3
+   },
+   "native": {
+    "cold": 0.002127,
+    "warm": 0.002031,
+    "wall": 0.005862433999936911,
+    "result": "-13.2353943960 3.9999284740 0.7054638260",
+    "runs": 3
+   },
+   "qemu": {
+    "cold": 0.004424,
+    "warm": 0.00422,
+    "wall": 0.03495211000017662,
+    "result": "-13.2353943960 3.9999284740 0.7054638260",
+    "runs": 3
+   },
+   "cudaq": {
+    "cold": 6.473469,
+    "warm": 6.411704,
+    "wall": 13.536818904999791,
+    "result": "-13.2353943960 3.9999284740 0.7054638260",
+    "runs": 3
+   }
+  },
+  {
+   "workload": "vqe_grad",
+   "what": "VQE energy and gradient, 5n parameters",
+   "size": 16,
+   "unit": "qubits",
+   "plain": null,
+   "native": {
+    "cold": 0.030083,
+    "warm": 0.024645,
+    "wall": 0.0566495410000698,
+    "result": "-16.9994274707 10.0131908804 1.3850857716",
+    "runs": 3
+   },
+   "qemu": {
+    "cold": 0.094682,
+    "warm": 0.088509,
+    "wall": 0.21358710399999836,
+    "result": "-16.9994274707 10.0131908804 1.3850857716",
+    "runs": 3
+   },
+   "cudaq": {
+    "cold": 224.885214,
+    "warm": 234.163724,
+    "wall": 459.68971759500005,
+    "result": "-16.9994274707 10.0131908804 1.3850857716",
+    "runs": 1
+   }
+  },
+  {
+   "workload": "vqe_grad",
+   "what": "VQE energy and gradient, 5n parameters",
+   "size": 20,
+   "unit": "qubits",
+   "plain": null,
+   "native": {
+    "cold": 0.596107,
+    "warm": 0.620502,
+    "wall": 1.1487551489999532,
+    "result": "-19.0630033138 10.0294643023 1.8298771822",
+    "runs": 3
+   },
+   "qemu": {
+    "cold": 1.383239,
+    "warm": 1.327703,
+    "wall": 2.752472316000194,
+    "result": "-19.0630033138 10.0294643023 1.8298771822",
+    "runs": 3
+   },
+   "cudaq": null,
+   "skipped": true
+  },
+  {
+   "workload": "trotter",
+   "what": "Trotter evolution, order 2, 50 steps",
+   "size": 8,
+   "unit": "qubits",
+   "plain": {
+    "cold": 0.000936,
+    "warm": 0.00091,
+    "wall": 0.0035315509999236383,
+    "result": "0.4041915087",
+    "runs": 3
+   },
+   "native": {
+    "cold": 0.000992,
+    "warm": 0.000911,
+    "wall": 0.0035224150001340604,
+    "result": "0.4041915087",
+    "runs": 3
+   },
+   "qemu": {
+    "cold": 0.00216,
+    "warm": 0.002,
+    "wall": 0.034354655000015555,
+    "result": "0.4041915087",
+    "runs": 3
+   },
+   "cudaq": {
+    "cold": 0.145731,
+    "warm": 0.081451,
+    "wall": 0.8735852780000641,
+    "result": "0.4041915087",
+    "runs": 3
+   }
+  },
+  {
+   "workload": "trotter",
+   "what": "Trotter evolution, order 2, 50 steps",
+   "size": 12,
+   "unit": "qubits",
+   "plain": {
+    "cold": 0.021151,
+    "warm": 0.023619,
+    "wall": 0.04546584300010181,
+    "result": "0.4041915087",
+    "runs": 3
+   },
+   "native": {
+    "cold": 0.01811,
+    "warm": 0.016798,
+    "wall": 0.03658796100012296,
+    "result": "0.4041915087",
+    "runs": 3
+   },
+   "qemu": {
+    "cold": 0.040923,
+    "warm": 0.040503,
+    "wall": 0.1143944030000057,
+    "result": "0.4041915087",
+    "runs": 3
+   },
+   "cudaq": {
+    "cold": 2.00804,
+    "warm": 2.017545,
+    "wall": 4.561774297000056,
+    "result": "0.4041915087",
+    "runs": 3
+   }
+  },
+  {
+   "workload": "trotter",
+   "what": "Trotter evolution, order 2, 50 steps",
+   "size": 16,
+   "unit": "qubits",
+   "plain": null,
+   "native": {
+    "cold": 0.241802,
+    "warm": 0.192575,
+    "wall": 0.4795774420001635,
+    "result": "0.4041915087",
+    "runs": 3
+   },
+   "qemu": {
+    "cold": 0.570181,
+    "warm": 0.647059,
+    "wall": 1.2019488060000185,
+    "result": "0.4041915087",
+    "runs": 3
+   },
+   "cudaq": {
+    "cold": 52.358037,
+    "warm": 53.407634,
+    "wall": 106.45955087300013,
+    "result": "0.4041915087",
+    "runs": 1
+   }
+  },
+  {
+   "workload": "trotter",
+   "what": "Trotter evolution, order 2, 50 steps",
+   "size": 20,
+   "unit": "qubits",
+   "plain": null,
+   "native": {
+    "cold": 5.658712,
+    "warm": 4.756425,
+    "wall": 10.576029185999914,
+    "result": "0.4041915087",
+    "runs": 3
+   },
+   "qemu": {
+    "cold": 10.198603,
+    "warm": 10.085648,
+    "wall": 20.670430990999876,
+    "result": "0.4041915087",
+    "runs": 3
+   },
+   "cudaq": null,
+   "timeout": true
+  },
+  {
+   "workload": "dynamic",
+   "what": "repetition code with feed-forward, 2000 shots, 5 qubits",
+   "size": 1,
+   "unit": "rounds",
+   "plain": {
+    "cold": 0.001402,
+    "warm": 0.001385,
+    "wall": 0.005059994000021106,
+    "result": "2000 of 2000",
+    "runs": 3
+   },
+   "native": {
+    "cold": 0.001367,
+    "warm": 0.000977,
+    "wall": 0.004577357000016491,
+    "result": "1999 of 2000",
+    "runs": 3
+   },
+   "qemu": {
+    "cold": 0.002908,
+    "warm": 0.002837,
+    "wall": 0.04080281300002753,
+    "result": "2000 of 2000",
+    "runs": 3
+   },
+   "cudaq": {
+    "cold": 0.489827,
+    "warm": 0.450673,
+    "wall": 1.5440208700001676,
+    "result": "2000 of 2000",
+    "runs": 3
+   }
+  },
+  {
+   "workload": "dynamic",
+   "what": "repetition code with feed-forward, 2000 shots, 5 qubits",
+   "size": 4,
+   "unit": "rounds",
+   "plain": {
+    "cold": 0.018679,
+    "warm": 0.018716,
+    "wall": 0.03935995699976047,
+    "result": "1999 of 2000",
+    "runs": 3
+   },
+   "native": {
+    "cold": 0.019228,
+    "warm": 0.018657,
+    "wall": 0.040569525999671896,
+    "result": "1997 of 2000",
+    "runs": 3
+   },
+   "qemu": {
+    "cold": 0.035838,
+    "warm": 0.036627,
+    "wall": 0.11008276599977762,
+    "result": "1996 of 2000",
+    "runs": 3
+   },
+   "cudaq": {
+    "cold": 1.248665,
+    "warm": 1.125139,
+    "wall": 3.099490494999827,
+    "result": "1998 of 2000",
+    "runs": 3
+   }
+  },
+  {
+   "workload": "dynamic",
+   "what": "repetition code with feed-forward, 2000 shots, 5 qubits",
+   "size": 16,
+   "unit": "rounds",
+   "plain": {
+    "cold": 0.13073,
+    "warm": 0.108313,
+    "wall": 0.24171768399992288,
+    "result": "1989 of 2000",
+    "runs": 3
+   },
+   "native": {
+    "cold": 0.109069,
+    "warm": 0.096041,
+    "wall": 0.20198743599985391,
+    "result": "1985 of 2000",
+    "runs": 3
+   },
+   "qemu": {
+    "cold": 0.190563,
+    "warm": 0.187564,
+    "wall": 0.420126103000257,
+    "result": "1990 of 2000",
+    "runs": 3
+   },
+   "cudaq": {
+    "cold": 3.94605,
+    "warm": 3.626815,
+    "wall": 8.080270541000118,
+    "result": "1992 of 2000",
+    "runs": 3
+   }
+  }
+ ],
+ "lines": {
+  "ghz": {
+   "qarm": 24,
+   "cudaq": 18
+  },
+  "qaoa": {
+   "qarm": 43,
+   "cudaq": 35
+  },
+  "vqe_grad": {
+   "qarm": 36,
+   "cudaq": 36
+  },
+  "trotter": {
+   "qarm": 23,
+   "cudaq": 28
+  },
+  "dynamic": {
+   "qarm": 37,
+   "cudaq": 34
+  }
+ }
+}
