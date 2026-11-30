@@ -606,6 +606,16 @@ static void qarm_sv_circuit(qarm_sv *s, const qarm_circuit *c)
 #define QARM_SV_D_WORK 4e10                       /* amplitude updates a QDCIRC may take on a simulator */
 #endif
 
+/* PARITY's source bits (m << q1), or 0 when the gate is malformed for clbits classical bits (5.9) */
+static uint64_t qarm_sv_parity_mask(const qarm_gate *g, uint32_t clbits)
+{
+    double a = g->angle;
+    if (g->q2 || g->q0 >= clbits || g->q1 >= clbits || !(a >= 1 && a <= QARM_PARITY_MAX_MASK) || a != floor(a)) return 0;
+    uint64_t m = (uint64_t)a, s = m << g->q1;
+    if (s >> g->q1 != m || (clbits < 64 && s >> clbits)) return 0;
+    return s;
+}
+
 /* NULL, or why the table is refused (5.9); *bad: the gate */
 static const char *qarm_sv_dcheck(const qarm_dcircuit *c, uint32_t *bad)
 {
@@ -622,6 +632,9 @@ static const char *qarm_sv_dcheck(const qarm_dcircuit *c, uint32_t *bad)
             if (g->q0 >= c->qubits || g->q1 >= c->clbits) return "a MEASURE's qubit or classical bit is out of range";
         } else if (g->kind == QARM_G_RESET) {
             if (g->q0 >= c->qubits) return "a RESET's qubit is out of range";
+        } else if (g->kind == QARM_G_PARITY) {
+            if (!qarm_sv_parity_mask(g, c->clbits)) return "a PARITY's bits are out of range, or its mask is not an integer "
+                                                         "from 1 to 2^53 - 1, or q2 is not 0";
         } else if (!qarm_sv_gate_ok(g, c->qubits)) {
             return "a gate's kind or qubits";
         }
@@ -693,6 +706,11 @@ static void qarm_sv_dynamic(qarm_sv *s, const qarm_dcircuit *c, int shots, uint6
                     qarm_op x = {QARM_X, g->q0, 0, 0, 0, 0, 0, 0};
                     qarm_sv_apply(s, s->re, s->im, &x, 0);
                 }
+            } else if (g->kind == QARM_G_PARITY) {
+                uint64_t m = qarm_sv_parity_mask(g, c->clbits), x = reg & m;
+                int p = 0;
+                while (x) { p ^= 1; x &= x - 1; }
+                reg = (reg & ~(1ULL << g->q0)) | (uint64_t)p << g->q0;
             } else {
                 int k = qarm_sv_lower(g, ops);
                 for (int j = 0; j < k; j++) qarm_sv_apply(s, s->re, s->im, &ops[j], qarm_sv_angle(&ops[j], &one));

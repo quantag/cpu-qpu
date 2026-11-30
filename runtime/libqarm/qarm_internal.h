@@ -7,16 +7,18 @@
 #include <stdint.h>
 #include "qarm_json.h"
 
-enum { G_X, G_H, G_S, G_SDG, G_SX, G_RY, G_RZ, G_CX, G_CZ, G_MEASURE, G_RESET };
+enum { G_X, G_H, G_S, G_SDG, G_SX, G_RY, G_RZ, G_CX, G_CZ, G_MEASURE, G_RESET, G_PARITY };
 
-/* MEASURE: qubit q0 into classical bit q1; cond: a QDCIRC condition (QARM_IF), 0 always */
-typedef struct { int kind, q0, q1; double a; uint32_t cond; } qgate;
+/* MEASURE: qubit q0 into classical bit q1; PARITY: classical bit q0 = the XOR of the classical bits in mask; cond: a
+ * QDCIRC condition (QARM_IF), 0 always */
+typedef struct { int kind, q0, q1; double a; uint32_t cond; uint64_t mask; } qgate;
 /* clbits 0: every qubit q is measured at the end into bit q (QCIRC); otherwise a dynamic circuit (QDCIRC) with that
  * many classical bits, measured only by its MEASUREs */
 typedef struct { qgate *g; int n, cap, qubits, clbits; } qcirc;
 
 void qc_add(qcirc *c, int kind, int q0, int q1, double a);
 void qc_add_if(qcirc *c, int kind, int q0, int q1, double a, uint32_t cond);
+void qc_add_parity(qcirc *c, int dst, uint64_t mask, uint32_t cond);
 void qc_free(qcirc *c);
 
 /* a state vector of 2^n amplitudes; the probabilities of the basis states after the circuit */

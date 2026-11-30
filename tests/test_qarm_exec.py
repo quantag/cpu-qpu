@@ -221,6 +221,15 @@ def main():
             and p.stderr.count("cannot be written") == 1, p.stderr
         if native:
             feedforward_ok(sh(native + [fexe]).stdout)
+        from tests.test_libqarm import ghz_dynamic_ok
+        gdexe = os.path.join(d, "ghz_dynamic")
+        sh(cc + ["-O1", "-iquote", os.path.join(ROOT, "include"), os.path.join(ROOT, "examples", "qarm", "ghz_dynamic.c"),
+                 "-o", gdexe, "-lm"])
+        p = sh(EXEC + [gdexe], env=dict(os.environ, QCPU_SEED="3"))
+        ghz_dynamic_ok(p.stdout)
+        assert "4 parities, 4 conditional" in p.stderr, p.stderr
+        print("3f) PARITY (examples/qarm/ghz_dynamic.c, ISA 1.4): GHZ on 5 qubits in constant depth, every shot all 0 or "
+              "all 1 with 4 parities, as with 15 slice conditions")
         print("3e) QDCIRC (examples/qarm/feedforward.c, ISA 1.3): teleportation in every shot; the repetition code's "
               "syndromes and corrections; p = 0.1 flips corrected in 0.97 of shots; three bad tables refused; null and "
               "unmapped tables and outputs refused (W0 = 2), not a stopped program"
@@ -230,12 +239,12 @@ def main():
         sh(cc + ["-O1", "-iquote", os.path.join(ROOT, "include"),
                  os.path.join(ROOT, "tests", "conformance", "qarm_conformance.c"), "-o", cexe, "-lm"])
         p = sh(EXEC + ["-q", cexe], check=False)
-        assert p.returncode == 0 and "conformance: 18 passed, 0 failed, 0 skipped (features 0x1ffff)" in p.stdout, \
+        assert p.returncode == 0 and "conformance: 19 passed, 0 failed, 0 skipped (features 0x3ffff)" in p.stdout, \
             (p.stdout, p.stderr)
         if native:
             q = sh(native + [cexe])
             assert "SKIP QAVAIL: no runtime" in q.stdout, q.stdout
-        print("5) conformance (tests/conformance/qarm_conformance.c): 18 of 18 under qarm_exec.py, features 0x1ffff"
+        print("5) conformance (tests/conformance/qarm_conformance.c): 19 of 19 under qarm_exec.py, features 0x3ffff"
               + ("; the plain CPU: no runtime" if native else ""))
 
         try:
@@ -278,6 +287,11 @@ def main():
             assert p.stderr.count("on preview: noise model of fake_fez") == 8, p.stderr
             print(f"4c) feedforward.c on the noise model of Fez, as Qiskit dynamic circuits: teleportation {tel} of 2000; "
                   f"p = 0.1 flips: {fixed:.3f} of shots right corrected, {raw:.3f} not")
+            p = sh(EXEC + ["--config", config(backend="preview", shots=2000, options={"device": "fez"}), gdexe], check=False)
+            par, sl = ghz_dynamic_ok(p.stdout, noisy=True)
+            assert p.stderr.count("on preview: noise model of fake_fez") == 3, p.stderr
+            print(f"4d) ghz_dynamic.c on the noise model of Fez, PARITY as Qiskit's store of a bit XOR: GHZ in {par} of 2000 "
+                  f"shots ({sl} with slice conditions)")
     print("PASS")
 
 

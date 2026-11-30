@@ -43,6 +43,21 @@ int main(void)
 }
 """
 FEEDFORWARD = os.path.join(ROOT, "examples", "qarm", "feedforward.c")
+GHZ_DYNAMIC = os.path.join(ROOT, "examples", "qarm", "ghz_dynamic.c")
+BADPARITY = r"""
+#include <stdio.h>
+#include "qarm.h"
+static const qarm_gate e[] = {QARM_PARITY(1, 0, 0, 0)};                              /* an empty mask */
+static const qarm_gate f[] = {{QARM_G_PARITY, 1, 0, 0, 0, 1.5}};                    /* not a whole number */
+static const qarm_gate o[] = {QARM_PARITY(1, 2, 2, 0)};                              /* clbit 3 of 3 */
+int main(void)
+{
+    static uint64_t s[4];
+    qarm_dcircuit a = {1, 1, 3, 0, e}, b = {1, 1, 3, 0, f}, c = {1, 1, 3, 0, o};
+    printf("%d %d %d\n", qarm_drun(&a, 4, s), qarm_drun(&b, 4, s), qarm_drun(&c, 4, s));
+    return 0;
+}
+"""
 BADDCIRC = r"""
 #include <stdio.h>
 #include "qarm.h"
@@ -74,6 +89,21 @@ def feedforward_ok(out, noisy=False):
         assert int(t[1]) == 2000 and abs(int(t[2]) - 1000) < 150 and ok == [2000] * 4, out
         assert abs(raw - 0.729) < 0.04 and abs(fixed - 0.972) < 0.015, out
     return int(t[1]), raw, fixed
+
+
+def ghz_dynamic_ok(out, noisy=False):
+    """examples/qarm/ghz_dynamic.c's output (n = 5): with PARITY and with slice conditions every shot all 0 or all 1
+    (ideal; most on a noise model), about half each; uncorrected about 1 in 16. Returns (parity, slice) counts."""
+    p = re.search(r"with PARITY: (\d+) of 2000 shots all equal \((\d+) all 0\); 8 correction gates", out)
+    s = re.search(r"with slice conditions: (\d+) of 2000 shots all equal \((\d+) all 0\); 15 correction gates", out)
+    u = re.search(r"uncorrected: (\d+) of 2000", out)
+    assert p and s and u, out
+    if noisy:
+        assert int(p[1]) > 1200 and int(s[1]) > 1200 and int(u[1]) < 600, out
+    else:
+        assert p[1] == s[1] == "2000" and abs(int(p[2]) - 1000) < 150 and abs(int(s[2]) - 1000) < 150, out
+        assert abs(int(u[1]) - 125) < 60, out
+    return int(p[1]), int(s[1])
 
 
 EXE = ".exe" if os.name == "nt" else ""
@@ -223,11 +253,12 @@ def main():
         env = {"QARM_CONFIG": os.path.join(d, "none.json")}             # no config: the exact backend
         exe = {}
         for name, src in (("h2", H2), ("all", None), ("async", None), ("ghz", GHZ), ("badcirc", None),
-                          ("maxcut", MAXCUT), ("vsample", None), ("spin", SPIN), ("ff", FEEDFORWARD), ("baddcirc", None)):
+                          ("maxcut", MAXCUT), ("vsample", None), ("spin", SPIN), ("ff", FEEDFORWARD), ("baddcirc", None),
+                          ("gdyn", GHZ_DYNAMIC), ("badparity", None)):
             if src is None:
                 src = os.path.join(d, name + ".c")
                 open(src, "w").write({"all": ALL_OPS, "async": ASYNC, "badcirc": BADCIRC, "vsample": VSAMPLE,
-                                      "baddcirc": BADDCIRC}[name])
+                                      "baddcirc": BADDCIRC, "badparity": BADPARITY}[name])
             for native in (False, True):
                 exe[name, native] = os.path.join(d, f"{name}_{'native' if native else 'plain'}{EXE}")
                 build(cc, src, exe[name, native], native, curl)
@@ -285,6 +316,16 @@ def main():
         p = sh([exe["baddcirc", True]], env)
         assert p.stdout.split() == ["-1", "-1", "-1"] and p.stderr.count("QDCIRC refused") == 3, (p.stdout, p.stderr)
         assert sh([exe["baddcirc", False]]).stdout.split() == ["-1", "-1", "-1"]
+        for native in (False, True):
+            p = sh([exe["gdyn", native]], dict(env, QARM_SEED="3"))
+            ghz_dynamic_ok(p.stdout)
+        assert "4 parities, 4 conditional" in p.stderr, p.stderr
+        p = sh([exe["badparity", True]], env)
+        assert p.stdout.split() == ["-1", "-1", "-1"] and p.stderr.count("a PARITY's bits") == 3, (p.stdout, p.stderr)
+        assert sh([exe["badparity", False]]).stdout.split() == ["-1", "-1", "-1"]
+        print("7e) PARITY (1.4): ghz_dynamic.c in the plain and the native build: GHZ on 5 qubits in constant depth, "
+              "every shot all 0 or all 1 with 4 parities as with 15 slice conditions; an empty mask, a mask that is "
+              "not a whole number, a source past the classical bits refused by both")
         print("7d) QDCIRC (1.3): feedforward.c in the plain and the native build: teleportation 2000 of 2000, the "
               "repetition code corrects a flip on each qubit (syndromes 01 11 10) and p = 0.1 flips (0.97 of shots "
               "right, 0.73 without); a MEASURE or a condition past the classical bits, a value wider than its bits, "
@@ -369,6 +410,14 @@ def main():
         assert dyn and all(re.search(r"if \(c\[\d+\] == (true|false)\) \{ if \(c\[\d+\] == ", q) for q in dyn[-1:]), dyn[-1:]
         print("5f) QDCIRC on ibm (mock): feedforward.c as OpenQASM 3 dynamic circuits (mid-circuit measure, reset, "
               "nested if on the syndrome bits), checked to be ISA circuits for ibm_fez: every shot as on the simulator")
+        p = sh([exe["gdyn", True]], {"QARM_CONFIG": cfg})
+        ghz_dynamic_ok(p.stdout)
+        qasm = [pub[0] for meth, path, b in mock.log if path == "/api/v1/jobs" for pub in json.loads(b)["params"]["pubs"]]
+        par = [q for q in qasm if " ^ c[" in q]
+        assert par and re.search(r"^c\[\d+\] = c\[0\] \^ c\[1\] \^ c\[2\];$", par[-1], re.M) \
+            and re.search(r"^if \(c\[\d+\] == true\) \{ ", par[-1], re.M), par[-1:]
+        print("5g) PARITY on ibm (mock): ghz_dynamic.c as OpenQASM 3 with classical XOR assignments (c[6] = c[0] ^ c[1] "
+              "^ c[2];) and ifs on their results: every shot all 0 or all 1")
         w, *c = (int(v) for v in sh([exe["vsample", True]], {"QARM_CONFIG": cfg}).stdout.split())
         assert w == 1 and c[1] == c[2] == 0 and abs(c[0] - 1000) < 150, (w, c)
         print(f"5e) QVSAMPLE on ibm (mock): 00 {c[0]}, 11 {c[3]}")

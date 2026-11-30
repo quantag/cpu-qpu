@@ -50,8 +50,8 @@ OP_QEVOLVE = 0x27          # ISA 1.1
 OP_QLINDBLAD = 0x28        # ISA 1.2
 OP_QDCIRC = 0x29           # ISA 1.3
 OP_QSUBMIT, OP_QPOLL, OP_QWAIT = 0x12, 0x13, 0x14
-FEATURES = 131071         # QAVAIL's W1: QSEARCH VQE QMIN QCOUNT QPERIOD QSIMON QBV QAMPEST QCIRC QRAND QCAPS QVSAMPLE ASYNC
-                          #              QCOLLISION EVOLVE LINDBLAD DCIRC
+FEATURES = 262143         # QAVAIL's W1: QSEARCH VQE QMIN QCOUNT QPERIOD QSIMON QBV QAMPEST QCIRC QRAND QCAPS QVSAMPLE ASYNC
+                          #              QCOLLISION EVOLVE LINDBLAD DCIRC PARITY
 OPS = (OP_QAVAIL, OP_QSEARCH, OP_QCOLLISION, OP_QMIN, OP_QCOUNT, OP_QAMPEST, OP_QPERIOD, OP_QSIMON, OP_QBV, OP_QRAND, OP_QCIRC,
        OP_QCAPS, OP_QVLOAD, OP_QEXPECT, OP_QEXPECTN, OP_QGRAD, OP_QVSAMPLE, OP_QSESSION, OP_QVFREE, OP_QSUBMIT, OP_QPOLL,
        OP_QWAIT, OP_QEVOLVE, OP_QLINDBLAD, OP_QDCIRC)
@@ -631,6 +631,10 @@ class Runtime:
                 name, qs, ok = "measure", (q0, q1), q0 < n and q1 < clbits
             elif k == 18:
                 name, qs, ok = "reset", (q0,), q0 < n
+            elif k == 19:                         # PARITY (1.4): clbit q0 = XOR of the clbits in m << q1, m = angle
+                m = int(ang) if ang == ang and 1 <= ang <= 2 ** 53 - 1 and ang == int(ang) else 0
+                name, qs = "parity", (q0, m << q1)
+                ok = m > 0 and q2 == 0 and q0 < clbits and q1 < clbits and (m << q1) >> clbits == 0
             else:
                 name = GATES.get(k)
                 arity = 3 if name == "ccx" else 2 if name in ("cx", "cz", "swap") else 1
@@ -645,8 +649,8 @@ class Runtime:
         return n, clbits, gates
 
     def qdcirc(self, addr, shots, out):
-        """QDCIRC (1.3): X1 = a qarm_dcircuit, W2 = shots, X3 = shots uint64 classical registers; W0 = 1, or 2:
-        refused. Exact: one trajectory per shot on the state vector; --qpu: a Qiskit dynamic circuit on the backend
+        """QDCIRC (1.3; PARITY 1.4): X1 = a qarm_dcircuit, W2 = shots, X3 = shots uint64 classical registers; W0 = 1,
+        or 2: refused. Exact: one trajectory per shot on the state vector; --qpu: a Qiskit dynamic circuit on the backend
         (feed-forward in real time on a device)."""
         try:
             n, clbits, gates = self.read_dcircuit(addr)
@@ -666,9 +670,11 @@ class Runtime:
         self.set_x(0, 1)
         meas = sum(g[0] == "measure" for g in gates)
         resets = sum(g[0] == "reset" for g in gates)
+        par = sum(g[0] == "parity" for g in gates)
+        par = f"{par} {'parity' if par == 1 else 'parities'}, " if par else ""
         conds = sum(1 for g in gates if g[3])
         self.note(f"QDCIRC: {n} qubits, {clbits} classical bits, {len(gates)} gates ({meas} measurements, {resets} resets, "
-                  f"{conds} conditional), {shots} shots on {where}")
+                  f"{par}{conds} conditional), {shots} shots on {where}")
 
     def qrand(self, buf, n):
         """QRAND: X1 = a buffer, W2 = bytes: 8 qubits in H, measured once per byte. W0 = 1 on a real device
@@ -1634,14 +1640,15 @@ def cond_taken(cond, reg):
 
 def dcircuit_samples(n, gates, shots):
     """QDCIRC on the state vector: one trajectory per shot (collapse at MEASURE and RESET); the gates before the first
-    MEASURE, RESET or condition once. gates: (name, qubits, angle, cond), MEASURE as ("measure", (q, clbit), ..).
+    MEASURE, RESET, PARITY or condition once. gates: (name, qubits, angle, cond), MEASURE as ("measure", (q, clbit), ..),
+    PARITY as ("parity", (clbit, source mask), ..).
     Returns the classical registers."""
     import numpy as np
     N = 1 << n
     idx = np.arange(N)
     rng = np.random.default_rng(int(os.environ["QCPU_SEED"]) if os.environ.get("QCPU_SEED") else None)
     pre = 0
-    while pre < len(gates) and gates[pre][0] not in ("measure", "reset") and not gates[pre][3]:
+    while pre < len(gates) and gates[pre][0] not in ("measure", "reset", "parity") and not gates[pre][3]:
         pre += 1
     psi0 = np.zeros(N, dtype=complex)
     psi0[0] = 1
@@ -1653,7 +1660,9 @@ def dcircuit_samples(n, gates, shots):
         for name, qs, ang, cond in gates[pre:]:
             if not cond_taken(cond, reg):
                 continue
-            if name in ("measure", "reset"):
+            if name == "parity":
+                reg = (reg & ~(1 << qs[0])) | ((bin(reg & qs[1]).count("1") & 1) << qs[0])
+            elif name in ("measure", "reset"):
                 m = 1 << qs[0]
                 p1 = float(np.sum(np.abs(psi[(idx & m) != 0]) ** 2))
                 one = rng.random() < p1
@@ -1678,6 +1687,7 @@ def dcircuit_on_backend(n, clbits, gates, shots, cfg):
     import qcpu_run
     from contextlib import ExitStack
     from qiskit import QuantumCircuit
+    from qiskit.circuit.classical import expr
     qc = QuantumCircuit(n, clbits)
     for name, qs, ang, cond in gates:
         with ExitStack() as stack:
@@ -1685,7 +1695,13 @@ def dcircuit_on_backend(n, clbits, gates, shots, cfg):
                 lo, nb, v = cond & 0x3F, ((cond >> 24) & 7) + 1, (cond >> 8) & 0xFF
                 for j in range(nb):
                     stack.enter_context(qc.if_test((qc.clbits[lo + j], (v >> j) & 1)))
-            if name == "measure":
+            if name == "parity":                  # a classical expression stored in the shot
+                srcs = [qc.clbits[k] for k in range(64) if qs[1] >> k & 1]
+                e = srcs[0]
+                for b in srcs[1:]:
+                    e = expr.bit_xor(e, b)
+                qc.store(qc.clbits[qs[0]], e)
+            elif name == "measure":
                 qc.measure(qs[0], qs[1])
             elif name == "reset":
                 qc.reset(qs[0])
@@ -1697,7 +1713,10 @@ def dcircuit_on_backend(n, clbits, gates, shots, cfg):
         dev, where = qcpu_run.backend_for(cfg, n)
     except qcpu_run.Error as e:
         raise QarmError(f"QDCIRC: {e}")
-    counts, job_id, twoq, depth, secs = qcpu_run.sample(qc, dev, cfg, shots)
+    try:
+        counts, job_id, twoq, depth, secs = qcpu_run.sample(qc, dev, cfg, shots)
+    except Exception as e:                        # the backend's failure is a refusal (W0 = 2), not a stopped program
+        raise QarmError(f"QDCIRC refused: the backend failed: {str(e).splitlines()[0][:200] if str(e) else type(e).__name__}")
     outcomes = [int(k, 2) for k, c in counts.items() for _ in range(c)]
     random.Random(0).shuffle(outcomes)
     return outcomes[:shots], f"{where.split(';')[0]} (job {job_id}, {two_q_note(twoq)}, {secs:.1f} s)"
@@ -1747,7 +1766,10 @@ def circuit_on_backend(n, gates, shots, cfg, note=lambda t: None):
         dev, where = qcpu_run.backend_for(cfg, n)
     except qcpu_run.Error as e:
         raise QarmError(f"QCIRC: {e}")
-    counts, job_id, twoq, depth, secs = qcpu_run.sample(qc, dev, cfg, shots)
+    try:
+        counts, job_id, twoq, depth, secs = qcpu_run.sample(qc, dev, cfg, shots)
+    except Exception as e:                        # the backend's failure is a refusal (W0 = 2), not a stopped program
+        raise QarmError(f"QDCIRC refused: the backend failed: {str(e).splitlines()[0][:200] if str(e) else type(e).__name__}")
     outcomes = [int(k, 2) for k, c in counts.items() for _ in range(c)]
     random.Random(0).shuffle(outcomes)
     return outcomes[:shots], f"{where.split(';')[0]} (job {job_id}, {two_q_note(twoq)}, {secs:.1f} s)"

@@ -501,6 +501,31 @@ The runtimes:
   in every shot. `qarm_exec.py --qpu` builds the same circuit in Qiskit (`if_test`).
 - **On CUDA-Q**, the instruction is refused, so the program simulates the table itself.
 
+#### Parity inside the shot: `PARITY` (ISA 1.4)
+
+A condition compares a contiguous slice of classical bits with a value. Parity is not a slice: correcting on the
+XOR of 3 bits takes 4 conditioned gates, of 8 bits 128, and bits that are not within 8 of each other cannot be
+combined at all. `PARITY` writes the XOR of up to 53 classical bits into one classical bit, inside the shot, and
+a one-bit condition reads it:
+
+```c
+qarm_gate p = QARM_PARITY(6, 0, 0x7, 0);                        /* c6 = c0 ^ c1 ^ c2 */
+qarm_gate x = {QARM_G_X, 3, 0, 0, QARM_IF_BIT(6, 1), 0};        /* if c6 == 1: X on qubit 3 */
+```
+
+The mask m is the gate's `angle` (a whole number, so the table stays a constant initializer) and is shifted
+left by `q1`. A program checks `QARM_F_PARITY` first: a 1.3 runtime refuses the gate kind.
+
+[examples/qarm/ghz_dynamic.c](../examples/qarm/ghz_dynamic.c) prepares a GHZ state in constant depth: the
+ancillas between neighbouring data qubits are measured at once, and data qubit j is flipped when the parity of
+the first j outcomes is 1. On 5 qubits that is 4 `PARITY` gates and 4 conditioned X, against 15 conditioned X with
+slices; both give all 0 or all 1 in every shot. On the Fez noise model it is 92% of the shots either way.
+
+- **Simulators** XOR the bits of the shot's register.
+- **IBM** (libqarm) gets `c[6] = c[0] ^ c[1] ^ c[2];`, OpenQASM 3's classical assignment; `qarm_exec.py --qpu`
+  uses Qiskit's `store` of a bit XOR. Whether a given device runs it within the shot is the device's to say; a
+  runtime that cannot MUST refuse.
+
 ### Time evolution on the 1.0 instructions: `qarm_evolve_n`
 
 Hamiltonian simulation also works without the new instruction. `qarm_trotter` writes exp(−iHt) as an ansatz table of

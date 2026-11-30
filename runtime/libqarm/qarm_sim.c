@@ -23,7 +23,13 @@ void qc_add_if(qcirc *c, int kind, int q0, int q1, double a, uint32_t cond)
         c->cap = c->cap ? 2 * c->cap : 64;
         c->g = realloc(c->g, sizeof *c->g * (size_t)c->cap);
     }
-    c->g[c->n++] = (qgate){kind, q0, q1, a, cond};
+    c->g[c->n++] = (qgate){kind, q0, q1, a, cond, 0};
+}
+
+void qc_add_parity(qcirc *c, int dst, uint64_t mask, uint32_t cond)
+{
+    qc_add_if(c, G_PARITY, dst, 0, 0, cond);
+    c->g[c->n - 1].mask = mask;
 }
 
 void qc_add(qcirc *c, int kind, int q0, int q1, double a) { qc_add_if(c, kind, q0, q1, a, 0); }

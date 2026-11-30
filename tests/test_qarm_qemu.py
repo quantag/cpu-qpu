@@ -24,7 +24,7 @@ arm64 builds that also run on a plain CPU and under qarm_exec.py.
      samples: the largest cut, 10; RY CX: only 00 and 11 (and on the ibm mock with 5). spin_chain.c (time
      evolution): the same table as under qarm_exec.py.
  9d. QDCIRC: examples/qarm/feedforward.c (teleportation, a repetition code with feed-forward) through libqarm.
- 11. The conformance program (docs/qarm_isa.md): 18 of 18 under the plugin; without the oracle helper the
+ 11. The conformance program (docs/qarm_isa.md): 19 of 19 under the plugin; without the oracle helper the
      oracle instructions are not claimed (skipped) and the rest pass.
  12. tools/qarm_patch.py: examples/qarm/legacy_search.c, built without qarm.h and patched, runs QSEARCH and QMIN
      under the plugin (the trampoline's packets in a segment the tool added); without the plugin, the original loops.
@@ -78,7 +78,8 @@ def main():
         for name, src in (("spin", os.path.join(EX, "spin_chain.c")), ("collision", os.path.join(EX, "collision.c")), ("conformance", csrc), ("maxcut", os.path.join(EX, "maxcut_qaoa.c")), ("vsample", vsrc), ("ghz", os.path.join(EX, "ghz.c")), ("pi", os.path.join(EX, "pi.c")), ("shor", os.path.join(EX, "shor.c")), ("hidden", os.path.join(EX, "hidden.c")),
                           ("part", os.path.join(EX, "partition.c")), ("cb", os.path.join(EX, "codebreaker_search.c")),
                           ("lih", os.path.join(EX, "molecule_vqe.c")), ("h2", os.path.join(EX, "h2_vqe.c")), ("all", None), ("tiny", os.path.join(EX, "tiny_search.c")),
-                          ("file", os.path.join(EX, "vqe_from_file.c")), ("ff", os.path.join(EX, "feedforward.c"))):
+                          ("file", os.path.join(EX, "vqe_from_file.c")), ("ff", os.path.join(EX, "feedforward.c")),
+                          ("gdyn", os.path.join(EX, "ghz_dynamic.c"))):
             if src is None:
                 src = os.path.join(d, "all_ops.c")
                 open(src, "w").write(ALL_OPS)
@@ -196,6 +197,9 @@ def main():
         assert p.stderr.count("QDCIRC: ") == 8 and "one trajectory per shot" in p.stderr, p.stderr
         print("9d) feedforward: QDCIRC (1.3) through the plugin and libqarm: teleportation in every shot, the "
               "repetition code's syndromes and corrections")
+        from tests.test_libqarm import ghz_dynamic_ok
+        ghz_dynamic_ok(sh(qemu() + [exe["gdyn"]], env=dict(os.environ, QARM_SEED="3")).stdout)
+        print("9e) ghz_dynamic: PARITY (1.4) through the plugin and libqarm: GHZ in constant depth, every shot")
         p = sh(qemu(",quiet=on") + [exe["maxcut"]])
         assert "best cut 10" in p.stdout and "largest cut is 10" in p.stdout and "coprocessor's" in p.stdout, p.stdout
         assert p.stdout.splitlines()[0] == sh(EXEC + ["-q", exe["maxcut"]]).stdout.splitlines()[0]
@@ -206,7 +210,7 @@ def main():
         print("10) QVSAMPLE: maxcut_qaoa under QEMU, the same QAOA energy as under qarm_exec.py, the largest cut 10 "
               f"among the samples; RY CX: 00 {c[0]}, 11 {c[3]}; spin_chain: the same M(t) as under qarm_exec.py")
         p = sh(qemu(",quiet=on") + [exe["conformance"]], check=False)
-        assert p.returncode == 0 and "18 passed, 0 failed, 0 skipped (features 0x1ffff)" in p.stdout, p.stdout
+        assert p.returncode == 0 and "19 passed, 0 failed, 0 skipped (features 0x3ffff)" in p.stdout, p.stdout
         p = sh(qemu(",quiet=on,helper=/nonexistent") + [exe["conformance"]], check=False)
         skips = re.findall(r"SKIP (\w+): \w+ not claimed", p.stdout)
         assert p.returncode == 0 and sorted(skips) == sorted(["QSEARCH", "QMIN", "QCOUNT", "QAMPEST", "QPERIOD", "QSIMON",
@@ -227,8 +231,8 @@ def main():
         print("12) qarm_patch: legacy_search (no qarm.h) patched: QSEARCH and QMIN under the plugin; without it the "
               "original loops; the same output; built with -mbranch-protection=standard (PACIASP kept, AUTIASP before the "
               "trampoline's RET), the same under -cpu max")
-        print("11) conformance: 18 of 18 under the plugin; without the oracle helper the 8 oracle instructions are "
-              "not claimed, the other 10 tests pass")
+        print("11) conformance: 19 of 19 under the plugin; without the oracle helper the 8 oracle instructions are "
+              "not claimed, the other 11 tests pass")
     print("PASS")
 
 

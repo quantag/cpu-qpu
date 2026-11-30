@@ -19,7 +19,7 @@
  *   QCOLLISION X1 = f, W2 = bits: a compute oracle, Brassard-Hoyer-Tapp in libqarm: W0 = 1, W3 = x, W4 = y with
  *             f(x) = f(y), or W0 = 2: none found
  *   QPERIOD, QSIMON (compute oracles), QBV (phase oracle): X1 = f, W2 = bits: W0 = 1, W3 = r or s; W0 = 2: none
- *   QDCIRC    X1 = a qarm_dcircuit (1.3), W2 = shots, X3 = the classical registers: as QCIRC, by libqarm
+ *   QDCIRC    X1 = a qarm_dcircuit (1.3; PARITY 1.4), W2 = shots, X3 = the classical registers: as QCIRC, by libqarm
  *   QCIRC     X1 = a qarm_circuit, W2 = shots, X3 = the samples: the gate table read from guest memory and run by
  *             libqarm (state vector, or a real device on ibm): W0 = 1, or 2: refused
  *   QRAND     X1 = a buffer, W2 = bytes: W0 = 1 (ibm's measurements) or 3 (pseudo-random, libqarm's generator)
@@ -462,7 +462,7 @@ static void qstructure(unsigned op)
 static uint32_t features(void)
 {
     return QARM_F_VQE | QARM_F_CIRC | QARM_F_RAND | QARM_F_CAPS | QARM_F_VSAMPLE | QARM_F_ASYNC | QARM_F_EVOLVE | QARM_F_LINDBLAD
-           | QARM_F_DCIRC | (have_search ? QARM_F_SEARCH | QARM_F_MIN | QARM_F_COUNT | QARM_F_PERIOD | QARM_F_SIMON | QARM_F_BV
+           | QARM_F_DCIRC | QARM_F_PARITY | (have_search ? QARM_F_SEARCH | QARM_F_MIN | QARM_F_COUNT | QARM_F_PERIOD | QARM_F_SIMON | QARM_F_BV
                             | QARM_F_AMPEST | QARM_F_COLLISION : 0);
 }
 
