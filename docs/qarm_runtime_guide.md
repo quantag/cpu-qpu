@@ -6,7 +6,7 @@ step, from nothing to a runtime that passes the conformance program. Each step c
 [`runtime/minimal/qarm_minimal.c`](../runtime/minimal/qarm_minimal.c), a QEMU plugin of about 200 lines that
 implements the Core and Circuit profiles.
 
-The rules are in [`docs/qarm_isa.md`](qarm_isa.md), the specification (version 1.3). The constants and
+The rules are in [`docs/qarm_isa.md`](qarm_isa.md), the specification (version 1.4). The constants and
 layouts are in [`include/qarm_isa.h`](../include/qarm_isa.h). Include it and never retype a number.
 
 ## 0. What you need
@@ -98,7 +98,7 @@ qemu-aarch64 -L /usr/aarch64-linux-gnu -plugin build/minimal/libqarm-minimal.so 
 On `runtime/minimal` the result is:
 
 ```
-profiles: Core passed; Oracle not claimed; Variational not claimed; Circuit passed; Async not claimed; Dynamics not claimed; Open not claimed; Dynamic not claimed
+profiles: Core passed; Oracle not claimed; Variational not claimed; Circuit passed; Async not claimed; Dynamics not claimed; Open not claimed; Dynamic not claimed; Parity not claimed
 conformance: 5 passed, 0 failed, 14 skipped (features 0x700)
 ```
 
@@ -150,6 +150,6 @@ The full implementations to read are:
 ## 7. Claiming conformance
 
 Run the conformance program on your runtime, on every architecture it supports. Then state the profiles
-it reports as passed and the specification's version, for example "Q-ARM ISA 1.3: Core, Circuit". The
+it reports as passed and the specification's version, for example "Q-ARM ISA 1.4: Core, Circuit". The
 statistical tests assume an ideal backend. On a noisy QPU they show the device's errors; judge
 conformance on its simulator.

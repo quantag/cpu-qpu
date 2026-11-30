@@ -1,6 +1,6 @@
 # Q-ARM v2: quantum instructions with a classical fallback, in one ARM binary
 
-> The instruction set is specified, vendor-neutrally, in [`docs/qarm_isa.md`](qarm_isa.md) (version 1.3,
+> The instruction set is specified, vendor-neutrally, in [`docs/qarm_isa.md`](qarm_isa.md) (version 1.4,
 > constants in `include/qarm_isa.h`), with a conformance program in `tests/conformance` and a guide to writing
 > a runtime in [`docs/qarm_runtime_guide.md`](qarm_runtime_guide.md). This document is the reference
 > implementation's.
@@ -74,7 +74,7 @@ The operands are in fixed registers, so the packet itself has none:
 | `0x31` | `QCAPS` | `X1` = `qarm_capabilities` | `W0 = 1`: version, features, qubits, flags (1 hardware, 2 measured, 4 async), backend name |
 | `0x20`–`0x26` | VQE | section 6 | |
 | `0x27` | `QEVOLVE` | `X1` = `qarm_evolution`, `X2` = k doubles out (ISA 1.1) | `W0 = 1`, the k values ⟨O(t)⟩ within `D0`, the guaranteed error bound; `D1` its standard error; `W3` = method \| order << 8, `X4` = steps (section 6, `QEVOLVE`) |
-| `0x29` | `QDCIRC` | `X1` = `qarm_dcircuit`, `W2` = shots, `X3` = `uint64_t` registers (ISA 1.3) | `W0 = 1`: each shot's classical register; `W0 = 2`: refused. Mid-circuit `MEASURE`, `RESET`, gates conditioned on classical bits |
+| `0x29` | `QDCIRC` | `X1` = `qarm_dcircuit`, `W2` = shots, `X3` = `uint64_t` registers (ISA 1.3) | `W0 = 1`: each shot's classical register; `W0 = 2`: refused. `PARITY` (1.4): a classical bit = the XOR of others. Mid-circuit `MEASURE`, `RESET`, gates conditioned on classical bits |
 | `0x28` | `QLINDBLAD` | `X1` = `qarm_lindblad`, `X2` = k doubles out (ISA 1.2) | as `QEVOLVE`, for Tr(O ρ(t)) under a Lindblad equation (section 6, `QLINDBLAD`) |
 
 Programs reach the instructions through `qarm.h`'s calls. For search and minimum loops, there is also the

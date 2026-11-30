@@ -57,9 +57,9 @@ where each is ahead, as of November 2026. CUDA-Q facts are from NVIDIA's documen
 2. **Hardware reach.** Many vendors. Q-ARM speaks to IBM only.
 3. **Hand-written kernels.** For algorithms that have no classical function to start from (error
    correction, dynamics, custom ansätze), the kernel language is the natural form. Q-ARM's `QCIRC` and
-   `QDCIRC` (ISA 1.3: mid-circuit measurement, reset, gates conditioned on measured bits) take circuit
-   tables that cover the same circuits, but a table is not a language: there are no loops, functions or
-   classical arithmetic inside a kernel.
+   `QDCIRC` (ISA 1.3: mid-circuit measurement, reset, gates conditioned on measured bits; 1.4: parities of
+   measured bits inside the shot) take circuit tables that cover the same circuits, but a table is not a
+   language: there are no loops or functions inside it, and its only classical arithmetic is the parity.
 4. **Maturity.** CUDA-Q has a compiler (MLIR), optimizations, a community and libraries.
 
 ## What limits Q-ARM today, honestly
