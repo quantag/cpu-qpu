@@ -158,7 +158,16 @@ def manifest():
     import qoracle
     cpu = next((l.split(":", 1)[1].strip() for l in open("/proc/cpuinfo") if l.startswith("model name")), None) \
         if os.path.exists("/proc/cpuinfo") else platform.processor()
-    return {"cpu_qpu_revision": rev(ROOT), "qoracle_revision": rev(os.path.dirname(os.path.dirname(qoracle.__file__))),
+    def installed_rev(dist):
+        """The commit pip installed a package from (its direct_url.json), when it was installed from git."""
+        try:
+            url = json.loads(md.distribution(dist).read_text("direct_url.json") or "{}")
+            return url.get("vcs_info", {}).get("commit_id")
+        except md.PackageNotFoundError:
+            return None
+
+    qrev = rev(os.path.dirname(os.path.dirname(qoracle.__file__))) or installed_rev("qoracle")
+    return {"cpu_qpu_revision": rev(ROOT), "qoracle_revision": qrev,
             "qoracle_path": os.path.dirname(qoracle.__file__), "os": platform.platform(), "cpu": cpu,
             "cores": os.cpu_count(), "python": platform.python_version(), "packages": vers,
             "clang": first(["clang", "--version"]), "aarch64_gcc": first(["aarch64-linux-gnu-gcc", "--version"]),
@@ -175,7 +184,8 @@ def qemu_cmd():
 
 def write_md(path, res):
     L = ["# Oracle study: first measurements (WP1)", "",
-         f"cpu-qpu {res['manifest']['cpu_qpu_revision'][:7]}, qoracle {res['manifest']['qoracle_revision'][:7]}; "
+         f"cpu-qpu {(res['manifest']['cpu_qpu_revision'] or 'unknown')[:7]}, "
+         f"qoracle {(res['manifest']['qoracle_revision'] or 'unknown')[:7]}; "
          f"{res['manifest']['cpu']}, {res['manifest']['cores']} cores. Produced by `python3 bench/qarm_oracles/run.py`. "
          "Every oracle below was checked by this script on every input (signs equal the reference predicate, "
          "work qubits back to 0), independently of qoracle's own check.", "",
