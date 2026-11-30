@@ -131,6 +131,10 @@ the other's.
 A program that must not count a classical answer as a quantum one uses it; `qarm_features()` only says that a
 runtime is there.
 
+`qarm_exec.py` keeps every oracle it builds, keyed by a hash of everything the build reads (f's code, the code
+segment, every data segment, the width): a second QSEARCH on the same function and memory skips qoracle. With
+`QARM_ORACLE_CACHE=<directory>` the oracles persist across runs (docs/qarm_oracle_study.md, section 7c).
+
 What `f` may contain is what qoracle translates: integer arithmetic, comparisons, branches, loops,
 reading constant tables. It must not call other functions or write memory, so its helpers must be
 inlined (`static inline __attribute__((always_inline))`), and the build must not use vector (NEON)

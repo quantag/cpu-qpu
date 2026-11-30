@@ -7,6 +7,7 @@ compiled classical function be reused as a quantum oracle at an acceptable engin
 python3 bench/qarm_oracles/instances.py   # regenerates instances.json (fixed seed; run.py checks it is current)
 python3 bench/qarm_oracles/run.py         # about a minute on 2 cores; writes results/results.md and .json
 python3 bench/qarm_oracles/check.py       # WP3, a few minutes; writes results/wp3.md and .json
+python3 bench/qarm_oracles/cost.py        # WP4, about a minute; writes results/wp4.md and .json
 ```
 
 It needs qoracle (importable, e.g. `PYTHONPATH=../qoracle`), clang with the AArch64 target,
@@ -26,6 +27,7 @@ It needs qoracle (importable, e.g. `PYTHONPATH=../qoracle`), clang with the AArc
 | `predicates/semantics.c`, `semantics.py` | WP3: eight predicates on C's integer semantics, with references from the C standard |
 | `equiv.py` | WP3: rewritten oracles (Clifford+T, Qiskit's IBM basis) run on a superposition, against the ideal phase state |
 | `check.py` | WP3: the semantic, equivalence and behaviour checks, and a self-test that breaks gates |
+| `cost.py` | WP4: the build's parts, complete searches (known M and BBHT), routing on IBM Fez's model, cold and cached runs |
 | `app/bss_search.c` | the application: one AArch64 executable, the instance read at run time, `qarm_search` |
 | `app/unsupported_search.c` | the refusal cases through `qarm_search` |
 | `run.py` | builds, checks and measures everything; the manifest of the environment |

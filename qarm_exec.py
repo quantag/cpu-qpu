@@ -473,8 +473,8 @@ class Runtime:
         t2 = time.perf_counter()
         x, calls, rounds = grover_signs(sign, bits, lambda v: self.call(fn, v) == 1)
         t3 = time.perf_counter()
-        took = (f"; times: oracle built and verified {t1 - t0:.4f} s, simulated on every input {t2 - t1:.4f} s, "
-                f"Grover {t3 - t2:.4f} s")
+        took = (f"; times: oracle {'from the cache' if self.oracle_cached else 'built and verified'} {t1 - t0:.4f} "
+                f"s, simulated on every input {t2 - t1:.4f} s, Grover {t3 - t2:.4f} s")
         if x is None:
             self.set_x(0, 2)
             self.note(f"QSEARCH {name}, {bits} bits: Grover's search with a {circuit['qubits']}-qubit, "
@@ -1272,19 +1272,62 @@ def _explain(rt, e):
 
 
 def phase_oracle(rt, fn, name, bits, kind="QSEARCH"):
-    """qoracle's phase oracle of f, from the program's machine code at the program's own addresses."""
-    try:
-        import qoracle
-        from qoracle import frontend
-    except ImportError:
-        raise QarmError("QSEARCH needs qoracle: python3 -m pip install git+https://github.com/quantag/qoracle")
+    """qoracle's phase oracle of f, from the program's machine code at the program's own addresses.
+
+    Cached: the oracle depends on nothing but the bytes qoracle is given (f's code, the code segment, every data
+    segment, as they are now) and the width, so those bytes, hashed, are the key. Any change to any of them, even
+    to a global f never reads, builds anew: safe, if conservative. In this process always; across processes when
+    QARM_ORACLE_CACHE names a directory. rt.oracle_cached says whether the last call was a hit."""
     lo, size = rt.p.code_segment                         # the segment with the code, constants included
     page = lo & ~0xFFF
     section = bytes(rt.mu.mem_read(page, ((lo + size + 0xFFF) & ~0xFFF) - page))
     data = [(a & ~0xFFF, bytes(rt.mu.mem_read(a & ~0xFFF, ((a + s + 0xFFF) & ~0xFFF) - (a & ~0xFFF))), seg)
             for a, s, _, seg in rt.p.segments if not (a <= lo < a + s)]
-    image = frontend.Image(code=rt.p.function_bytes(fn, rt.mu), entry=fn, section=section, section_addr=page,
-                           data=data, arch=getattr(rt.p, "arch", "aarch64"))
+    code = rt.p.function_bytes(fn, rt.mu)
+    arch = getattr(rt.p, "arch", "aarch64")
+    import hashlib
+    h = hashlib.sha256(f"qarm-oracle 1|{arch}|{fn}|{bits}|{page}|".encode())
+    for part in [code, section] + [d for a, d, _ in data]:
+        h.update(len(part).to_bytes(8, "little"))
+        h.update(part)
+    for a, _, _ in data:
+        h.update(a.to_bytes(8, "little"))
+    key = h.hexdigest()
+    cache = rt.__dict__.setdefault("oracles", {})
+    disk = os.environ.get("QARM_ORACLE_CACHE")
+    path = os.path.join(disk, key + ".json") if disk else None
+    rt.oracle_cached = True
+    if key in cache:
+        return cache[key]
+    if path and os.path.exists(path):
+        try:
+            c = json.load(open(path))
+            c["list"] = [tuple(g) for g in c["list"]]
+            cache[key] = c
+            return c
+        except (OSError, ValueError, KeyError):
+            pass                                          # unreadable: build anew
+    rt.oracle_cached = False
+    c = _build_phase_oracle(rt, fn, name, bits, kind, code, page, section, data, arch)
+    cache[key] = c
+    if path:
+        try:
+            os.makedirs(disk, exist_ok=True)
+            tmp = path + f".{os.getpid()}.tmp"
+            json.dump(c, open(tmp, "w"))
+            os.replace(tmp, path)                         # never a half-written entry
+        except OSError:
+            pass
+    return c
+
+
+def _build_phase_oracle(rt, fn, name, bits, kind, code, page, section, data, arch):
+    try:
+        import qoracle
+        from qoracle import frontend
+    except ImportError:
+        raise QarmError("QSEARCH needs qoracle: python3 -m pip install git+https://github.com/quantag/qoracle")
+    image = frontend.Image(code=code, entry=fn, section=section, section_addr=page, data=data, arch=arch)
     load = frontend.load
     frontend.load = lambda obj, function: image        # qoracle.build reads this image instead of an object file
     try:

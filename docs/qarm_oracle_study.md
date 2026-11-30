@@ -1,7 +1,7 @@
 # Reusing compiled functions as quantum oracles: the study
 
-**Status:** WP0 (the baseline audit), WP1 (the benchmark family), WP2 (the comparison paths) and WP3
-(correctness and semantic boundaries) are done, as of 30 November 2026. Nothing here claims a speedup. The numbers come from `bench/qarm_oracles`
+**Status:** WP0 (the baseline audit), WP1 (the benchmark family), WP2 (the comparison paths), WP3 (correctness
+and semantic boundaries) and WP4 (the complete cost) are done, as of 30 November 2026. Nothing here claims a speedup. The numbers come from `bench/qarm_oracles`
 ([README](../bench/qarm_oracles/README.md)); the raw output is in `bench/qarm_oracles/results/` (`results.md`,
 `results.json`).
 
@@ -350,14 +350,108 @@ one number.
 The `QARM_HOW_RECHECKED` path cannot be reached with a correct runtime, because the oracle is verified. It is
 not yet tested.
 
+## 7c. WP4: the complete cost
+
+`bench/qarm_oracles/cost.py` writes `results/wp4.md`. Software and resource counts only: no hardware, so the
+submission, queue and device-execution terms of the cost model are not measured.
+
+**Building the generated oracle**, its parts timed inside qoracle (median of 5; 12 bits, one solution):
+
+| part | time | share |
+|---|---|---|
+| compiling the C file | 30 ms | 4% |
+| measuring the loop bound: f run on all 4,096 inputs in the CPU emulator | 586 ms | 78% |
+| translation: symbolic execution, the logic network, the circuit | 19 ms | 3% |
+| verification: the circuit against the emulator on all 4,096 inputs | 107 ms | 14% |
+| total | 747 ms | |
+
+- **Most of the build is two passes over every input.** Translation itself is 19 ms. The loop-bound measurement
+  and the verification are both O(N), and together they are 92% of the build at 12 bits. Each grows fourfold
+  per two bits: 2.5 ms and 2.5 ms at 4 bits, against 586 ms and 107 ms at 12.
+- **QSEARCH builds twice** (section 2, step 2): 1.6–1.7 s at 12 bits.
+- **Memory is small.** Peak resident memory is 107 MB, of which 83 MB is the Python process with qoracle loaded.
+- **A WP5 candidate besides qubits.** This predicate's loop bound is static (the loop runs N times), so a static
+  bound would remove the larger O(N) pass.
+
+**A complete search.**
+- One iteration is the oracle plus a diffuser: an n-input multi-controlled Z, built as a Toffoli V-chain on work
+  qubits the oracle already has.
+- **Known M is a separate condition.** It uses the true number of solutions, which the runtime does not know:
+  k = ⌊π/4θ⌋ iterations, and enough runs to reach 95%.
+- **Unknown M is BBHT as the runtime runs it**, over 400 seeds.
+- 12 bits, one solution:
+
+| | known M | BBHT (unknown M) |
+|---|---|---|
+| oracle calls | 50, one run (success 1.000) | mean 78, median 72, 95th percentile 161 |
+| classical checks of a candidate | 1 | mean 19 |
+| success | 1.000 | 1.000 within the budget (400 of 400) |
+| Toffolis in all: hand oracle | 26,850 | 41,783 (mean) |
+| Toffolis in all: generated | 62,750 | 97,648 |
+| Toffolis in all: library | 101,650 | 158,183 |
+
+- **Solution instances:** every one, at every width, found its answer within the budget in all 400 runs.
+- **No-solution instances:** every run spent the whole budget, 313 oracle calls on average at 12 bits, and
+  reported none found.
+- **Not knowing M costs about 1.6× the oracle calls** of the textbook schedule. Its 95th percentile is 3.2×.
+
+**On a device.** One Grover iteration of each oracle was routed onto IBM Fez's model: 156 qubits, heavy hex, CZ.
+Qiskit, level 1, seed 1.
+
+- **The generated oracle does not fit from 6 bits:** 218 qubits against the device's 156. At 4 bits it fits,
+  and routing multiplies its two-qubit gates by 5.15. The compact oracles' factor is 2.7–3.0, because spreading
+  over 106 qubits of a heavy-hex lattice costs SWAPs.
+- **The hand oracle at 12 bits:** 15,025 CZ gates and depth 27,275 per iteration. The 50 iterations of a known-M
+  search come to about 750,000 CZ. That is far beyond what runs reliably on present devices. These widths are a
+  resource study, not a hardware proposal.
+- Transpiling one iteration takes 0.04–0.6 s.
+
+**Executing the application, cold and cached.** `qarm_exec.py` now caches oracles: in the process, and across
+processes when `QARM_ORACLE_CACHE` names a directory.
+- **The key** is a SHA-256 hash of everything the build reads: f's code, the code segment, every data segment
+  as it is when the instruction is issued, and the width.
+- **The key is conservative.** A change to any of those bytes, even to a global f never reads, builds anew. A
+  finer key needs qoracle to report which addresses f reads.
+
+| 12 bits, one solution | cold | warm (cached) |
+|---|---|---|
+| oracle | 1.61 s, built and verified | 3.1 ms, from the cache |
+| simulation on every input | 44 ms | 48 ms |
+| Grover | 5.7 ms | 6.1 ms |
+| the whole process | 2.07 s | 0.48 s |
+
+The warm process is mostly Python, Unicorn and loading the ELF (about 0.4 s). Answers are the same cold and warm.
+A cached oracle is valid only while every byte in its key is unchanged. A new instance at the same addresses is a
+different key, and it builds.
+
+**The cost model**, per term, for the application at 12 bits (one solution) under `qarm_exec.py`:
+
+| term | here | notes |
+|---|---|---|
+| T_prepare | about 3 ms | reading and hashing the program's memory |
+| T_translate | about 40 ms | two builds' symbolic execution and circuits; no compiling: the machine code is already in memory |
+| T_verify_oracle | about 1.4 s | two builds × (loop bound + verification), both O(N); 0 with the cache |
+| T_compile | 0.2 s per iteration on Fez's model (hand oracle) | only for a device; the generated oracle does not fit |
+| T_submit_and_transfer, T_queue | not measured | no hardware |
+| T_execute | 44 ms + 6 ms | software: every input simulated, then Grover. A device would run about 78 iterations' circuits instead |
+| T_check_result | about 19 runs of f | microseconds |
+| T_fallback | 0 here | when declined: the classical path, 81–207 µs at 12 bits |
+
+**Fallback and refusal frequency.**
+- None of the 15 benchmark instances was declined.
+- The three unsupported predicates were declined three times out of three (WP2, WP3).
+
 ## 8. Next
 
 - **WP2:** done (section 7a).
 - **WP3:** done (section 7b). Open: whole-circuit checks above 6 bits need a stronger method (a decision
   diagram, or a per-Toffoli proof of Qiskit's rewriting); routed circuits are WP4's.
-- **WP4:**
-  - instrument the steps of section 2 further: QSEARCH's note now gives build, simulation and Grover times;
-    building and verifying are still one number, and there is no cache yet;
-  - full search resources (iterations, repetitions to 95% success).
+- **WP4:** done (section 7c).
+- **WP5:** one improvement to the dominant cost, measured before and after on the same instances. There are two
+  candidates:
+  - **qubits** (from 3.7× to 20.7× a hand design; the reason the oracle does not fit a device from 6 bits):
+    reuse work qubits once their value is dead, and narrow the sum's register;
+  - **build time:** a static loop bound instead of running f on every input. That is 78% of the build at 12
+    bits.
 - **Effort records** are meaningful only if a person records them. The manual oracles here are written by an
   AI assistant, so the study reports their resources but makes no claim about the effort they took.
