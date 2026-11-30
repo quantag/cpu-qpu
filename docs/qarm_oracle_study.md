@@ -1,7 +1,7 @@
 # Reusing compiled functions as quantum oracles: the study
 
-**Status:** WP0 (the baseline audit), WP1 (the benchmark family) and WP2 (the comparison paths) are done, as of
-30 November 2026. Nothing here claims a speedup. The numbers come from `bench/qarm_oracles`
+**Status:** WP0 (the baseline audit), WP1 (the benchmark family), WP2 (the comparison paths) and WP3
+(correctness and semantic boundaries) are done, as of 30 November 2026. Nothing here claims a speedup. The numbers come from `bench/qarm_oracles`
 ([README](../bench/qarm_oracles/README.md)); the raw output is in `bench/qarm_oracles/results/` (`results.md`,
 `results.json`).
 
@@ -84,8 +84,8 @@ work-zero subspace, by linearity, superpositions included: inputs unchanged, wor
 (−1)^f(x). An extra interference test would add nothing for this gate set.
 
 It becomes necessary once the circuit is decomposed (Clifford+T, relative-phase Toffolis) or routed to a
-device. That is a different circuit, and it needs its own equivalence check (a state vector on few qubits,
-or a unitary comparison). That check is planned for WP3. `bench/qarm_oracles/run.py` repeats step 6 itself
+device. That is a different circuit, and it needs its own equivalence check. WP3 (section 7b) runs it on the
+uniform superposition of the inputs. `bench/qarm_oracles/run.py` repeats step 6 itself
 for every oracle it measures, against an independent reference predicate. It does not rely on qoracle's own
 verification.
 
@@ -272,12 +272,89 @@ The direct path needs the C source, a Python harness, and its own fallback code.
 So the interface's measured contribution is deployment, not performance, as the plan anticipated. Whether that
 is worth 0.4–0.5 s and a second build per call is the question WP6 answers with the same-executable demonstration.
 
+## 7b. WP3: correctness and semantic boundaries
+
+`bench/qarm_oracles/check.py` writes `results/wp3.md`. Every check passes.
+
+**Semantics: machine code against meaning.** qoracle checks circuit = machine code. This checks the other link,
+machine code = what the C source means.
+- Eight predicates (`predicates/semantics.c`) each exercise one area:
+  - the conversion to `signed char`;
+  - unsigned wrap-around;
+  - `/` and `%` on negative values;
+  - an arithmetic right shift;
+  - a switch and branches;
+  - a constant table;
+  - a stack array read at an index from x;
+  - a product.
+- Each has a Python reference written from the C standard, not from the compiler's output.
+- All eight generated oracles equal their references on all 256 inputs.
+- They cost 34 to 1,030 qubits. Signed division is the most expensive.
+- None has undefined behaviour. The two implementation-defined operations (the conversion and the shift) are
+  labelled as such.
+
+**Equivalence after decomposition, superpositions included.** The three oracles of each "one solution" instance
+(4 to 10 bits) are rewritten:
+- into Clifford+T, with the standard 7-T Toffoli;
+- by Qiskit into an IBM basis (rz, sx, x, cx) at optimization levels 0 and 1.
+
+Each rewritten circuit is run on the uniform superposition of its inputs, with work qubits at 0. Its final state
+must overlap the ideal phase state Σ(−1)^f(x)|x⟩|0⟩/√N to 1e-9. A global phase is allowed.
+
+The simulation is sparse, so its size follows the inputs (2ⁿ entries), not the 1,076 qubits. Two things keep it
+small:
+- **Gate order.** Qiskit writes its result in an order that interleaves independent Toffolis, and the state then
+  explodes. `equiv.reorder` runs the same circuit in another valid order that closes each superposition first.
+- **Windows.** Up to 6 bits every whole circuit is checked. From 8 bits some whole circuits still outgrow the
+  limit (2^(n+10) entries) and are reported as not checked. Every circuit is also transpiled in windows of 12
+  gates and checked that way. That checks every gate's translation and every optimization inside a window,
+  though not those across windows.
+
+**The result:** all 60 forms checked at 4 to 10 bits are equal to the phase oracle (overlap ≥ 1 − 2·10⁻¹³). Ten
+whole-circuit forms at 8 and 10 bits are too large to check.
+
+**The check catches errors.** Four deliberately broken circuits are all caught:
+- a T gate removed (overlap 0.924);
+- one rz on a superposed qubit off by 0.001 rad (overlap 1 − 1.25·10⁻⁷);
+- an sx removed (0.707);
+- a CNOT removed in the windowed form (0.5).
+
+An rz error on a qubit in a basis state changes only the global phase. That is undetectable, and it is no error.
+
+**A note on method.** For any circuit, checking every basis input with complex amplitudes and one common phase is
+equivalent to the superposition check, by linearity. The superposition form is used because it is one run and
+one number.
+
+**Behaviour of the application.** One finding was fixed.
+
+- **The finding.** `qarm_search` could not tell its caller which path answered. When the runtime declined (an
+  unsupported predicate, an unavailable backend), the program saw "QSEARCH claimed" and got a classical answer.
+  The plan's rule that a CPU fallback must not count as a quantum execution was not enforceable from the
+  program.
+- **The fix.** `qarm_search_how(f, bits, &x, &how)` reports the path that gave the answer:
+  - `QARM_HOW_COPROCESSOR`;
+  - `QARM_HOW_BUDGET`: none found within the budget;
+  - `QARM_HOW_CLASSICAL`: no runtime, or it declined;
+  - `QARM_HOW_RECHECKED`: the coprocessor's answer failed f, so every x in turn.
+
+  It is library-level: no new instruction, and the same packet. `qarm_search` is unchanged. Both applications
+  print the reported path.
+- **Checked:**
+  - first match against any match (`bss4_several`: 1 on the CPU, 8 under QSEARCH; `bss12_several`: 2108 and
+    3204; all feasible);
+  - no solution: "QSEARCH (budget)";
+  - three unsupported predicates: "by the classical path";
+  - an unavailable backend (a device model that does not exist): declined, and the classical path answers.
+    `--strict` exits with 70.
+
+The `QARM_HOW_RECHECKED` path cannot be reached with a correct runtime, because the oracle is verified. It is
+not yet tested.
+
 ## 8. Next
 
 - **WP2:** done (section 7a).
-- **WP3:**
-  - an equivalence check of decomposed and transpiled circuits;
-  - signed arithmetic and overflow cases.
+- **WP3:** done (section 7b). Open: whole-circuit checks above 6 bits need a stronger method (a decision
+  diagram, or a per-Toffoli proof of Qiskit's rewriting); routed circuits are WP4's.
 - **WP4:**
   - instrument the steps of section 2 further: QSEARCH's note now gives build, simulation and Grover times;
     building and verifying are still one number, and there is no cache yet;

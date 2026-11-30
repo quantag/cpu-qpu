@@ -17,6 +17,10 @@
  *                               on a plain CPU every x was tried, so there is none; on the coprocessor the search
  *                               stopped at its budget (about 4.5 sqrt(N) oracle calls), so one may still exist. f
  *                               returns 0 or 1, calls no other function and writes no memory; bits <= 16.
+ *   qarm_search_how(f, bits, &x, &how)  qarm_search, and which path answered: QARM_HOW_COPROCESSOR (QSEARCH found
+ *                               x), QARM_HOW_BUDGET (QSEARCH found none within its budget), QARM_HOW_CLASSICAL (no
+ *                               runtime, or it declined: every x in turn), QARM_HOW_RECHECKED (the coprocessor's x
+ *                               failed f, so every x in turn). A classical answer is never reported as quantum.
  *   qarm_min(cost, bits, &x, &v)  QMIN: an x with the least cost(x) (signed), and v = cost(x): Durr-Hoyer, Grover
  *                               searches for a cheaper x, cost's oracle from its machine code; on a plain CPU every x
  *                               in turn. The answer's cost is checked by calling cost (v is x's own cost); that it
@@ -94,6 +98,9 @@
 #include "qarm_isa.h"                          /* the ISA's constants and layouts (docs/qarm_isa.md) */
 
 typedef struct { const qarm_hamiltonian *h; const qarm_ansatz *a; intptr_t handle; int quantum; } qarm_vqe;
+
+/* qarm_search_how's report: which path gave the answer (not an ISA value; the library's) */
+enum { QARM_HOW_CLASSICAL = 0, QARM_HOW_COPROCESSOR = 1, QARM_HOW_BUDGET = 2, QARM_HOW_RECHECKED = 3 };
 
 /* the classical paths of QMIN and QCOUNT */
 static inline int qarm__min(int (*cost)(int), int bits, int *x, int *value)
@@ -200,12 +207,14 @@ static inline double qarm_mean(int (*g)(int), int bits, int k, double *err) { (v
 static inline int qarm_simon(int (*f)(int), int bits, int *s) { return qarm__simon(f, bits, s); }
 static inline int qarm_bv(int (*f)(int), int bits, int *s) { return qarm__bv(f, bits, s); }
 static inline long qarm_count(int (*f)(int), int bits, double *err) { return qarm__count(f, bits, err); }
-static inline int qarm_search(int (*f)(int), int bits, int *x)
+static inline int qarm_search_how(int (*f)(int), int bits, int *x, int *how)
 {
+    if (how) *how = QARM_HOW_CLASSICAL;
     for (long v = 0; v < (1L << bits); v++)
         if (f((int)v)) { *x = (int)v; return 1; }
     return 0;
 }
+static inline int qarm_search(int (*f)(int), int bits, int *x) { return qarm_search_how(f, bits, x, 0); }
 static inline int qarm_vqe_load(const qarm_hamiltonian *h, const qarm_ansatz *a, qarm_vqe *v)
 {
     qarm_rt *r = 0;
@@ -403,19 +412,30 @@ static inline int qarm_features(void)
     return x0 == 1 ? (int)(x1 ? x1 : QARM_F_SEARCH) : 0;     /* a runtime without feature bits: QSEARCH only */
 }
 
-static inline int qarm_search(int (*f)(int), int bits, int *x)
+static inline int qarm_search_how(int (*f)(int), int bits, int *x, int *how)
 {
     register long x0 __asm__(QARM_X0) = 0;                     /* 0: not executed, 1: found, 2: none */
     register int (*x1)(int) __asm__(QARM_X1) = f;
     register long x2 __asm__(QARM_X2) = bits;
     register long x3 __asm__(QARM_X3) = 0;
+    int h = QARM_HOW_CLASSICAL;
     __asm__ volatile(QARM_PACKET(0x02110000) : "+r"(x0), "+r"(x3) : "r"(x1), "r"(x2) : "memory");
-    if (x0 == 1 && f((int)x3) == 1) { *x = (int)x3; return 1; }   /* every answer checked by f itself */
-    if (x0 == 2) return 0;                                  /* none found within the search budget */
+    if (x0 == 1 && f((int)x3) == 1) {                        /* every answer checked by f itself */
+        *x = (int)x3;
+        if (how) *how = QARM_HOW_COPROCESSOR;
+        return 1;
+    }
+    if (x0 == 2) {                                           /* none found within the search budget */
+        if (how) *how = QARM_HOW_BUDGET;
+        return 0;
+    }
+    if (x0 == 1) h = QARM_HOW_RECHECKED;                     /* the coprocessor's answer failed f */
+    if (how) *how = h;
     for (long v = 0; v < (1L << bits); v++)                 /* the classical path, also after a wrong answer */
         if (f((int)v)) { *x = (int)v; return 1; }
     return 0;
 }
+static inline int qarm_search(int (*f)(int), int bits, int *x) { return qarm_search_how(f, bits, x, 0); }
 
 static inline int qarm_vqe_load(const qarm_hamiltonian *h, const qarm_ansatz *a, qarm_vqe *v)
 {
@@ -709,12 +729,14 @@ static inline double qarm_mean(int (*g)(int), int bits, int k, double *err) { (v
 static inline int qarm_simon(int (*f)(int), int bits, int *s) { return qarm__simon(f, bits, s); }
 static inline int qarm_bv(int (*f)(int), int bits, int *s) { return qarm__bv(f, bits, s); }
 static inline long qarm_count(int (*f)(int), int bits, double *err) { return qarm__count(f, bits, err); }
-static inline int qarm_search(int (*f)(int), int bits, int *x)
+static inline int qarm_search_how(int (*f)(int), int bits, int *x, int *how)
 {
+    if (how) *how = QARM_HOW_CLASSICAL;
     for (long v = 0; v < (1L << bits); v++)
         if (f((int)v)) { *x = (int)v; return 1; }
     return 0;
 }
+static inline int qarm_search(int (*f)(int), int bits, int *x) { return qarm_search_how(f, bits, x, 0); }
 #endif
 
 /* without the native runtime: QEXPECTN through QSUBMIT when a runtime takes it (under QEMU with libqarm's ibm

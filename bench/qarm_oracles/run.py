@@ -176,7 +176,7 @@ def application(inst, exe, qemu):
         f = re.search(r"found (\d+) check (\w+)", s)
         out[k]["answer"] = int(f[1]) if f else None
         out[k]["answer_check"] = f[2] if f else ("none" if "none" in s else "?")
-        out[k]["path"] = (re.search(r"path (\w+)", s) or [None, None])[1]
+        out[k]["path"] = (re.search(r"path (.+)", s) or [None, None])[1]
     out["executable_sha256"] = sha256(exe)
     return out
 

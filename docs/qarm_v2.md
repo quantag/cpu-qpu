@@ -126,6 +126,11 @@ the other's.
 3. **checks each measured answer by running `f` itself**, the same machine code, in the program. Only
    a checked answer is returned. After about 4.5·√N oracle calls without one: `W0 = 2`.
 
+`qarm_search_how(f, bits, &x, &how)` also says which path answered: `QARM_HOW_COPROCESSOR`, `QARM_HOW_BUDGET`
+(none found within the budget), `QARM_HOW_CLASSICAL` (no runtime, or it declined), or `QARM_HOW_RECHECKED`.
+A program that must not count a classical answer as a quantum one uses it; `qarm_features()` only says that a
+runtime is there.
+
 What `f` may contain is what qoracle translates: integer arithmetic, comparisons, branches, loops,
 reading constant tables. It must not call other functions or write memory, so its helpers must be
 inlined (`static inline __attribute__((always_inline))`), and the build must not use vector (NEON)
