@@ -477,7 +477,9 @@ static void rewriteSearch(Module &M, Search &S)
     B.CreateStore(B.getInt32(0), Slot);
     Value *Ok = B.CreateCall(runtimeSearch(M), {P, B.getInt32(C.Bits), Slot}, "qarm.found");
     Value *X = B.CreateLoad(B.getInt32Ty(), Slot, "qarm.answer");
-    Value *Start = B.CreateSelect(B.CreateICmpNE(Ok, B.getInt32(0)), X, B.getInt32(0), "qarm.start");
+    // an answer outside the loop is no answer: the loop runs in full
+    Value *Inside = B.CreateAnd(B.CreateICmpNE(Ok, B.getInt32(0)), B.CreateICmpULT(X, B.getInt32((uint32_t)C.N)), "qarm.inside");
+    Value *Start = B.CreateSelect(Inside, X, B.getInt32(0), "qarm.start");
     C.IV->setIncomingValueForBlock(C.Pre, Start);
 }
 
@@ -592,13 +594,16 @@ static void rewriteMin(Module &M, Min &R)
     AllocaInst *Xs = B.CreateAlloca(B.getInt32Ty(), nullptr, "qarm.arg");
     AllocaInst *Vs = B.CreateAlloca(B.getInt32Ty(), nullptr, "qarm.cost");
     B.SetInsertPoint(C.Pre->getTerminator());
-    Value *Ok = B.CreateICmpNE(B.CreateCall(runtimeMin(M), {Cf, B.getInt32(C.Bits), Xs, Vs}, "qarm.answered"), B.getInt32(0));
+    Value *Answered = B.CreateICmpNE(B.CreateCall(runtimeMin(M), {Cf, B.getInt32(C.Bits), Xs, Vs}, "qarm.answered"), B.getInt32(0));
     Value *X = B.CreateLoad(B.getInt32Ty(), Xs, "qarm.x");
     Value *V = B.CreateLoad(B.getInt32Ty(), Vs, "qarm.v");
+    // an answer outside the loop (the padding above N, INT_MAX: every real cost INT_MAX too) is no answer: the
+    // loop runs as written, so a <= loop still ends at its last INT_MAX
+    Value *Ok = B.CreateAnd(Answered, B.CreateICmpULT(X, B.getInt32((uint32_t)C.N)), "qarm.inside");
     Value *B0 = R.Best->getIncomingValueForBlock(C.Pre), *A0 = R.Arg->getIncomingValueForBlock(C.Pre);
-    // the loop's own rule on its first value: replaced when v < b0 (or <=), and x inside the domain
+    // the loop's own rule on its first value: replaced when v < b0 (or <=)
     Value *Better = R.Strict ? B.CreateICmpSLT(V, B0) : B.CreateICmpSLE(V, B0);
-    Value *Take = B.CreateAnd(B.CreateAnd(Ok, Better), B.CreateICmpULT(X, B.getInt32((uint32_t)C.N)), "qarm.take");
+    Value *Take = B.CreateAnd(Ok, Better, "qarm.take");
     R.Best->setIncomingValueForBlock(C.Pre, B.CreateSelect(Take, V, B0, "qarm.best"));
     R.Arg->setIncomingValueForBlock(C.Pre, B.CreateSelect(Take, X, A0, "qarm.argmin"));
     C.IV->setIncomingValueForBlock(C.Pre, B.CreateSelect(Ok, B.getInt32((uint32_t)C.N), B.getInt32(0), "qarm.start"));

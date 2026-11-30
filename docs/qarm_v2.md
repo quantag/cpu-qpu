@@ -284,6 +284,13 @@ Apple Silicon Mac) or Linux (ELF, dynamically linked, PIE or not).
 - **The coprocessor** is the runtime's exact simulator. Between oracle calls only the argument register
   is in superposition, so the state is 2^bits amplitudes; the oracle's phases come from running its
   gates on all basis inputs at once (bit planes). `QCPU_SEED=n` makes the measurements repeatable.
+- **What it declines or refuses** (`docs/qarm_isa.md` 6.2, 5.4):
+  - An oracle that cannot be built exactly is declined (`W0 = 0`) with the reason on stderr. Examples are
+    a function that calls another, or a circuit larger than the device. The program's classical path then
+    runs, which for QArmAuto is the loop as written. `--strict` stops the program instead (exit code 70),
+    for a developer who wants to know.
+  - An instruction whose table or buffer cannot be read or written (null, unmapped) is refused (`W0 = 2`).
+    The program goes on.
 
 ## 5. On a real QPU
 

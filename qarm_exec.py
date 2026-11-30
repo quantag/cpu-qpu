@@ -211,7 +211,13 @@ def c_format(fmt, args, read_str):
     return "".join(out)
 
 
+# the instructions whose function operand becomes an oracle (6.2): one that cannot be built exactly is declined
+ORACLE_OPS = {OP_QSEARCH, OP_QMIN, OP_QCOUNT, OP_QPERIOD, OP_QSIMON, OP_QBV, OP_QAMPEST, OP_QCOLLISION}
+
+
 class Runtime:
+    strict = False                                 # --strict: an oracle that cannot be built stops the program
+
     def __init__(self, program, argv, quiet=False, qpu=None):
         from unicorn import Uc, UC_ARCH_ARM64, UC_MODE_ARM
         from unicorn import arm64_const as A
@@ -355,17 +361,25 @@ class Runtime:
         fn(self)
 
     def on_packet(self, mu, address, size, user):
+        from unicorn import UcError
         w2 = struct.unpack("<I", mu.mem_read(address + 8, 4))[0]
         op = (w2 >> 16) & 0xFF
-        if op == OP_QSUBMIT:
-            self.qsubmit(self.x(1))
-        elif op in (OP_QPOLL, OP_QWAIT):           # every request is done at QSUBMIT: this runtime is synchronous
-            state = struct.unpack("<I", bytes(mu.mem_read(self.x(1) + 4, 4)))[0]
-            self.set_x(0, 1)
-            if op == OP_QPOLL:
-                self.set_x(1, state)
-        else:
-            self.dispatch(op)
+        try:
+            if op == OP_QSUBMIT:
+                self.qsubmit(self.x(1))
+            elif op in (OP_QPOLL, OP_QWAIT):           # every request is done at QSUBMIT: this runtime is synchronous
+                state = struct.unpack("<I", bytes(mu.mem_read(self.x(1) + 4, 4)))[0]
+                self.set_x(0, 1)
+                if op == OP_QPOLL:
+                    self.set_x(1, state)
+            else:
+                self.dispatch(op)
+        except UcError as e:
+            # an instruction's operand the program cannot give (a null or unmapped table, buffer or request): the
+            # instruction refuses (W0 = 2) and the program goes on, as on a runtime with its own checks
+            self.vregs = None
+            self.set_x(0, 2)
+            self.note(f"opcode {op:#x} refused: an operand's memory cannot be read or written ({e})")
         mu.reg_write(self.A.UC_ARM64_REG_PC, address + 32)
 
     REQUEST = struct.Struct("<II6Q2dQ")            # qarm_request: opcode, state, x[6], d[2], ticket
@@ -388,6 +402,17 @@ class Runtime:
         self.set_x(0, 1)
 
     def dispatch(self, op):
+        """An instruction. One whose oracle cannot be built exactly is declined, W0 = 0 (docs/qarm_isa.md 6.2): the
+        program's classical path then runs, which for QArmAuto is the loop as written. --strict stops instead."""
+        try:
+            self._dispatch(op)
+        except QarmError as e:
+            if op not in ORACLE_OPS or self.strict:
+                raise
+            self.set_x(0, 0)
+            self.note(f"{e}; declined (W0 = 0): the program's classical path runs (--strict to stop here)")
+
+    def _dispatch(self, op):
         if op == OP_QAVAIL:
             self.set_x(0, 1)
             self.set_x(1, FEATURES)
@@ -533,12 +558,33 @@ class Runtime:
         self.set_x(0, 1)
         self.note(f"QVSAMPLE: {problem.n} qubits, {shots} shots of the ansatz state on {where}")
 
+    def guest_read(self, addr, n, what):
+        """n bytes of the program's memory, or a refusal (QarmError): a null or unmapped address is the program's
+        error, which the instruction refuses (W0 = 2), not a reason to stop the program."""
+        from unicorn import UcError
+        if n and not addr:
+            raise QarmError(f"{what} at address 0")
+        try:
+            return bytes(self.mu.mem_read(addr, n))
+        except UcError as e:
+            raise QarmError(f"{what} at {addr:#x} cannot be read ({e})")
+
+    def guest_write(self, addr, data, what):
+        """Write the outputs, or a refusal (QarmError) when the program's buffer cannot take them."""
+        from unicorn import UcError
+        if data and not addr:
+            raise QarmError(f"{what} at address 0")
+        try:
+            self.mu.mem_write(addr, data)
+        except UcError as e:
+            raise QarmError(f"{what} at {addr:#x} cannot be written ({e})")
+
     def read_circuit(self, addr):
         """A qarm_circuit {u32 qubits, gates; qarm_gate *g} and its gates {u8 kind, q0, q1, q2; u32; double angle}."""
-        n, count, gp = struct.unpack("<IIQ", bytes(self.mu.mem_read(addr, 16)))
+        n, count, gp = struct.unpack("<IIQ", self.guest_read(addr, 16, "QCIRC: the circuit"))
         if not 1 <= n <= 64 or count > 100000:
             raise QarmError(f"QCIRC: a circuit of {n} qubits and {count} gates")
-        raw = bytes(self.mu.mem_read(gp, 16 * count)) if count else b""
+        raw = self.guest_read(gp, 16 * count, "QCIRC: the gate table") if count else b""
         gates = []
         for i in range(count):
             k, q0, q1, q2, _, ang = struct.unpack_from("<BBBBId", raw, 16 * i)
@@ -555,29 +601,29 @@ class Runtime:
         refused. Exact: the state vector, sampled; --qpu: config.json's backend (a real device's samples on ibm)."""
         try:
             n, gates = self.read_circuit(addr)
+            if shots < 1:
+                raise QarmError(f"QCIRC: {shots} shots")
+            if self.qpu is None:
+                if n > 20:
+                    raise QarmError(f"QCIRC: {n} qubits; the exact simulator takes up to 20")
+                outcomes, where = circuit_samples(n, gates, shots), "the exact simulator"
+            else:
+                outcomes, where = circuit_on_backend(n, gates, shots, self.qpu, self.note)
+            self.guest_write(out, struct.pack(f"<{shots}Q", *outcomes), "QCIRC: the samples")
         except QarmError as e:
             self.set_x(0, 2)
             self.note(str(e))
             return
-        if self.qpu is None:
-            if n > 20:
-                self.set_x(0, 2)
-                self.note(f"QCIRC: {n} qubits; the exact simulator takes up to 20")
-                return
-            outcomes, where = circuit_samples(n, gates, shots), "the exact simulator"
-        else:
-            outcomes, where = circuit_on_backend(n, gates, shots, self.qpu, self.note)
-        self.mu.mem_write(out, struct.pack(f"<{shots}Q", *outcomes))
         self.set_x(0, 1)
         twoq = sum(1 for g in gates if g[0] in ("cx", "cz", "swap", "ccx"))
         self.note(f"QCIRC: {n} qubits, {len(gates)} gates ({twoq} multi-qubit), {shots} shots on {where}")
 
     def read_dcircuit(self, addr):
         """A qarm_dcircuit {u32 qubits, gates, clbits, flags; qarm_gate *g}, checked as 5.9 says."""
-        n, count, clbits, flags, gp = struct.unpack("<IIIIQ", bytes(self.mu.mem_read(addr, 24)))
+        n, count, clbits, flags, gp = struct.unpack("<IIIIQ", self.guest_read(addr, 24, "QDCIRC refused: the circuit"))
         if not 1 <= n <= 64 or not 1 <= clbits <= 64 or flags or count > 100000:
             raise QarmError(f"QDCIRC refused: {n} qubits, {clbits} classical bits, flags {flags}, {count} gates")
-        raw = bytes(self.mu.mem_read(gp, 16 * count)) if count else b""
+        raw = self.guest_read(gp, 16 * count, "QDCIRC refused: the gate table") if count else b""
         gates = []
         for i in range(count):
             k, q0, q1, q2, cond, ang = struct.unpack_from("<BBBBId", raw, 16 * i)
@@ -612,11 +658,11 @@ class Runtime:
                 regs, where = dcircuit_samples(n, gates, shots), "the exact simulator (one trajectory per shot)"
             else:
                 regs, where = dcircuit_on_backend(n, clbits, gates, shots, self.qpu)
+            self.guest_write(out, struct.pack(f"<{shots}Q", *regs), "QDCIRC refused: the outcomes")
         except QarmError as e:
             self.set_x(0, 2)
             self.note(str(e))
             return
-        self.mu.mem_write(out, struct.pack(f"<{shots}Q", *regs))
         self.set_x(0, 1)
         meas = sum(g[0] == "measure" for g in gates)
         resets = sum(g[0] == "reset" for g in gates)
@@ -1775,6 +1821,8 @@ def main(argv=None):
     ap.add_argument("program")
     ap.add_argument("args", nargs="*")
     ap.add_argument("-q", "--quiet", action="store_true", help="no report of quantum instructions")
+    ap.add_argument("--strict", action="store_true", help="stop (exit 70) when an oracle cannot be built, instead of "
+                    "declining the instruction so that the program's classical path runs")
     ap.add_argument("--qpu", action="store_true", help="QSEARCH on the backend of config.json instead of the exact "
                     "simulator")
     ap.add_argument("--config", help="the configuration (default: config.json in this repository); implies --qpu")
@@ -1800,6 +1848,7 @@ def main(argv=None):
             raise QarmError(f"{a.program}: an x86-64 program: run it under qemu-x86_64 with the plugin of runtime/qemu "
                             "(qarm_exec.py emulates AArch64)")
         rt = Runtime(prog, [a.program] + a.args, a.quiet, qpu)
+        rt.strict = a.strict
         code = rt.run()
     except QarmError as e:
         sys.stdout.flush()
