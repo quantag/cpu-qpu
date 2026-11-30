@@ -8,7 +8,10 @@
      unsupported predicates are declined and the program's answer is the CPU's;
   3. check.py (WP3) at widths 4 and 6: the semantic predicates against their references, every oracle still the
      phase oracle after Clifford+T and Qiskit's IBM basis (on a superposition), every broken gate caught, and the
-     application's paths (first or any match, the budget, refusals, an unavailable backend).
+     application's paths (first or any match, the budget, refusals, an unavailable backend);
+  4. cost.py (WP4) at width 4: the build's parts add up to its total, BBHT finds every solution within its budget and none where
+     there is none, the generated oracle fits IBM Fez's model at 4 bits, and the second run takes the oracle from
+     QARM_ORACLE_CACHE with the same answers.
 Needs qoracle, Qiskit, clang with the AArch64 target, aarch64-linux-gnu-gcc and QEMU (QARM_QEMU)."""
 import json
 import os
@@ -73,6 +76,24 @@ def main():
     print("3) WP3 at widths 4 and 6: 8 semantic predicates right on all 256 inputs; 30 rewritten oracles (Clifford+T, "
           "IBM basis at levels 0 and 1, whole and windowed) equal to the phase oracle on a superposition; 4 broken "
           "gates caught; the application's paths reported")
+    with tempfile.TemporaryDirectory() as out:
+        p = subprocess.run([sys.executable, os.path.join(BENCH, "cost.py"), "--widths", "4", "--out", out],
+                           capture_output=True, text=True)
+        assert p.returncode == 0, p.stdout + p.stderr
+        r = json.load(open(os.path.join(out, "wp4.json")))
+    assert [x["name"] for x in r["rows"]] == ["bss4_none", "bss4_one", "bss4_several"]
+    for row in r["rows"]:
+        c, b, e = row["construction"], row["search"]["bbht"], row["execution"]
+        parts = [c["compile"], c["loop_bound"], c["translate"], c["verify"]]      # medians of each: about the total
+        assert min(parts) >= 0 and 0.8 * c["total"] <= sum(parts) <= 1.2 * c["total"] and c["exhaustive"], c
+        assert b["success_within_budget"] == (0.0 if row["solutions"] == 0 else 1.0), (row["name"], b)
+        assert e["cold"]["oracle_source"] == "built and verified" and e["warm"]["oracle_source"] == "from the cache"
+        assert e["cold"]["answer_check"] == e["warm"]["answer_check"] == ("none" if row["solutions"] == 0 else "ok")
+    dev = r["rows"][1]["device"]
+    assert all(d["fits"] and d["two_qubit"] > 0 for d in dev.values()), dev
+    print("4) WP4 at width 4: the build's parts add up; BBHT finds every solution within its budget, none where there "
+          "is none; one Grover iteration of each oracle routed onto IBM Fez's model; the second run takes the oracle "
+          "from the cache, same answers")
     print("PASS")
 
 
