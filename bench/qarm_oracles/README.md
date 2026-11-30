@@ -5,7 +5,7 @@ compiled classical function be reused as a quantum oracle at an acceptable engin
 
 ```sh
 python3 bench/qarm_oracles/instances.py   # regenerates instances.json (fixed seed; run.py checks it is current)
-python3 bench/qarm_oracles/run.py         # about 40 s on 2 cores; writes results/wp1.md, results/wp1.json
+python3 bench/qarm_oracles/run.py         # about a minute on 2 cores; writes results/results.md and .json
 ```
 
 It needs qoracle (importable, e.g. `PYTHONPATH=../qoracle`), clang with the AArch64 target,
@@ -19,7 +19,9 @@ It needs qoracle (importable, e.g. `PYTHONPATH=../qoracle`), clang with the AArc
 | `predicates/bounded_subset_sum.c` | the main predicate: arithmetic, a loop, a branch |
 | `predicates/equal_key.c` | a one-line predicate, for debugging circuits only |
 | `predicates/unsupported.c` | predicates outside what qoracle translates: a store at an index from x, a call, floating point |
-| `manual.py` | the comparison oracle, assembled from Qiskit's circuit library |
+| `manual.py` | a comparison oracle assembled from Qiskit's circuit library (`WeightedAdder`, `IntegerComparator`) |
+| `hand.py` | a comparison oracle written gate by gate: in-place constant adders, reused carries, borrow-chain comparison |
+| `native/solve.c` | the classical baselines: the original loop (enumeration) and a dynamic program over (sum, items) |
 | `app/bss_search.c` | the application: one AArch64 executable, the instance read at run time, `qarm_search` |
 | `app/unsupported_search.c` | the refusal cases through `qarm_search` |
 | `run.py` | builds, checks and measures everything; the manifest of the environment |
@@ -53,3 +55,5 @@ taken, is feasible when the weights it takes sum to exactly T and it takes at mo
 | oracle check | **gate-level simulation** of the oracle on every input, as bit planes: its signs against the reference, every work qubit back to 0. For these gates this determines the whole unitary on the work-zero subspace (docs/qarm_oracle_study.md, section 3) |
 | application, CPU | **CPU classical path**: the executable under QEMU without a plugin, every x in turn |
 | application, QSEARCH | **gate-level oracle simulation, then amplitude-level Grover**, in qarm_exec.py. No quantum hardware, and no speed claim |
+| direct-library path | the same two simulations, called from Python on the C function (qoracle), without the binary |
+| native | the CPU, -O2, median of 101 runs in one process |

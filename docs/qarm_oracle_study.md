@@ -1,8 +1,9 @@
 # Reusing compiled functions as quantum oracles: the study
 
-**Status:** WP0 (the baseline audit) and WP1 (the benchmark family) are done, as of 30 November 2026. Nothing
-here claims a speedup. The numbers come from `bench/qarm_oracles` ([README](../bench/qarm_oracles/README.md));
-the raw output is in `bench/qarm_oracles/results/`.
+**Status:** WP0 (the baseline audit), WP1 (the benchmark family) and WP2 (the comparison paths) are done, as of
+30 November 2026. Nothing here claims a speedup. The numbers come from `bench/qarm_oracles`
+([README](../bench/qarm_oracles/README.md)); the raw output is in `bench/qarm_oracles/results/` (`results.md`,
+`results.json`).
 
 **The question:** can a compiled classical function be reused as a quantum oracle at an acceptable
 engineering and circuit-resource cost? **The secondary question:** what does putting quantum operations in a
@@ -15,7 +16,7 @@ binary add, beyond an ordinary library interface?
   `8790ca9`, which adds the benchmark and changes only QSEARCH's "none found" note.
 - qoracle `8b5475e`.
 
-**The environment, recorded in each run's manifest (`results/wp1.json`):**
+**The environment, recorded in each run's manifest (`results/results.json`):**
 
 | | |
 |---|---|
@@ -167,7 +168,9 @@ T count at 7 per Toffoli. The "one solution" instance at each width:
   and built from memory: 96–1,067 qubits, within 7% of the compiled-in instance (within 2% from 8 bits up). The compiler differs (gcc
   for the application, clang for qoracle's direct build), and the weights are loads rather than immediates.
 - **WP5's likely target is visible already:** qubit reuse (freeing intermediate values as soon as they are
-  dead) and narrower registers for the sum. The planned twofold reduction would be in qubits.
+  dead) and narrower registers for the sum. The planned twofold reduction would be in qubits. Section 7a
+  compares against a hand design: it confirms qubits as the target, and shows Toffolis are not, as this table
+  suggests, an advantage.
 
 **The application**, as one executable (SHA-256 recorded per run):
 - **CPU classical path:** every answer is right, and no-solution instances report none.
@@ -198,18 +201,85 @@ reached from inside the running binary** (QSEARCH builds the oracle from the pro
 the instruction is issued). WP0.7 still has to establish whether that claim holds. Every row above needs to be
 read in full before the matrix is final.
 
+## 7a. WP2: the comparison paths
+
+`run.py` now also measures:
+- **a hand-written oracle** (`hand.py`): in-place ripple-carry additions of constants, with carries reused
+  between items and adders only as wide as the running sum needs; an equality V-chain; a borrow-chain comparison
+  for count ≤ K;
+- **two classical baselines** (`native/solve.c`, -O2): the original loop, and a dynamic program over (sum, items
+  taken);
+- **the direct-library path**: qoracle and the same simulator called from Python on the C function, with no
+  binary and no packet.
+
+All 45 oracles (three per instance) pass the independent check on every input. Every answer of every path is
+checked by the reference predicate.
+
+**Resources, the "one solution" instance at each width** (unrouted; X, CNOT, Toffoli, Z):
+
+| width | generated: qubits | Toffoli | depth | library: qubits | Toffoli | depth | hand: qubits | Toffoli | depth | gen/hand qubits | gen/hand Toffoli |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 4 | 101 | 116 | 160 | 31 | 342 | 326 | 27 | 88 | 205 | 3.7 | 1.32 |
+| 6 | 218 | 252 | 238 | 36 | 598 | 555 | 32 | 148 | 400 | 6.8 | 1.70 |
+| 8 | 456 | 522 | 388 | 47 | 1,134 | 1,024 | 42 | 258 | 673 | 10.9 | 2.02 |
+| 10 | 646 | 748 | 412 | 52 | 1,538 | 1,364 | 47 | 344 | 737 | 13.7 | 2.17 |
+| 12 | 1,076 | 1,236 | 586 | 57 | 2,014 | 1,924 | 52 | 518 | 1,483 | 20.7 | 2.39 |
+
+**The cost of reuse, against a competent hand design:**
+- **Qubits:** 3.7× at 4 bits, growing to 20.7× at 12. This is the dominant cost, and it grows with the size of the
+  logic.
+- **Toffolis:** 1.3× growing to 2.4×. The earlier "fewer Toffolis than the library" result was an artefact of
+  a weak baseline: Qiskit's `WeightedAdder` takes 3.9× the hand design's Toffolis.
+- **Depth:** the generated oracle is the shallowest of the three (586 against 1,483 at 12 bits). It spends qubits
+  to keep values side by side instead of adding into one register in sequence.
+- **The trend matters more than the ratio:** both ratios grow with the width, so the gap is not a constant
+  factor that tuning removes.
+
+**Time to an answer** (software only, 12 bits):
+
+| path | time |
+|---|---|
+| enumeration (the original loop) | 81–191 µs |
+| dynamic program | 196–295 µs |
+| direct-library: oracle build and check | 0.6–0.85 s |
+| direct-library: simulation and Grover | under 15 ms |
+| QSEARCH: oracle builds | 1.5–1.8 s |
+| QSEARCH: whole process | about 2.0–2.2 s |
+
+At these sizes enumeration beats the dynamic program, because the sums reach about 1,800. The quantum paths are
+four orders of magnitude slower in software, as expected: they simulate a circuit on every input. This is not a
+speed comparison and none is claimed.
+
+**What the binary interface adds, measured against the direct-library path.** Both use the same oracle builder
+and the same simulator. They give the same answers wherever there is one solution. With several solutions both
+give right answers, though not always the same ones, as the random choices differ.
+
+The packet path costs:
+- **about 0.4 s per process:** Python, Unicorn and loading the ELF;
+- **a second oracle build:** the runtime cannot know that f returns only 0 or 1, so it builds a 32-bit compute
+X
+- **NumPy's import:** about 40 ms, counted in the first simulation.
+
+What it gives in return:
+- **one artifact:** the same executable (SHA-256 recorded) runs unchanged on a plain CPU;
+- **the instance from live memory:** no source file to regenerate per instance;
+- **refusal falls back by itself:** an unsupported predicate takes the program's own classical path without any
+  code in the caller.
+
+The direct path needs the C source, a Python harness, and its own fallback code.
+
+So the interface's measured contribution is deployment, not performance, as the plan anticipated. Whether that
+is worth 0.4 s and a second build per call is the question WP6 answers with the same-executable demonstration.
+
 ## 8. Next
 
-- **WP2:**
-  - a hand-optimized reversible oracle for bounded subset sum, as the honest "manual" baseline;
-  - the native enumeration and a problem-specific solver (dynamic programming over sums), with timings;
-  - the direct-library path: qoracle and `qoracle.sim` called from Python on the same function, with no
-    binary.
+- **WP2:** done (section 7a).
 - **WP3:**
   - an equivalence check of decomposed and transpiled circuits;
   - signed arithmetic and overflow cases.
 - **WP4:**
-  - instrument the steps of section 2: build, verification and simulation timed separately, cold and cached;
+  - instrument the steps of section 2 further: QSEARCH's note now gives build, simulation and Grover times;
+    building and verifying are still one number, and there is no cache yet;
   - full search resources (iterations, repetitions to 95% success).
 - **Effort records** are meaningful only if a person records them. The manual oracles here are written by an
   AI assistant, so the study reports their resources but makes no claim about the effort they took.

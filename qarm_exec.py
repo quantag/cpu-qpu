@@ -33,6 +33,7 @@ import os
 import random
 import struct
 import sys
+import time
 
 STACK_TOP, STACK_SIZE = 0x7ff000000, 0x100000
 HEAP, HEAP_SIZE = 0x6f0000000, 0x4000000
@@ -463,21 +464,28 @@ class Runtime:
         if not 1 <= bits <= 16:
             self.set_x(0, 0)
             raise QarmError(f"QSEARCH {name}: bits = {bits}; 1 to 16")
+        t0 = time.perf_counter()
         circuit = phase_oracle(self, fn, name, bits)
+        t1 = time.perf_counter()
         if self.qpu is not None and self.qpu["backend"] != "cudaq":   # cudaq: the oracle searches stay exact
             return self.qsearch_qpu(fn, name, bits, circuit)
-        x, calls, rounds = grover(circuit, bits, lambda v: self.call(fn, v) == 1)
+        sign = oracle_signs(circuit, bits)
+        t2 = time.perf_counter()
+        x, calls, rounds = grover_signs(sign, bits, lambda v: self.call(fn, v) == 1)
+        t3 = time.perf_counter()
+        took = (f"; times: oracle built and verified {t1 - t0:.4f} s, simulated on every input {t2 - t1:.4f} s, "
+                f"Grover {t3 - t2:.4f} s")
         if x is None:
             self.set_x(0, 2)
             self.note(f"QSEARCH {name}, {bits} bits: Grover's search with a {circuit['qubits']}-qubit, "
                       f"{circuit['gates']}-gate oracle from {name}'s machine code: nothing found in {calls} oracle "
-                      f"calls ({rounds} rounds); none found within the search budget, not proven none")
+                      f"calls ({rounds} rounds); none found within the search budget, not proven none{took}")
         else:
             self.set_x(0, 1)
             self.set_x(3, x)
             self.note(f"QSEARCH {name}, {bits} bits: Grover's search with a {circuit['qubits']}-qubit, "
                       f"{circuit['gates']}-gate oracle from {name}'s machine code: x = {x} after {calls} oracle "
-                      f"calls in {rounds} rounds, checked by running {name}")
+                      f"calls in {rounds} rounds, checked by running {name}{took}")
 
     def qmin(self, fn, bits):
         """QMIN: X1 = cost, W2 = bits; W0 = 1, W3 = an x with the least cost(x), W4 = cost(x) (signed). Durr-Hoyer:
