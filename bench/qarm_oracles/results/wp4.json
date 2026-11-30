@@ -1,0 +1,1076 @@
+{
+ "manifest": {
+  "cpu_qpu_revision": "934159f4c183ce4a153b17af4690c830124fe518",
+  "qoracle_revision": "8b5475e64d1cf888d5e7da911c23fde78fa541f3",
+  "qoracle_path": "/home/claude/qoracle/qoracle",
+  "os": "Linux-6.18.44-fc-v880-x86_64-with-glibc2.39",
+  "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+  "cores": 2,
+  "python": "3.13.18",
+  "packages": {
+   "qiskit": "2.6.2",
+   "numpy": "2.5.3",
+   "unicorn": "2.1.4",
+   "capstone": "5.0.9",
+   "lief": "1.0.0"
+  },
+  "clang": "Ubuntu clang version 18.1.3 (1ubuntu1)",
+  "aarch64_gcc": "aarch64-linux-gnu-gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+  "app_flags": "aarch64-linux-gnu-gcc -O1 -iquote include",
+  "qoracle_flags": "clang -O1 (qoracle's default)",
+  "qemu": "qemu-aarch64 version 10.2.4 (v10.2.4-dirty)",
+  "seeds": {
+   "instances": 20261130,
+   "QCPU_SEED": 1
+  }
+ },
+ "rows": [
+  {
+   "name": "bss4_none",
+   "width": 4,
+   "kind": "none",
+   "solutions": 0,
+   "construction": {
+    "compile": 0.02670563500004164,
+    "loop_bound": 0.0025382680000802793,
+    "verify": 0.0028620420000038393,
+    "total": 0.03914895399998386,
+    "translate": 0.00663169499983951,
+    "loop_bound_value": 3,
+    "verified_inputs": 16,
+    "exhaustive": true,
+    "reps": 5,
+    "peak_rss_mb": 93.109375,
+    "import_rss_mb": 83.26171875
+   },
+   "search": {
+    "bbht": {
+     "seeds": 400,
+     "success_within_budget": 0.0,
+     "calls_mean": 23.665,
+     "calls_median": 23.0,
+     "calls_p95": 25,
+     "classical_checks_mean": 20.7825,
+     "budget": 22.0
+    },
+    "per_oracle": {
+     "generated": {
+      "qubits": 91,
+      "toffoli_per_iteration": 111,
+      "depth_per_iteration": 163,
+      "bbht_mean_toffoli": 2626.815
+     },
+     "library": {
+      "qubits": 31,
+      "toffoli_per_iteration": 345,
+      "depth_per_iteration": 332,
+      "bbht_mean_toffoli": 8164.424999999999
+     },
+     "hand": {
+      "qubits": 27,
+      "toffoli_per_iteration": 91,
+      "depth_per_iteration": 212,
+      "bbht_mean_toffoli": 2153.515
+     }
+    }
+   },
+   "device": {},
+   "execution": {
+    "cold": {
+     "wall": 0.5645024729999477,
+     "oracle_source": "built and verified",
+     "oracle": 0.0714,
+     "simulate": 0.0494,
+     "grover": 0.0038,
+     "answer_check": "none"
+    },
+    "warm": {
+     "wall": 0.4092990579999878,
+     "oracle_source": "from the cache",
+     "oracle": 0.0016,
+     "simulate": 0.0362,
+     "grover": 0.0038,
+     "answer_check": "none"
+    }
+   }
+  },
+  {
+   "name": "bss4_one",
+   "width": 4,
+   "kind": "one",
+   "solutions": 1,
+   "construction": {
+    "compile": 0.024364562000016576,
+    "loop_bound": 0.0019045859999096137,
+    "verify": 0.0019031570000151987,
+    "total": 0.03299568800002817,
+    "translate": 0.00581173799997714,
+    "loop_bound_value": 3,
+    "verified_inputs": 16,
+    "exhaustive": true,
+    "reps": 5,
+    "peak_rss_mb": 93.10546875,
+    "import_rss_mb": 83.296875
+   },
+   "search": {
+    "known_m": {
+     "iterations": 3,
+     "success": 0.9613189697265625,
+     "runs_for_95": 1,
+     "oracle_calls": 3
+    },
+    "bbht": {
+     "seeds": 400,
+     "success_within_budget": 1.0,
+     "calls_mean": 1.77,
+     "calls_median": 1.0,
+     "calls_p95": 5,
+     "classical_checks_mean": 4.705,
+     "budget": 22.0
+    },
+    "per_oracle": {
+     "generated": {
+      "qubits": 101,
+      "toffoli_per_iteration": 119,
+      "depth_per_iteration": 167,
+      "known_m_toffoli": 357,
+      "known_m_depth_per_run": 501,
+      "bbht_mean_toffoli": 210.63
+     },
+     "library": {
+      "qubits": 31,
+      "toffoli_per_iteration": 345,
+      "depth_per_iteration": 332,
+      "known_m_toffoli": 1035,
+      "known_m_depth_per_run": 996,
+      "bbht_mean_toffoli": 610.65
+     },
+     "hand": {
+      "qubits": 27,
+      "toffoli_per_iteration": 91,
+      "depth_per_iteration": 212,
+      "known_m_toffoli": 273,
+      "known_m_depth_per_run": 636,
+      "bbht_mean_toffoli": 161.07
+     }
+    }
+   },
+   "device": {
+    "generated": {
+     "fits": true,
+     "qubits": 101,
+     "qubits_used": 106,
+     "two_qubit": 4449,
+     "two_qubit_unrouted": 864,
+     "routing_overhead": 5.149305555555555,
+     "depth": 4204,
+     "transpile_seconds": 0.1
+    },
+    "library": {
+     "fits": true,
+     "qubits": 31,
+     "qubits_used": 36,
+     "two_qubit": 5747,
+     "two_qubit_unrouted": 2132,
+     "routing_overhead": 2.695590994371482,
+     "depth": 11224,
+     "transpile_seconds": 0.12
+    },
+    "hand": {
+     "fits": true,
+     "qubits": 27,
+     "qubits_used": 29,
+     "two_qubit": 2048,
+     "two_qubit_unrouted": 766,
+     "routing_overhead": 2.6736292428198434,
+     "depth": 3858,
+     "transpile_seconds": 0.04
+    }
+   },
+   "execution": {
+    "cold": {
+     "wall": 0.542389098000001,
+     "oracle_source": "built and verified",
+     "oracle": 0.0587,
+     "simulate": 0.0464,
+     "grover": 0.0017,
+     "answer_check": "ok"
+    },
+    "warm": {
+     "wall": 0.43175031700002364,
+     "oracle_source": "from the cache",
+     "oracle": 0.0017,
+     "simulate": 0.0363,
+     "grover": 0.0013,
+     "answer_check": "ok"
+    }
+   }
+  },
+  {
+   "name": "bss4_several",
+   "width": 4,
+   "kind": "several",
+   "solutions": 3,
+   "construction": {
+    "compile": 0.03288932099997055,
+    "loop_bound": 0.0020469449997335687,
+    "verify": 0.0021516419999443315,
+    "total": 0.04308241800003998,
+    "translate": 0.0043465780001952226,
+    "loop_bound_value": 3,
+    "verified_inputs": 16,
+    "exhaustive": true,
+    "reps": 5,
+    "peak_rss_mb": 93.10546875,
+    "import_rss_mb": 83.328125
+   },
+   "search": {
+    "known_m": {
+     "iterations": 1,
+     "success": 0.94921875,
+     "runs_for_95": 2,
+     "oracle_calls": 2
+    },
+    "bbht": {
+     "seeds": 400,
+     "success_within_budget": 1.0,
+     "calls_mean": 0.6475,
+     "calls_median": 1.0,
+     "calls_p95": 1,
+     "classical_checks_mean": 2.945,
+     "budget": 22.0
+    },
+    "per_oracle": {
+     "generated": {
+      "qubits": 99,
+      "toffoli_per_iteration": 117,
+      "depth_per_iteration": 169,
+      "known_m_toffoli": 234,
+      "known_m_depth_per_run": 169,
+      "bbht_mean_toffoli": 75.7575
+     },
+     "library": {
+      "qubits": 31,
+      "toffoli_per_iteration": 345,
+      "depth_per_iteration": 332,
+      "known_m_toffoli": 690,
+      "known_m_depth_per_run": 332,
+      "bbht_mean_toffoli": 223.3875
+     },
+     "hand": {
+      "qubits": 27,
+      "toffoli_per_iteration": 91,
+      "depth_per_iteration": 212,
+      "known_m_toffoli": 182,
+      "known_m_depth_per_run": 212,
+      "bbht_mean_toffoli": 58.9225
+     }
+    }
+   },
+   "device": {},
+   "execution": {
+    "cold": {
+     "wall": 0.5108056540000234,
+     "oracle_source": "built and verified",
+     "oracle": 0.065,
+     "simulate": 0.0527,
+     "grover": 0.0014,
+     "answer_check": "ok"
+    },
+    "warm": {
+     "wall": 0.40650480500005415,
+     "oracle_source": "from the cache",
+     "oracle": 0.0016,
+     "simulate": 0.0342,
+     "grover": 0.0014,
+     "answer_check": "ok"
+    }
+   }
+  },
+  {
+   "name": "bss6_none",
+   "width": 6,
+   "kind": "none",
+   "solutions": 0,
+   "construction": {
+    "compile": 0.027749128999971617,
+    "loop_bound": 0.011474883999994745,
+    "verify": 0.004658167000002322,
+    "total": 0.05149781299996903,
+    "translate": 0.007739154999512721,
+    "loop_bound_value": 5,
+    "verified_inputs": 64,
+    "exhaustive": true,
+    "reps": 5,
+    "peak_rss_mb": 93.3984375,
+    "import_rss_mb": 83.3125
+   },
+   "search": {
+    "bbht": {
+     "seeds": 400,
+     "success_within_budget": 0.0,
+     "calls_mean": 42.9925,
+     "calls_median": 43.0,
+     "calls_p95": 46,
+     "classical_checks_mean": 20.275,
+     "budget": 40.0
+    },
+    "per_oracle": {
+     "generated": {
+      "qubits": 218,
+      "toffoli_per_iteration": 259,
+      "depth_per_iteration": 249,
+      "bbht_mean_toffoli": 11135.0575
+     },
+     "library": {
+      "qubits": 36,
+      "toffoli_per_iteration": 605,
+      "depth_per_iteration": 566,
+      "bbht_mean_toffoli": 26010.4625
+     },
+     "hand": {
+      "qubits": 32,
+      "toffoli_per_iteration": 155,
+      "depth_per_iteration": 411,
+      "bbht_mean_toffoli": 6663.8375
+     }
+    }
+   },
+   "device": {},
+   "execution": {
+    "cold": {
+     "wall": 0.6256950599999982,
+     "oracle_source": "built and verified",
+     "oracle": 0.1216,
+     "simulate": 0.0574,
+     "grover": 0.0063,
+     "answer_check": "none"
+    },
+    "warm": {
+     "wall": 0.44704993600009857,
+     "oracle_source": "from the cache",
+     "oracle": 0.002,
+     "simulate": 0.0395,
+     "grover": 0.0037,
+     "answer_check": "none"
+    }
+   }
+  },
+  {
+   "name": "bss6_one",
+   "width": 6,
+   "kind": "one",
+   "solutions": 1,
+   "construction": {
+    "compile": 0.02951336099999935,
+    "loop_bound": 0.008897874999775013,
+    "verify": 0.0032977810000147656,
+    "total": 0.04981534699993517,
+    "translate": 0.0057547809997231525,
+    "loop_bound_value": 5,
+    "verified_inputs": 64,
+    "exhaustive": true,
+    "reps": 5,
+    "peak_rss_mb": 93.41015625,
+    "import_rss_mb": 83.44140625
+   },
+   "search": {
+    "known_m": {
+     "iterations": 6,
+     "success": 0.9965856807867991,
+     "runs_for_95": 1,
+     "oracle_calls": 6
+    },
+    "bbht": {
+     "seeds": 400,
+     "success_within_budget": 1.0,
+     "calls_mean": 5.425,
+     "calls_median": 4.0,
+     "calls_p95": 13,
+     "classical_checks_mean": 7.585,
+     "budget": 40.0
+    },
+    "per_oracle": {
+     "generated": {
+      "qubits": 218,
+      "toffoli_per_iteration": 259,
+      "depth_per_iteration": 249,
+      "known_m_toffoli": 1554,
+      "known_m_depth_per_run": 1494,
+      "bbht_mean_toffoli": 1405.075
+     },
+     "library": {
+      "qubits": 36,
+      "toffoli_per_iteration": 605,
+      "depth_per_iteration": 566,
+      "known_m_toffoli": 3630,
+      "known_m_depth_per_run": 3396,
+      "bbht_mean_toffoli": 3282.125
+     },
+     "hand": {
+      "qubits": 32,
+      "toffoli_per_iteration": 155,
+      "depth_per_iteration": 411,
+      "known_m_toffoli": 930,
+      "known_m_depth_per_run": 2466,
+      "bbht_mean_toffoli": 840.875
+     }
+    }
+   },
+   "device": {
+    "generated": {
+     "fits": false,
+     "qubits": 218,
+     "device_qubits": 156
+    },
+    "library": {
+     "fits": true,
+     "qubits": 36,
+     "qubits_used": 40,
+     "two_qubit": 10509,
+     "two_qubit_unrouted": 3716,
+     "routing_overhead": 2.8280409041980623,
+     "depth": 21092,
+     "transpile_seconds": 0.19
+    },
+    "hand": {
+     "fits": true,
+     "qubits": 32,
+     "qubits_used": 30,
+     "two_qubit": 3592,
+     "two_qubit_unrouted": 1352,
+     "routing_overhead": 2.6568047337278107,
+     "depth": 7670,
+     "transpile_seconds": 0.06
+    }
+   },
+   "execution": {
+    "cold": {
+     "wall": 0.5382636699999921,
+     "oracle_source": "built and verified",
+     "oracle": 0.0789,
+     "simulate": 0.0397,
+     "grover": 0.0013,
+     "answer_check": "ok"
+    },
+    "warm": {
+     "wall": 0.4032073280000077,
+     "oracle_source": "from the cache",
+     "oracle": 0.0018,
+     "simulate": 0.0383,
+     "grover": 0.0013,
+     "answer_check": "ok"
+    }
+   }
+  },
+  {
+   "name": "bss8_none",
+   "width": 8,
+   "kind": "none",
+   "solutions": 0,
+   "construction": {
+    "compile": 0.03091857499998696,
+    "loop_bound": 0.03275262000033763,
+    "verify": 0.008735147000038523,
+    "total": 0.08233264000000418,
+    "translate": 0.007826344999557477,
+    "loop_bound_value": 7,
+    "verified_inputs": 256,
+    "exhaustive": true,
+    "reps": 5,
+    "peak_rss_mb": 93.73828125,
+    "import_rss_mb": 83.33203125
+   },
+   "search": {
+    "bbht": {
+     "seeds": 400,
+     "success_within_budget": 0.0,
+     "calls_mean": 81.63,
+     "calls_median": 81.0,
+     "calls_p95": 88,
+     "classical_checks_mean": 22.1275,
+     "budget": 76.0
+    },
+    "per_oracle": {
+     "generated": {
+      "qubits": 453,
+      "toffoli_per_iteration": 531,
+      "depth_per_iteration": 399,
+      "bbht_mean_toffoli": 43345.53
+     },
+     "library": {
+      "qubits": 47,
+      "toffoli_per_iteration": 1145,
+      "depth_per_iteration": 1039,
+      "bbht_mean_toffoli": 93466.34999999999
+     },
+     "hand": {
+      "qubits": 42,
+      "toffoli_per_iteration": 269,
+      "depth_per_iteration": 688,
+      "bbht_mean_toffoli": 21958.469999999998
+     }
+    }
+   },
+   "device": {},
+   "execution": {
+    "cold": {
+     "wall": 0.6754951599999686,
+     "oracle_source": "built and verified",
+     "oracle": 0.1773,
+     "simulate": 0.0384,
+     "grover": 0.0047,
+     "answer_check": "none"
+    },
+    "warm": {
+     "wall": 0.4580709650000472,
+     "oracle_source": "from the cache",
+     "oracle": 0.0023,
+     "simulate": 0.0414,
+     "grover": 0.0046,
+     "answer_check": "none"
+    }
+   }
+  },
+  {
+   "name": "bss8_one",
+   "width": 8,
+   "kind": "one",
+   "solutions": 1,
+   "construction": {
+    "compile": 0.036470176000079846,
+    "loop_bound": 0.03888132799875166,
+    "verify": 0.008721112999978686,
+    "total": 0.09545076200004132,
+    "translate": 0.008099919001665512,
+    "loop_bound_value": 7,
+    "verified_inputs": 256,
+    "exhaustive": true,
+    "reps": 5,
+    "peak_rss_mb": 93.66015625,
+    "import_rss_mb": 83.30859375
+   },
+   "search": {
+    "known_m": {
+     "iterations": 12,
+     "success": 0.9999470421032736,
+     "runs_for_95": 1,
+     "oracle_calls": 12
+    },
+    "bbht": {
+     "seeds": 400,
+     "success_within_budget": 1.0,
+     "calls_mean": 15.79,
+     "calls_median": 15.0,
+     "calls_p95": 34,
+     "classical_checks_mean": 11.39,
+     "budget": 76.0
+    },
+    "per_oracle": {
+     "generated": {
+      "qubits": 456,
+      "toffoli_per_iteration": 533,
+      "depth_per_iteration": 403,
+      "known_m_toffoli": 6396,
+      "known_m_depth_per_run": 4836,
+      "bbht_mean_toffoli": 8416.07
+     },
+     "library": {
+      "qubits": 47,
+      "toffoli_per_iteration": 1145,
+      "depth_per_iteration": 1039,
+      "known_m_toffoli": 13740,
+      "known_m_depth_per_run": 12468,
+      "bbht_mean_toffoli": 18079.55
+     },
+     "hand": {
+      "qubits": 42,
+      "toffoli_per_iteration": 269,
+      "depth_per_iteration": 688,
+      "known_m_toffoli": 3228,
+      "known_m_depth_per_run": 8256,
+      "bbht_mean_toffoli": 4247.51
+     }
+    }
+   },
+   "device": {
+    "generated": {
+     "fits": false,
+     "qubits": 456,
+     "device_qubits": 156
+    },
+    "library": {
+     "fits": true,
+     "qubits": 47,
+     "qubits_used": 53,
+     "two_qubit": 20294,
+     "two_qubit_unrouted": 7032,
+     "routing_overhead": 2.8859499431171787,
+     "depth": 38182,
+     "transpile_seconds": 0.37
+    },
+    "hand": {
+     "fits": true,
+     "qubits": 42,
+     "qubits_used": 48,
+     "two_qubit": 7072,
+     "two_qubit_unrouted": 2424,
+     "routing_overhead": 2.9174917491749173,
+     "depth": 12026,
+     "transpile_seconds": 0.11
+    }
+   },
+   "execution": {
+    "cold": {
+     "wall": 0.7523578859999134,
+     "oracle_source": "built and verified",
+     "oracle": 0.1748,
+     "simulate": 0.0376,
+     "grover": 0.0027,
+     "answer_check": "ok"
+    },
+    "warm": {
+     "wall": 0.5431703350000134,
+     "oracle_source": "from the cache",
+     "oracle": 0.0031,
+     "simulate": 0.049,
+     "grover": 0.0045,
+     "answer_check": "ok"
+    }
+   }
+  },
+  {
+   "name": "bss10_none",
+   "width": 10,
+   "kind": "none",
+   "solutions": 0,
+   "construction": {
+    "compile": 0.037469469000029676,
+    "loop_bound": 0.16781804099787223,
+    "verify": 0.038468937999937225,
+    "total": 0.260623416000044,
+    "translate": 0.013873554995484483,
+    "loop_bound_value": 9,
+    "verified_inputs": 1024,
+    "exhaustive": true,
+    "reps": 5,
+    "peak_rss_mb": 96.50390625,
+    "import_rss_mb": 83.40625
+   },
+   "search": {
+    "bbht": {
+     "seeds": 400,
+     "success_within_budget": 0.0,
+     "calls_mean": 158.96,
+     "calls_median": 158.0,
+     "calls_p95": 172,
+     "classical_checks_mean": 24.9,
+     "budget": 148.0
+    },
+    "per_oracle": {
+     "generated": {
+      "qubits": 643,
+      "toffoli_per_iteration": 759,
+      "depth_per_iteration": 437,
+      "bbht_mean_toffoli": 120650.64
+     },
+     "library": {
+      "qubits": 52,
+      "toffoli_per_iteration": 1553,
+      "depth_per_iteration": 1382,
+      "bbht_mean_toffoli": 246864.88
+     },
+     "hand": {
+      "qubits": 47,
+      "toffoli_per_iteration": 359,
+      "depth_per_iteration": 756,
+      "bbht_mean_toffoli": 57066.64
+     }
+    }
+   },
+   "device": {},
+   "execution": {
+    "cold": {
+     "wall": 0.9612799970000196,
+     "oracle_source": "built and verified",
+     "oracle": 0.4739,
+     "simulate": 0.0362,
+     "grover": 0.0047,
+     "answer_check": "none"
+    },
+    "warm": {
+     "wall": 0.40918335200001366,
+     "oracle_source": "from the cache",
+     "oracle": 0.0024,
+     "simulate": 0.0371,
+     "grover": 0.0048,
+     "answer_check": "none"
+    }
+   }
+  },
+  {
+   "name": "bss10_one",
+   "width": 10,
+   "kind": "one",
+   "solutions": 1,
+   "construction": {
+    "compile": 0.02861919100007526,
+    "loop_bound": 0.15705004400035705,
+    "verify": 0.028882809000037923,
+    "total": 0.24012566099997912,
+    "translate": 0.01173280499995144,
+    "loop_bound_value": 9,
+    "verified_inputs": 1024,
+    "exhaustive": true,
+    "reps": 5,
+    "peak_rss_mb": 96.4609375,
+    "import_rss_mb": 83.28125
+   },
+   "search": {
+    "known_m": {
+     "iterations": 25,
+     "success": 0.9994612447444079,
+     "runs_for_95": 1,
+     "oracle_calls": 25
+    },
+    "bbht": {
+     "seeds": 400,
+     "success_within_budget": 1.0,
+     "calls_mean": 37.085,
+     "calls_median": 35.0,
+     "calls_p95": 77,
+     "classical_checks_mean": 15.1625,
+     "budget": 148.0
+    },
+    "per_oracle": {
+     "generated": {
+      "qubits": 646,
+      "toffoli_per_iteration": 763,
+      "depth_per_iteration": 431,
+      "known_m_toffoli": 19075,
+      "known_m_depth_per_run": 10775,
+      "bbht_mean_toffoli": 28295.855
+     },
+     "library": {
+      "qubits": 52,
+      "toffoli_per_iteration": 1553,
+      "depth_per_iteration": 1382,
+      "known_m_toffoli": 38825,
+      "known_m_depth_per_run": 34550,
+      "bbht_mean_toffoli": 57593.005000000005
+     },
+     "hand": {
+      "qubits": 47,
+      "toffoli_per_iteration": 359,
+      "depth_per_iteration": 756,
+      "known_m_toffoli": 8975,
+      "known_m_depth_per_run": 18900,
+      "bbht_mean_toffoli": 13313.515
+     }
+    }
+   },
+   "device": {
+    "generated": {
+     "fits": false,
+     "qubits": 646,
+     "device_qubits": 156
+    },
+    "library": {
+     "fits": true,
+     "qubits": 52,
+     "qubits_used": 54,
+     "two_qubit": 27912,
+     "two_qubit_unrouted": 9494,
+     "routing_overhead": 2.9399620813145146,
+     "depth": 51719,
+     "transpile_seconds": 0.52
+    },
+    "hand": {
+     "fits": true,
+     "qubits": 47,
+     "qubits_used": 54,
+     "two_qubit": 8803,
+     "two_qubit_unrouted": 3072,
+     "routing_overhead": 2.8655598958333335,
+     "depth": 16109,
+     "transpile_seconds": 0.13
+    }
+   },
+   "execution": {
+    "cold": {
+     "wall": 0.7988323780000428,
+     "oracle_source": "built and verified",
+     "oracle": 0.3453,
+     "simulate": 0.032,
+     "grover": 0.0023,
+     "answer_check": "ok"
+    },
+    "warm": {
+     "wall": 0.4587212039999713,
+     "oracle_source": "from the cache",
+     "oracle": 0.0028,
+     "simulate": 0.0428,
+     "grover": 0.0031,
+     "answer_check": "ok"
+    }
+   }
+  },
+  {
+   "name": "bss12_none",
+   "width": 12,
+   "kind": "none",
+   "solutions": 0,
+   "construction": {
+    "compile": 0.03707958300003611,
+    "loop_bound": 0.6729241910032897,
+    "verify": 0.11027759299997797,
+    "total": 0.8389639020000459,
+    "translate": 0.02146969899808937,
+    "loop_bound_value": 11,
+    "verified_inputs": 4096,
+    "exhaustive": true,
+    "reps": 5,
+    "peak_rss_mb": 107.078125,
+    "import_rss_mb": 83.4453125
+   },
+   "search": {
+    "bbht": {
+     "seeds": 400,
+     "success_within_budget": 0.0,
+     "calls_mean": 312.9175,
+     "calls_median": 310.0,
+     "calls_p95": 340,
+     "classical_checks_mean": 28.0575,
+     "budget": 292.0
+    },
+    "per_oracle": {
+     "generated": {
+      "qubits": 1081,
+      "toffoli_per_iteration": 1259,
+      "depth_per_iteration": 611,
+      "bbht_mean_toffoli": 393963.1325
+     },
+     "library": {
+      "qubits": 57,
+      "toffoli_per_iteration": 2033,
+      "depth_per_iteration": 1947,
+      "bbht_mean_toffoli": 636161.2775000001
+     },
+     "hand": {
+      "qubits": 52,
+      "toffoli_per_iteration": 537,
+      "depth_per_iteration": 1506,
+      "bbht_mean_toffoli": 168036.6975
+     }
+    }
+   },
+   "device": {},
+   "execution": {
+    "cold": {
+     "wall": 2.2533107489999793,
+     "oracle_source": "built and verified",
+     "oracle": 1.7838,
+     "simulate": 0.0432,
+     "grover": 0.0076,
+     "answer_check": "none"
+    },
+    "warm": {
+     "wall": 0.48413980200007245,
+     "oracle_source": "from the cache",
+     "oracle": 0.0038,
+     "simulate": 0.0485,
+     "grover": 0.0078,
+     "answer_check": "none"
+    }
+   }
+  },
+  {
+   "name": "bss12_one",
+   "width": 12,
+   "kind": "one",
+   "solutions": 1,
+   "construction": {
+    "compile": 0.034100204999958805,
+    "loop_bound": 0.6399828750035113,
+    "verify": 0.10809429200003251,
+    "total": 0.804905592999944,
+    "translate": 0.020542061004675816,
+    "loop_bound_value": 11,
+    "verified_inputs": 4096,
+    "exhaustive": true,
+    "reps": 5,
+    "peak_rss_mb": 107.15625,
+    "import_rss_mb": 83.3125
+   },
+   "search": {
+    "known_m": {
+     "iterations": 50,
+     "success": 0.9999453461091142,
+     "runs_for_95": 1,
+     "oracle_calls": 50
+    },
+    "bbht": {
+     "seeds": 400,
+     "success_within_budget": 1.0,
+     "calls_mean": 77.8075,
+     "calls_median": 71.5,
+     "calls_p95": 161,
+     "classical_checks_mean": 18.7475,
+     "budget": 292.0
+    },
+    "per_oracle": {
+     "generated": {
+      "qubits": 1076,
+      "toffoli_per_iteration": 1255,
+      "depth_per_iteration": 609,
+      "known_m_toffoli": 62750,
+      "known_m_depth_per_run": 30450,
+      "bbht_mean_toffoli": 97648.4125
+     },
+     "library": {
+      "qubits": 57,
+      "toffoli_per_iteration": 2033,
+      "depth_per_iteration": 1947,
+      "known_m_toffoli": 101650,
+      "known_m_depth_per_run": 97350,
+      "bbht_mean_toffoli": 158182.64750000002
+     },
+     "hand": {
+      "qubits": 52,
+      "toffoli_per_iteration": 537,
+      "depth_per_iteration": 1506,
+      "known_m_toffoli": 26850,
+      "known_m_depth_per_run": 75300,
+      "bbht_mean_toffoli": 41782.6275
+     }
+    }
+   },
+   "device": {
+    "generated": {
+     "fits": false,
+     "qubits": 1076,
+     "device_qubits": 156
+    },
+    "library": {
+     "fits": true,
+     "qubits": 57,
+     "qubits_used": 57,
+     "two_qubit": 36641,
+     "two_qubit_unrouted": 12536,
+     "routing_overhead": 2.922862156987875,
+     "depth": 69621,
+     "transpile_seconds": 0.59
+    },
+    "hand": {
+     "fits": true,
+     "qubits": 52,
+     "qubits_used": 52,
+     "two_qubit": 15025,
+     "two_qubit_unrouted": 4954,
+     "routing_overhead": 3.0329027048849415,
+     "depth": 27275,
+     "transpile_seconds": 0.23
+    }
+   },
+   "execution": {
+    "cold": {
+     "wall": 2.2668981769999164,
+     "oracle_source": "built and verified",
+     "oracle": 1.7939,
+     "simulate": 0.0452,
+     "grover": 0.006,
+     "answer_check": "ok"
+    },
+    "warm": {
+     "wall": 0.4822910350000029,
+     "oracle_source": "from the cache",
+     "oracle": 0.0032,
+     "simulate": 0.0482,
+     "grover": 0.0069,
+     "answer_check": "ok"
+    }
+   }
+  },
+  {
+   "name": "bss12_several",
+   "width": 12,
+   "kind": "several",
+   "solutions": 6,
+   "construction": {
+    "compile": 0.03748020200009705,
+    "loop_bound": 0.586339943002713,
+    "verify": 0.10663275399997474,
+    "total": 0.7560791900000368,
+    "translate": 0.01957264799727909,
+    "loop_bound_value": 11,
+    "verified_inputs": 4096,
+    "exhaustive": true,
+    "reps": 5,
+    "peak_rss_mb": 106.99609375,
+    "import_rss_mb": 83.34765625
+   },
+   "search": {
+    "known_m": {
+     "iterations": 20,
+     "success": 0.999998539284254,
+     "runs_for_95": 1,
+     "oracle_calls": 20
+    },
+    "bbht": {
+     "seeds": 400,
+     "success_within_budget": 1.0,
+     "calls_mean": 29.0725,
+     "calls_median": 26.0,
+     "calls_p95": 61,
+     "classical_checks_mean": 14.0375,
+     "budget": 292.0
+    },
+    "per_oracle": {
+     "generated": {
+      "qubits": 1076,
+      "toffoli_per_iteration": 1257,
+      "depth_per_iteration": 603,
+      "known_m_toffoli": 25140,
+      "known_m_depth_per_run": 12060,
+      "bbht_mean_toffoli": 36544.1325
+     },
+     "library": {
+      "qubits": 57,
+      "toffoli_per_iteration": 2033,
+      "depth_per_iteration": 1947,
+      "known_m_toffoli": 40660,
+      "known_m_depth_per_run": 38940,
+      "bbht_mean_toffoli": 59104.3925
+     },
+     "hand": {
+      "qubits": 52,
+      "toffoli_per_iteration": 537,
+      "depth_per_iteration": 1506,
+      "known_m_toffoli": 10740,
+      "known_m_depth_per_run": 30120,
+      "bbht_mean_toffoli": 15611.9325
+     }
+    }
+   },
+   "device": {},
+   "execution": {
+    "cold": {
+     "wall": 2.1492750450000813,
+     "oracle_source": "built and verified",
+     "oracle": 1.7251,
+     "simulate": 0.0371,
+     "grover": 0.0019,
+     "answer_check": "ok"
+    },
+    "warm": {
+     "wall": 0.4207019790000004,
+     "oracle_source": "from the cache",
+     "oracle": 0.003,
+     "simulate": 0.0449,
+     "grover": 0.002,
+     "answer_check": "ok"
+    }
+   }
+  }
+ ]
+}

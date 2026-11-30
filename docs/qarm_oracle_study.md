@@ -359,16 +359,16 @@ submission, queue and device-execution terms of the cost model are not measured.
 
 | part | time | share |
 |---|---|---|
-| compiling the C file | 30 ms | 4% |
-| measuring the loop bound: f run on all 4,096 inputs in the CPU emulator | 586 ms | 78% |
-| translation: symbolic execution, the logic network, the circuit | 19 ms | 3% |
-| verification: the circuit against the emulator on all 4,096 inputs | 107 ms | 14% |
-| total | 747 ms | |
+| compiling the C file | 34 ms | 4% |
+| measuring the loop bound: f run on all 4,096 inputs in the CPU emulator | 640 ms | 80% |
+| translation: symbolic execution, the logic network, the circuit | 21 ms | 3% |
+| verification: the circuit against the emulator on all 4,096 inputs | 108 ms | 13% |
+| total | 805 ms | |
 
-- **Most of the build is two passes over every input.** Translation itself is 19 ms. The loop-bound measurement
-  and the verification are both O(N), and together they are 92% of the build at 12 bits. Each grows fourfold
-  per two bits: 2.5 ms and 2.5 ms at 4 bits, against 586 ms and 107 ms at 12.
-- **QSEARCH builds twice** (section 2, step 2): 1.6–1.7 s at 12 bits.
+- **Most of the build is two passes over every input.** Translation itself is 21 ms. The loop-bound measurement
+  and the verification are both O(N), and together they are 93% of the build at 12 bits. Each grows fourfold
+  per two bits: 1.9 ms and 1.9 ms at 4 bits, against 640 ms and 108 ms at 12.
+- **QSEARCH builds twice** (section 2, step 2): 1.6–1.8 s at 12 bits.
 - **Memory is small.** Peak resident memory is 107 MB, of which 83 MB is the Python process with qoracle loaded.
 - **A WP5 candidate besides qubits.** This predicate's loop bound is static (the loop runs N times), so a static
   bound would remove the larger O(N) pass.
@@ -415,10 +415,10 @@ processes when `QARM_ORACLE_CACHE` names a directory.
 
 | 12 bits, one solution | cold | warm (cached) |
 |---|---|---|
-| oracle | 1.61 s, built and verified | 3.1 ms, from the cache |
-| simulation on every input | 44 ms | 48 ms |
-| Grover | 5.7 ms | 6.1 ms |
-| the whole process | 2.07 s | 0.48 s |
+| oracle | 1.79 s, built and verified | 3.2 ms, from the cache |
+| simulation on every input | 45 ms | 48 ms |
+| Grover | 6.0 ms | 6.9 ms |
+| the whole process | 2.27 s | 0.48 s |
 
 The warm process is mostly Python, Unicorn and loading the ELF (about 0.4 s). Answers are the same cold and warm.
 A cached oracle is valid only while every byte in its key is unchanged. A new instance at the same addresses is a
@@ -430,10 +430,10 @@ different key, and it builds.
 |---|---|---|
 | T_prepare | about 3 ms | reading and hashing the program's memory |
 | T_translate | about 40 ms | two builds' symbolic execution and circuits; no compiling: the machine code is already in memory |
-| T_verify_oracle | about 1.4 s | two builds × (loop bound + verification), both O(N); 0 with the cache |
+| T_verify_oracle | about 1.5 s | two builds × (loop bound + verification), both O(N); 0 with the cache |
 | T_compile | 0.2 s per iteration on Fez's model (hand oracle) | only for a device; the generated oracle does not fit |
 | T_submit_and_transfer, T_queue | not measured | no hardware |
-| T_execute | 44 ms + 6 ms | software: every input simulated, then Grover. A device would run about 78 iterations' circuits instead |
+| T_execute | 45 ms + 6 ms | software: every input simulated, then Grover. A device would run about 78 iterations' circuits instead |
 | T_check_result | about 19 runs of f | microseconds |
 | T_fallback | 0 here | when declined: the classical path, 81–207 µs at 12 bits |
 
@@ -451,7 +451,7 @@ different key, and it builds.
   candidates:
   - **qubits** (from 3.7× to 20.7× a hand design; the reason the oracle does not fit a device from 6 bits):
     reuse work qubits once their value is dead, and narrow the sum's register;
-  - **build time:** a static loop bound instead of running f on every input. That is 78% of the build at 12
+  - **build time:** a static loop bound instead of running f on every input. That is 80% of the build at 12
     bits.
 - **Effort records** are meaningful only if a person records them. The manual oracles here are written by an
   AI assistant, so the study reports their resources but makes no claim about the effort they took.
