@@ -11,7 +11,9 @@
      application's paths (first or any match, the budget, refusals, an unavailable backend);
   4. cost.py (WP4) at width 4: the build's parts add up to its total, BBHT finds every solution within its budget and none where
      there is none, the generated oracle fits IBM Fez's model at 4 bits, and the second run takes the oracle from
-     QARM_ORACLE_CACHE with the same answers.
+     QARM_ORACLE_CACHE with the same answers;
+  5. improve.py (WP5) at widths 4 and 6: with qoracle's qubit reuse every oracle (main and held-out instances, the
+     semantic predicates) is still right on every input, with the same Toffolis and fewer qubits.
 Needs qoracle, Qiskit, clang with the AArch64 target, aarch64-linux-gnu-gcc and QEMU (QARM_QEMU)."""
 import json
 import os
@@ -94,6 +96,16 @@ def main():
     print("4) WP4 at width 4: the build's parts add up; BBHT finds every solution within its budget, none where there "
           "is none; one Grover iteration of each oracle routed onto IBM Fez's model; the second run takes the oracle "
           "from the cache, same answers")
+    with tempfile.TemporaryDirectory() as out:
+        p = subprocess.run([sys.executable, os.path.join(BENCH, "improve.py"), "--widths", "4,6", "--out", out],
+                           capture_output=True, text=True)
+        assert p.returncode == 0 and "all checks passed" in p.stdout, p.stdout + p.stderr
+        r = json.load(open(os.path.join(out, "wp5.json")))
+    rows = r["main"] + r["heldout"]
+    assert len(rows) == 12 and all(x["after"]["qubits"] < x["before"]["qubits"] for x in rows)
+    assert all(x["after"]["toffoli"] == x["before"]["toffoli"] for x in rows)
+    print(f"5) WP5 at widths 4 and 6: qubit reuse on {len(rows)} instances (half held out) and 8 semantic predicates: "
+          "right on every input, the same Toffolis, fewer qubits")
     print("PASS")
 
 
