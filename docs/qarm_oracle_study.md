@@ -235,16 +235,17 @@ checked by the reference predicate.
 - **The trend matters more than the ratio:** both ratios grow with the width, so the gap is not a constant
   factor that tuning removes.
 
-**Time to an answer** (software only, 12 bits):
+**Time to an answer** (software only, 12 bits; the recorded run in `results/results.md`, times vary by
+about 20% between runs):
 
 | path | time |
 |---|---|
-| enumeration (the original loop) | 81–191 µs |
-| dynamic program | 196–295 µs |
-| direct-library: oracle build and check | 0.6–0.85 s |
+| enumeration (the original loop) | 81–207 µs |
+| dynamic program | 231–236 µs |
+| direct-library: oracle build and check | 0.68–0.96 s |
 | direct-library: simulation and Grover | under 15 ms |
-| QSEARCH: oracle builds | 1.5–1.8 s |
-| QSEARCH: whole process | about 2.0–2.2 s |
+| QSEARCH: oracle builds | 1.78–2.11 s |
+| QSEARCH: whole process | 2.31–2.59 s |
 
 At these sizes enumeration beats the dynamic program, because the sums reach about 1,800. The quantum paths are
 four orders of magnitude slower in software, as expected: they simulate a circuit on every input. This is not a
@@ -255,9 +256,9 @@ and the same simulator. They give the same answers wherever there is one solutio
 give right answers, though not always the same ones, as the random choices differ.
 
 The packet path costs:
-- **about 0.4 s per process:** Python, Unicorn and loading the ELF;
+- **about 0.4–0.5 s per process:** Python, Unicorn and loading the ELF;
 - **a second oracle build:** the runtime cannot know that f returns only 0 or 1, so it builds a 32-bit compute
-X
+  oracle first. That makes building 1.3 to 2.8 times as long as the direct path's single build;
 - **NumPy's import:** about 40 ms, counted in the first simulation.
 
 What it gives in return:
@@ -269,7 +270,7 @@ What it gives in return:
 The direct path needs the C source, a Python harness, and its own fallback code.
 
 So the interface's measured contribution is deployment, not performance, as the plan anticipated. Whether that
-is worth 0.4 s and a second build per call is the question WP6 answers with the same-executable demonstration.
+is worth 0.4–0.5 s and a second build per call is the question WP6 answers with the same-executable demonstration.
 
 ## 8. Next
 
