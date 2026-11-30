@@ -118,7 +118,7 @@ jobs:
       - name: test_qarm_qemu (Q-ARM in qemu-aarch64, the plugin of runtime/qemu)
         run: QARM_QEMU=$HOME/qemu/bin/qemu-aarch64 python -m tests.test_qarm_qemu
       - name: test_qarm_oracle_bench (the oracle study's benchmark, widths 4 and 6)
-        run: QARM_QEMU=$HOME/qemu/bin/qemu-aarch64 python -m tests.test_qarm_oracle_bench
+        run: QARM_QEMU=$HOME/qemu/bin/qemu-aarch64 QARM_QEMU_INCLUDE=$HOME/qemu/include python -m tests.test_qarm_oracle_bench
       - name: test_qarm_isa with QEMU (runtime/minimal passes Core and Circuit)
         run: QARM_QEMU=$HOME/qemu/bin/qemu-aarch64 python -m tests.test_qarm_isa
       - name: test_qarm_evolve with QEMU (quench.c on the plugin, exact and simulator)
