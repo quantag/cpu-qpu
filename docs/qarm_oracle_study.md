@@ -1,7 +1,7 @@
 # Reusing compiled functions as quantum oracles: the study
 
 **Status:** WP0 (the baseline audit), WP1 (the benchmark family), WP2 (the comparison paths), WP3 (correctness
-and semantic boundaries) and WP4 (the complete cost) are done, as of 30 November 2026. Nothing here claims a speedup. The numbers come from `bench/qarm_oracles`
+and semantic boundaries), WP4 (the complete cost) and WP5 (one improvement) are done, as of 30 November 2026. Nothing here claims a speedup. The numbers come from `bench/qarm_oracles`
 ([README](../bench/qarm_oracles/README.md)); the raw output is in `bench/qarm_oracles/results/` (`results.md`,
 `results.json`).
 
@@ -441,17 +441,77 @@ different key, and it builds.
 - None of the 15 benchmark instances was declined.
 - The three unsupported predicates were declined three times out of three (WP2, WP3).
 
+## 7d. WP5: one improvement, qubit reuse
+
+**The bottleneck.** Qubits were the dominant cost:
+- WP2: 3.7× to 20.7× a hand design;
+- WP4: the generated oracle stops fitting a 156-qubit device at 6 bits.
+
+The cause was the construction: every AND and XOR node of the logic network got a qubit of its own and kept it
+until the final uncomputation.
+
+**The mechanism** (qoracle `build(..., reuse=True)`, qoracle 1f7e794). Two rewrites, neither of which adds a
+Toffoli:
+- **An XOR in place.** An XOR node is computed into the qubit of one of its operands, when nothing reads that
+  operand afterwards. Input qubits qualify too: the uncomputation restores them.
+- **An AND folded into its XOR.** An AND node read only by one XOR node sends its Toffoli straight into that XOR's
+  qubit, and needs no qubit of its own.
+
+The circuit returned is verified itself, not only the plain construction it came from (`check_reuse`):
+- after its compute gates, each output's qubit holds the CPU-verified value;
+- after all its gates, every work qubit is 0 and every input is unchanged.
+
+qoracle's tests check this on 172 oracles per architecture, and confirm that a deliberately broken circuit is
+caught.
+
+**Before and after, the same settings** (`bench/qarm_oracles/improve.py`, `results/wp5.md`):
+- the 15 instances the study was developed on;
+- **15 held-out instances** from a second seed (`instances_heldout.json`), which were not looked at while the
+  change was made;
+- the eight semantic predicates of WP3.
+
+| | before | after |
+|---|---|---|
+| qubits, main instances | 91–1,081 | 57–636: **36–41% fewer** |
+| qubits, held-out instances | 103–1,007 | 65–591: **35–41% fewer** |
+| qubits, semantic predicates | 34–1,030 | 32–697: 6–35% fewer |
+| Toffolis | — | **unchanged**, on every oracle |
+| depth | — | 5–11% lower |
+| qubits / hand design, one-solution instances | 3.7–20.7 | **2.4–12.2** (held out: 2.4–11.4) |
+| fits IBM Fez (156 qubits) | up to 4 bits | **up to 6 bits** |
+| one Grover iteration on Fez at 4 bits | 4,449 CZ | 3,369 CZ (24% fewer) |
+| checks | | every oracle right on every input; rewritten forms (Clifford+T, Qiskit's IBM basis in windows) equal on a superposition at 4 and 6 bits |
+
+**The result against the plan's target.**
+- **It falls short of the 2× target:** 1.6–1.7× fewer qubits on this family. On qoracle's general test functions
+  the saving is larger: 57% fewer qubits from AArch64 code and 71% from x86-64.
+- **It holds on held-out instances,** within a point of the main set, because it depends on the shape of the
+  logic, not on the instance.
+- **It costs nothing in Toffolis.**
+- **The gap to the hand design still grows with the width:** 12.2× at 12 bits. What remains is values that are
+  still live: adder carries and the comparison chain.
+- Closing that gap needs real pebbling: uncomputing intermediate values early and recomputing them later. That
+  trades Toffolis for qubits, and it is the next step if qubits remain the target.
+
+**Routing.** Routing still adds SWAPs: the routing factor is 4.1–5.0 against 2.7–3.0 for the hand design. The
+generated oracle's values are spread out, so each Toffoli's operands are often far apart on the heavy-hex lattice.
+
+**Not yet adopted by the runtime.** `qarm_exec.py` and the QEMU helper still build without reuse.
+- **Simulation is not affected:** it is per input, and its cost follows the gate count.
+- **The QPU path would benefit:** a reused oracle fits a 156-qubit device to 6 bits instead of 4.
+- Turning it on changes every oracle size the runtime reports, so it is a separate, deliberate change.
+
 ## 8. Next
 
 - **WP2:** done (section 7a).
 - **WP3:** done (section 7b). Open: whole-circuit checks above 6 bits need a stronger method (a decision
   diagram, or a per-Toffoli proof of Qiskit's rewriting); routed circuits are WP4's.
 - **WP4:** done (section 7c).
-- **WP5:** one improvement to the dominant cost, measured before and after on the same instances. There are two
-  candidates:
-  - **qubits** (from 3.7× to 20.7× a hand design; the reason the oracle does not fit a device from 6 bits):
-    reuse work qubits once their value is dead, and narrow the sum's register;
+- **WP5:** done (section 7d), with qubit reuse. Still open from the candidates:
+  - **more qubits:** pebbling (uncompute live values early, recompute later; costs Toffolis) and narrower
+    registers for values whose range is known, such as the sum;
   - **build time:** a static loop bound instead of running f on every input. That is 80% of the build at 12
     bits.
+- **WP6:** the same-executable demonstration, with the reused oracle on the runtime's QPU path.
 - **Effort records** are meaningful only if a person records them. The manual oracles here are written by an
   AI assistant, so the study reports their resources but makes no claim about the effort they took.

@@ -12,7 +12,8 @@ of the reachable sums where there is one (not a trivially small or large target)
 come from two independent references, which must agree: enumeration of all 2^n candidates, and a dynamic
 program over (sum, items taken). They are ground truth for the benchmark, not information any search path gets.
 
-    python3 bench/qarm_oracles/instances.py            writes instances.json next to this file
+    python3 bench/qarm_oracles/instances.py            writes instances.json and instances_heldout.json (WP5: a
+                                                        second seed, kept for evaluating optimizations)
 """
 import itertools
 import json
@@ -21,6 +22,8 @@ import random
 
 WIDTHS = [4, 6, 8, 10, 12]
 SEED = 20261130
+HELDOUT_SEED = 20261203        # WP5: instances no optimization was developed on (instances_heldout.json);
+                               # the first seed after 20261200 with every kind of instance at every width
 KINDS = ("none", "one", "several")
 
 
@@ -82,18 +85,22 @@ def make(n, rng):
     return out
 
 
-def generate():
+def generate(seed=SEED):
     insts = []
     for n in WIDTHS:
-        insts += make(n, random.Random(SEED + n))
-    return {"family": "bounded subset sum", "seed": SEED, "max_weight": {n: max_weight(n) for n in WIDTHS}, "widths": WIDTHS,
+        insts += make(n, random.Random(seed + n))
+    if seed != SEED:
+        for i in insts:
+            i["name"] = i["name"].replace("bss", "held")
+    return {"family": "bounded subset sum", "seed": seed, "max_weight": {n: max_weight(n) for n in WIDTHS}, "widths": WIDTHS,
             "contract": "find any x with sum of W[i] over set bits == T and popcount(x) <= K; or report none found",
             "instances": insts}
 
 
 if __name__ == "__main__":
-    d = generate()
-    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "instances.json")
-    json.dump(d, open(path, "w"), indent=1)
-    for i in d["instances"]:
-        print(f"{i['name']:16} W={i['W']} T={i['T']} K={i['K']}: {i['solutions']} solutions")
+    here = os.path.dirname(os.path.abspath(__file__))
+    for seed, name in ((SEED, "instances.json"), (HELDOUT_SEED, "instances_heldout.json")):
+        d = generate(seed)
+        json.dump(d, open(os.path.join(here, name), "w"), indent=1)
+        for i in d["instances"]:
+            print(f"{i['name']:16} W={i['W']} T={i['T']} K={i['K']}: {i['solutions']} solutions")
