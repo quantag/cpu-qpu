@@ -60,6 +60,7 @@ Needs glib 2.66+, libcurl and libgomp (Debian, Ubuntu: libglib2.0-0 libcurl4 lib
 instructions (QSEARCH, QMIN, ...): python3 -m pip install qoracle lief capstone numpy unicorn.
 Specification: share/doc/qarm/qarm_isa.md. QEMU's license and source: share/doc/qarm/QEMU-LICENSE.md.
 EOT
+find "$work/$name" -name __pycache__ -type d -prune -exec rm -rf {} +    # bytecode of the build machine's Python
 tar -C "$work" -czf "$out/$name.tar.gz" "$name"
 (cd "$out" && sha256sum "$name.tar.gz" > "$name.tar.gz.sha256")
 echo "$out/$name.tar.gz"

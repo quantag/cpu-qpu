@@ -7,7 +7,8 @@
      runs QSEARCH: Grover's search with an oracle built from consistent()'s machine code, BYRG, checked.
   2. A second program: printf formats, puts, putchar, an exit code; QSEARCH with several solutions (any one is
      right), with none (0), and at 12 bits; QAVAIL.
-  3. Errors: a predicate that calls another function (exit 70, the reason); a missing library function.
+  3. Errors: a predicate that calls another function (declined with the reason, W0 = 0, so the program's classical
+     path runs; exit 70 with --strict); a missing library function (exit 70).
      3b. QMIN and QCOUNT: examples/qarm/partition.c (number partitioning), oracles from imbalance()'s and
      nearly_balanced()'s machine code; on the plain CPU every split is tried.
      3c. QPERIOD, QSIMON, QBV, QCOLLISION: examples/qarm/shor.c (factoring 15 and 21), hidden.c, collision.c.
@@ -46,6 +47,22 @@ def sh(cmd, check=True, **kw):
         raise AssertionError(" ".join(cmd) + "\n" + p.stdout + p.stderr)
     return p
 
+
+
+BADMEM = r"""
+#include <stdio.h>
+#include "qarm.h"
+int main(void)
+{
+    static uint64_t s[4];
+    static const qarm_gate g[] = {{QARM_G_MEASURE, 0, 0, 0, 0, 0}};
+    qarm_dcircuit dn = {2, 3, 2, 0, 0}, dw = {2, 3, 2, 0, (const qarm_gate *)0x10}, ok = {1, 1, 1, 0, g};
+    qarm_circuit cn = {2, 3, 0}, cw = {2, 3, (const qarm_gate *)0x10};
+    printf("%d %d %d\n", qarm_drun(&dn, 4, s), qarm_drun(&dw, 4, s), qarm_drun(&ok, 4, (uint64_t *)0x10));
+    printf("%d %d\ndone\n", qarm_run(&cn, 4, s), qarm_run(&cw, 4, s));
+    return 0;
+}
+"""
 
 def main():
     try:
@@ -116,18 +133,22 @@ def main():
             #include "qarm.h"
             __attribute__((noinline)) static int helper(int x) { return x * 3; }
             static int calls(int x) { return helper(x) == 9; }
-            int main(void) { int x; printf("%d\\n", qarm_search(calls, 4, &x)); return 0; }
+            int main(void) { int x = -1; int r = qarm_search(calls, 4, &x); printf("%d %d\\n", r, x); return 0; }
             """))
         exe3 = os.path.join(d, "bad")
         sh(cc + ["-O1", "-iquote", os.path.join(ROOT, "include"), bad, "-o", exe3])
-        p = sh(EXEC + [exe3], check=False)
+        # an oracle that cannot be built: declined (W0 = 0, docs/qarm_isa.md 6.2), the classical path finds x = 3
+        p = sh(EXEC + [exe3])
+        assert p.stdout.split() == ["1", "3"] and "QSEARCH calls: qoracle:" in p.stderr and "declined (W0 = 0)" in p.stderr, \
+            (p.stdout, p.stderr)
+        p = sh(EXEC + ["--strict", exe3], check=False)
         assert p.returncode == 70 and "QSEARCH calls: qoracle:" in p.stderr, (p.returncode, p.stderr)
         open(bad, "w").write("#include <stdlib.h>\nint main(void) { return abs(-3) + (int)(long)getenv(\"X\"); }\n")
         sh(cc + ["-O0", bad, "-o", exe3])
         p = sh(EXEC + [exe3], check=False)
         assert p.returncode == 70 and "which this runtime does not provide" in p.stderr, p.stderr
-        print("3) errors: a predicate that calls another function, a library function the runtime lacks: exit 70 "
-              "with the reason")
+        print("3) errors: a predicate that calls another function: declined with the reason, the classical path's "
+              "answer (--strict: exit 70); a library function the runtime lacks: exit 70 with the reason")
 
         part = os.path.join(ROOT, "examples", "qarm", "partition.c")
         pexe = os.path.join(d, "partition")
@@ -189,10 +210,20 @@ def main():
         sh(cc + ["-O1", "-iquote", os.path.join(ROOT, "include"), bsrc, "-o", bexe, "-lm"])
         p = sh(EXEC + [bexe])
         assert p.stdout.split() == ["-1", "-1", "-1"] and p.stderr.count("QDCIRC refused") == 3, (p.stdout, p.stderr)
+        # the review's case: a null or unmapped gate table with gates > 0, an unmapped output: W0 = 2 (5.4, 5.9), the
+        # program goes on; QCIRC alike
+        msrc, mexe = os.path.join(d, "badmem.c"), os.path.join(d, "badmem")
+        open(msrc, "w").write(BADMEM)
+        sh(cc + ["-O1", "-iquote", os.path.join(ROOT, "include"), msrc, "-o", mexe, "-lm"])
+        p = sh(EXEC + [mexe])
+        assert p.stdout.split() == ["-1"] * 5 + ["done"], (p.stdout, p.stderr)
+        assert p.stderr.count("cannot be read") == 2 and p.stderr.count("at address 0") == 2 \
+            and p.stderr.count("cannot be written") == 1, p.stderr
         if native:
             feedforward_ok(sh(native + [fexe]).stdout)
         print("3e) QDCIRC (examples/qarm/feedforward.c, ISA 1.3): teleportation in every shot; the repetition code's "
-              "syndromes and corrections; p = 0.1 flips corrected in 0.97 of shots; three bad tables refused"
+              "syndromes and corrections; p = 0.1 flips corrected in 0.97 of shots; three bad tables refused; null and "
+              "unmapped tables and outputs refused (W0 = 2), not a stopped program"
               + ("; the plain CPU's trajectories give the same" if native else ""))
 
         cexe = os.path.join(d, "conformance")
@@ -228,10 +259,15 @@ def main():
                               r"measured (\d+) times of 800", p.stderr)
                 assert m and m.group(3) != "None", p.stderr
                 done.append(f"{m.group(1).replace('preview: ', '')} x = 3 ({int(m.group(4)) / 8:.0f}% of shots)")
-            p = sh(EXEC + ["--config", config(backend="preview", shots=100), exe], check=False)
+            # an oracle larger than the device: declined (W0 = 0), the classical search answers; --strict stops
+            p = sh(EXEC + ["--config", config(backend="preview", shots=100), exe])
+            assert re.search(r"needs \d+ qubits, fake_fez has 156: not run; declined \(W0 = 0\)", p.stderr) \
+                and "BYRG" in p.stdout, (p.stdout, p.stderr)
+            p = sh(EXEC + ["--strict", "--config", config(backend="preview", shots=100), exe], check=False)
             assert p.returncode == 70 and re.search(r"needs \d+ qubits, fake_fez has 156: not run", p.stderr), p.stderr
             print("4) QSEARCH on a QPU backend from a config file, one job: " + "; ".join(done)
-                  + "; Code Breaker's oracle refused as larger than the device")
+                  + "; Code Breaker's oracle, larger than the device, declined: the classical search finds BYRG "
+                  "(--strict: exit 70)")
             p = sh(EXEC + ["--config", config(backend="preview", shots=100, options={"device": "fez"}), gexe], check=False)
             g = re.search(r"00000 (\d+), 11111 (\d+), other (\d+)", p.stdout)
             assert g and int(g[1]) + int(g[2]) > 1600 and "156 qubits, flags 2" in p.stdout, (p.stdout, p.stderr)

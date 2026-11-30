@@ -172,6 +172,25 @@ def main():
                                 assert not isinstance(p, str) and p[:3] == plan[:3], (m, t, eps, st, ok, plan, p)
                                 assert p[3] == plan[3] or abs(p[3] - plan[3]) <= 1e-9 * max(1.0, plan[3]), (plan, p)
                             extreme += 1
+        # the review's case: coefficients and times so small that lam * t underflows to 0 although neither is: still
+        # one segment, a finite bound, <Z> = 1 from both runtimes (it raised ZeroDivisionError in Python)
+        sys.path.insert(0, ROOT)
+        import qarm_evolve as qe
+        tiny = 0
+        for c in (1e-300, 5e-324):
+            for t in (1e-300, 5e-324, 1e-3):
+                for m in (0, 1):
+                    plan, _, vals, _ = run(1, ([(1, 0, c)], 0.0), z1, 0, [t, -t], m, 0, 0, 1e-6)
+                    assert not isinstance(plan, str) and plan[3] == plan[3] and plan[3] <= 1e-6, (c, t, m, plan)
+                    assert vals is not None and all(abs(v - 1) < 1e-12 for v in vals), (c, t, m, vals)
+                    e = qe.Evolution(qe.Ham(1, 0.0, [(1, 0, c)]), qe.Ham(1, 0.0, [(0, 1, 1.0)]), [t, -t], m, 0, 0, 0,
+                                     1e-6, 0, 0)
+                    pp = qe.plan(e, 1)
+                    assert not isinstance(pp, str) and pp.bound <= 1e-6, (c, t, m, pp)
+                    pv = qe.run(e, pp)
+                    pv = pv[0] if isinstance(pv, tuple) else pv
+                    assert all(abs(v - 1) < 1e-12 for v in pv), (c, t, m, pv)
+                    tiny += 1
         x1 = ([(1, 0, 1.0)], 0.0)
         why, _, _, _ = run(1, x1, z1, 0, [400.0], 3, 0, 0, 1e-3)
         p = python_plan(1, x1, z1, 0, [400.0], 3, 0, 0, 1e-3)
@@ -183,7 +202,8 @@ def main():
         print(f"3) {len(bad)} tables refused, by both planners: bad masks, init, method, order, eps, a NaN time; an eps "
               f"no formula reaches in 10^12 steps; exact evolution where only measurements exist. {extreme} extreme "
               "requests: the same disposition from both, no exception; qDRIFT for t = 400 refused for its work, for "
-              f"t = 1 planned with {plan[2]} samples, bound {plan[3]:.4g} <= eps 1e-2")
+              f"t = 1 planned with {plan[2]} samples, bound {plan[3]:.4g} <= eps 1e-2; {tiny} tiny requests (H = 1e-300 X, "
+              "t = 1e-300, down to 5e-324): finite bounds and <Z> = 1 from both")
 
         # 4. quench.c on every runtime here
         src = os.path.join(ROOT, "examples", "qarm", "quench.c")

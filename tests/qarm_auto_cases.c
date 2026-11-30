@@ -10,6 +10,7 @@
  * filled from a seed, and checks what the rewrite promises: a search's answer is a solution, and "none" only when
  * there is none; a minimum's value is the least, and its argument has it; a count or sum is within
  * qarm_auto_error() of the exact one (exact when that is 0). It prints one line per seed. */
+#include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include "qarm_auto.h"
@@ -28,6 +29,7 @@ static signed char sbyte(int x) { return (signed char)table[x]; }
 static unsigned char bytes[1024];
 static int small[64];
 static int cost3(int x) { return table[x] ^ 0x155; }
+static int allmax(int x) { return table[x] < 0 ? 0 : INT_MAX; }   /* every cost INT_MAX, as the padding above N */
 static int xhit(int x) { return (x * x + 7 * x) % 4093 == target % 4093; }
 
 #define SEARCH(name, N, p) \
@@ -76,6 +78,10 @@ QARM_ESTIMATE int capped(void) { int n = 0; for (int x = 0; x < 256; x++) if (n 
 QARM_ESTIMATE long product(void) { long s = 1; for (int x = 0; x < 256; x++) s *= 1 + hit(x); return s; }               /* expect: missed */
 QARM_ESTIMATE int esearch(void) { for (int x = 0; x < 256; x++) if (hit(x)) return x; return -1; }                       /* expect: QSEARCH */
 long unmarked_sum(void) { long s = 0; for (int x = 0; x < 256; x++) s += low(x); return s; }                              /* expect: candidate */
+
+/* the review's case: 3 inputs, so the coprocessor's domain has a 4th (INT_MAX padding) that ties with all of them; an
+ * answer there must make the loop run, and a <= loop then ends at its last input. Never the first argument, -1 */
+QARM_AUTO static int maxtie(int *arg) { int b = INT_MAX, a = -1; for (int x = 0; x < 3; x++) { int v = allmax(x); if (v <= b) { b = v; a = x; } } *arg = a; return b; }   /* expect: QMIN */
 
 /* loops that call nothing: the pass makes the function of x from the loop's body (table[x], a[x] == key) */
 #define TAB(T, name, params, ...) \
@@ -151,6 +157,8 @@ int main(int argc, char **argv)
         int v, rv;
 #define RUN(name, N, c, b0, a0) v = name(&a); rv = name##_ref(&ra); fails += check_min(#name, v, a, rv, ra, c, N, b0, a0);
         RUN(m256, 256, cost, 1 << 30, 0)
+        v = maxtie(&a);
+        if (v != INT_MAX || a < 0 || a > 2) { printf("FAIL maxtie: %d at %d: an argument of 0 .. 2 (a <= loop takes a tie)\n", v, a); fails++; }
         RUN(m1000, 1000, cost, 1 << 30, -1)
         RUN(mle, 512, cost2, 1 << 30, -1)
         RUN(mlow, 300, cost, -400, 77)

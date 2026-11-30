@@ -183,7 +183,7 @@ def exact_d(lam, t):
         return 0.0, 0
     if lam * t / 2 > MAX_STEPS:                       # also when it overflows to infinity
         return math.inf, int(MAX_STEPS)
-    m = math.ceil(lam * t / 2)
+    m = max(1, math.ceil(lam * t / 2))              # lam * t can underflow to 0 (1e-300 * 1e-300): one segment
     tau = tail(lam * t / m, TAYLOR)
     y = m * math.log1p(tau)
     return (math.expm1(y) if y < 709 else math.inf) * (1 + 1e-12), m
@@ -327,7 +327,7 @@ def run(e, p, seed=None):
                     continue
                 T = t - cur
                 if lam and T:
-                    m = math.ceil(lam * abs(T) / 2)
+                    m = max(1, math.ceil(lam * abs(T) / 2))
                     dt = T / m
                     for _ in range(m):
                         acc, term = psi.copy(), psi
@@ -617,7 +617,7 @@ def lb_run(l, p, seed=None):
             for i in sorted(range(k), key=lambda i: e.t[i]):
                 T = e.t[i] - cur
                 if Lam and T > 0:
-                    m = math.ceil(Lam * T / 2)
+                    m = max(1, math.ceil(Lam * T / 2))
                     dt = T / m
                     for _ in range(m):
                         acc, term = rho.copy(), rho

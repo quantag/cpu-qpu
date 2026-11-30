@@ -881,7 +881,8 @@ static double qarm_ev_exact_d(double lam, double t, uint64_t *segments)
 {
     t = fabs(t);
     if (lam == 0 || t == 0) { *segments = 0; return 0; }
-    double m = ceil(lam * t / 2), tau = qarm_ev_tail(lam * t / m, QARM_EV_TAYLOR);
+    /* at least one segment: lam * t can underflow to 0 although neither is (1e-300 * 1e-300) */
+    double m = fmax(1, ceil(lam * t / 2)), tau = qarm_ev_tail(lam * t / m, QARM_EV_TAYLOR);
     if (m > QARM_EV_MAX_STEPS) { *segments = (uint64_t)QARM_EV_MAX_STEPS; return INFINITY; }
     *segments = (uint64_t)m;
     return expm1(m * log1p(tau)) * (1 + 1e-12);   /* d_m = (1 + tau)^m - 1 */
@@ -1055,7 +1056,7 @@ static void qarm_ev_taylor(qarm_sv *s, const qarm_hamiltonian *h, double lam, do
 {
     long N = 1L << s->n;
     if (lam == 0 || T == 0) return;
-    double m = ceil(lam * fabs(T) / 2), dt = T / m;
+    double m = fmax(1, ceil(lam * fabs(T) / 2)), dt = T / m;
     for (double seg = 0; seg < m; seg++) {
         for (long b = 0; b < N; b++) { s->tr[b] = s->re[b]; s->ti[b] = s->im[b]; }
         for (int n = 1; n <= QARM_EV_TAYLOR; n++) {
@@ -1412,7 +1413,7 @@ static int qarm_lb_run(qarm_dm *dm, qarm_sv *s, const qarm_lindblad *l, const qa
         for (uint32_t q = 0; q < k; q++) {
             double T = ts[q].t - cur;
             if (Lam > 0 && T > 0) {
-                double m = ceil(Lam * T / 2), dt = T / m;
+                double m = fmax(1, ceil(Lam * T / 2)), dt = T / m;
                 for (double seg = 0; seg < m; seg++) {
                     memcpy(dm->ar, dm->re, sizeof(double) * NN); memcpy(dm->ai, dm->im, sizeof(double) * NN);
                     memcpy(dm->tr, dm->re, sizeof(double) * NN); memcpy(dm->ti, dm->im, sizeof(double) * NN);

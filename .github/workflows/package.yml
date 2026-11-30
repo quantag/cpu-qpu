@@ -35,7 +35,9 @@ jobs:
             dist/qemu-10.2.4.tar.xz
           key: qemu-pkg-10.2.4-${{ matrix.runner }}-1
       - name: packaging/build.sh
-        run: packaging/build.sh --qemu ~/qemu-pkg --out dist --version "${{ inputs.version }}"
+        run: |
+          packaging/build.sh --qemu ~/qemu-pkg --out dist --version "${{ inputs.version }}"
+          if tar -tzf dist/*.tar.gz | grep -E '__pycache__|\.pyc$'; then echo "Python bytecode in the tarball"; exit 1; fi
       - name: Smoke test on clean Ubuntu 22.04, 24.04 and Debian 12
         run: |
           t=$(ls dist/qarm-*-linux-*.tar.gz)

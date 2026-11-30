@@ -108,7 +108,8 @@ the pass changes the loop's **start values** only:
   and `qarm_auto_error()` is 0.
 
 When N is not a power of two, the coprocessor gets a wrapper over 0 … 2^bits − 1. The wrapper is 0 or
-`INT_MAX` above N, so no answer falls outside the loop, and nothing is counted or added there. For a count
+`INT_MAX` above N, and nothing is counted or added there. A minimum's padding can still tie when every real
+cost is `INT_MAX`. An answer at or above N is therefore treated as no answer, and the loop runs as written. For a count
 the wrapper is the condition as 0 or 1, and for a sum the added value: the pass copies the casts, comparisons
 and arithmetic with constants that the loop applies to the function's result. A predicate that returns a `bool` is widened to an int
 the same way, since the ABI leaves a bool's upper bits undefined. The wrapper calls the loop's function with

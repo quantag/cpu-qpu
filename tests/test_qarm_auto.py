@@ -37,6 +37,17 @@ DEMO = os.path.join(ROOT, "examples", "qarm", "auto.c")
 ESTIMATE = os.path.join(ROOT, "examples", "qarm", "estimate.c")
 TABLES = os.path.join(ROOT, "examples", "qarm", "tables.c")
 KINDS = ("QSEARCH", "QMIN", "QCOUNT", "QAMPEST")
+NOORACLE = r"""
+#include <stdio.h>
+#include "qarm_auto.h"
+__attribute__((noinline)) static int triple(int x) { return x * 3; }
+static int hit(int x) { return triple(x) == 15; }          /* a call qoracle cannot translate */
+static int never(int x) { return triple(x) == 16; }
+QARM_AUTO static int find(int (*p)(int)) { for (int x = 0; x < 200; x++) if (p(x)) return x; return -1; }
+QARM_AUTO static int f5(void) { for (int x = 0; x < 200; x++) if (hit(x)) return x; return -1; }
+QARM_AUTO static int fn(void) { for (int x = 0; x < 200; x++) if (never(x)) return x; return -1; }
+int main(void) { (void)find; printf("%d %d\n", f5(), fn()); return 0; }
+"""
 
 
 def estimates(out, n):
@@ -106,7 +117,7 @@ def main():
                 assert kinds.get(n) == [m.group(1)], (n, line, kinds.get(n))
                 checked += 1
         total = {k: sum(v.count(k) for v in kinds.values()) for k in KINDS + ("missed", "candidate", "?")}
-        assert total == {"QSEARCH": 10, "QMIN": 7, "QCOUNT": 7, "QAMPEST": 7, "missed": 13, "candidate": 33, "?": 0}, total
+        assert total == {"QSEARCH": 10, "QMIN": 8, "QCOUNT": 7, "QAMPEST": 7, "missed": 13, "candidate": 33, "?": 0}, total
         p = sh(cc + ["-Xclang", "-load", "-Xclang", plugin, "-mllvm", "-qarm-auto=all-estimate", "-Rpass=qarm-auto", "-c", CASES, "-o", os.path.join(d, "c.o")])
         for line, kind in (("long unmarked_sum", "QAMPEST"), ("int unmarked(void)", "QSEARCH"), ("QARM_AUTO int count", "QCOUNT")):
             n = next(i for i, l in enumerate(src, 1) if l.startswith(line))
@@ -156,6 +167,18 @@ def main():
                 p = sh([sys.executable, os.path.join(ROOT, "qarm_exec.py"), a64])
                 assert p.stdout == want and "QSEARCH consistent" in p.stderr and "QMIN imbalance" in p.stderr, p.stdout + p.stderr
                 ran.append("qarm_exec.py")
+                # the review's case: a loop whose predicate cannot become an oracle (it calls a function that is not
+                # inlined): the runtime declines and the loop runs as written; the same output as the plain build
+                src = os.path.join(d, "nooracle.c")
+                open(src, "w").write(NOORACLE)
+                sh([clang, "-O1", "-iquote", INC, src, "-o", plain])
+                nwant = sh([plain]).stdout
+                na64 = os.path.join(d, "nooracle.a64")
+                sh(cc + ["--target=aarch64-linux-gnu", "-Rpass=qarm-auto", src, RUNTIME, "-o", na64])
+                p = sh([sys.executable, os.path.join(ROOT, "qarm_exec.py"), na64])
+                assert p.stdout == nwant and "declined (W0 = 0)" in p.stderr, (p.stdout, nwant, p.stderr)
+                assert nwant.split() == ["5", "-1"], nwant
+                ran.append("qarm_exec.py with an oracle that cannot be built (declined, the loops as written)")
             except ImportError:
                 pass
             from tests.test_qarm_qemu import find_qemu
