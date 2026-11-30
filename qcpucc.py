@@ -338,9 +338,11 @@ def compile_functions(qobj, isa, funcs, defs, char_signed, verify_limit=4096):
             continue
         rep = o.report
         exhaustive = rep["verification"]["exhaustive"]
-        if not exhaustive and (rep["loops"] or rep["tables"] or rep["rom_bits"]):
+        derived = str(rep.get("loop_bound_source") or "").startswith("derived")
+        if not exhaustive and ((rep["loops"] and not derived) or rep["tables"] or rep["rom_bits"]):
+            what = "lookup tables" if rep["tables"] or rep["rom_bits"] else "loops whose bound depends on the input"
             skip(f"its inputs total {total} bits, so qoracle tested {rep['verification']['inputs_tested']} sampled inputs, "
-                 "and it has loops or tables: the run-time guards of spec 5.5.2 are not implemented yet; declare "
+                 f"and it has {what}: the run-time guards of spec 5.5.2 are not implemented yet; declare "
                  f"QCPU_BITS so that the inputs total at most {EXHAUSTIVE_BITS} bits")
             continue
         if want:                                     # QCPU_RESULT_BITS(n) is a claim: prove it
@@ -371,7 +373,9 @@ def compile_functions(qobj, isa, funcs, defs, char_signed, verify_limit=4096):
             code += circuit_c(f"qpu__p_{name}", phase.circuit, spec, name)
             searches.append((name, f"qpu__p_{name}", spec[0].bits))
         how = (f"all {rep['verification']['inputs_tested']} inputs" if exhaustive else
-               f"{rep['verification']['inputs_tested']} sampled inputs, no loops or tables")
+               f"{rep['verification']['inputs_tested']} sampled inputs, "
+               + (f"loop bound {rep['loop_bound']} derived for every input, no tables" if rep["loops"]
+                  else "no loops or tables"))
         oracles.append(dict(name=name, proto=d["proto"], spec=spec, oracle=o, checked=how, verify_limit=verify_limit,
                             obj=qobj, phase=phase))
         lines.append(f"{name}: qoracle circuit, {c.nqubits} qubits ({c.n_in} in, {c.n_out} out), {len(c.gates)} gates "

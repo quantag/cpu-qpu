@@ -1,25 +1,25 @@
 # Oracle study: the complete cost (WP4)
 
-cpu-qpu 934159f, qoracle 8b5475e; Intel(R) Xeon(R) Processor @ 2.10GHz, 2 cores. Produced by `python3 bench/qarm_oracles/cost.py`. Software simulation and resource counts; no quantum hardware.
+cpu-qpu 24dbab9, qoracle 6ae3ca1; Intel(R) Xeon(R) Processor @ 2.10GHz, 2 cores. Produced by `python3 bench/qarm_oracles/cost.py`. Software simulation and resource counts; no quantum hardware.
 
 ## Construction of the generated oracle (qoracle, the instance compiled in)
 
 Median of 5 builds in one process. Peak memory: the whole build in its own process, and in brackets that process with qoracle imported and nothing built.
 
-| instance | compile | loop bound (f on every input) | translate | verify (every input) | total | inputs verified | peak memory |
+| instance | compile | loop bound: how, time | translate | verify (every input) | total | inputs verified | peak memory |
 |---|---|---|---|---|---|---|---|
-| bss4_none | 26.7 ms | 2.5 ms | 6.6 ms | 2.9 ms | 39.1 ms | 16 (all) | 93 MB (83) |
-| bss4_one | 24.4 ms | 1.9 ms | 5.8 ms | 1.9 ms | 33.0 ms | 16 (all) | 93 MB (83) |
-| bss4_several | 32.9 ms | 2.0 ms | 4.3 ms | 2.2 ms | 43.1 ms | 16 (all) | 93 MB (83) |
-| bss6_none | 27.7 ms | 11.5 ms | 7.7 ms | 4.7 ms | 51.5 ms | 64 (all) | 93 MB (83) |
-| bss6_one | 29.5 ms | 8.9 ms | 5.8 ms | 3.3 ms | 49.8 ms | 64 (all) | 93 MB (83) |
-| bss8_none | 30.9 ms | 32.8 ms | 7.8 ms | 8.7 ms | 82.3 ms | 256 (all) | 94 MB (83) |
-| bss8_one | 36.5 ms | 38.9 ms | 8.1 ms | 8.7 ms | 95.5 ms | 256 (all) | 94 MB (83) |
-| bss10_none | 37.5 ms | 167.8 ms | 13.9 ms | 38.5 ms | 260.6 ms | 1024 (all) | 97 MB (83) |
-| bss10_one | 28.6 ms | 157.1 ms | 11.7 ms | 28.9 ms | 240.1 ms | 1024 (all) | 96 MB (83) |
-| bss12_none | 37.1 ms | 672.9 ms | 21.5 ms | 110.3 ms | 839.0 ms | 4096 (all) | 107 MB (83) |
-| bss12_one | 34.1 ms | 640.0 ms | 20.5 ms | 108.1 ms | 804.9 ms | 4096 (all) | 107 MB (83) |
-| bss12_several | 37.5 ms | 586.3 ms | 19.6 ms | 106.6 ms | 756.1 ms | 4096 (all) | 107 MB (83) |
+| bss4_none | 24.8 ms | derived, in translate | 2.9 ms | 1.9 ms | 30.0 ms | 16 (all) | 90 MB (83) |
+| bss4_one | 24.5 ms | derived, in translate | 3.3 ms | 2.0 ms | 29.9 ms | 16 (all) | 90 MB (83) |
+| bss4_several | 28.5 ms | derived, in translate | 4.6 ms | 2.7 ms | 33.4 ms | 16 (all) | 90 MB (83) |
+| bss6_none | 30.0 ms | derived, in translate | 6.4 ms | 4.4 ms | 40.8 ms | 64 (all) | 90 MB (83) |
+| bss6_one | 32.7 ms | derived, in translate | 5.4 ms | 4.2 ms | 42.3 ms | 64 (all) | 90 MB (83) |
+| bss8_none | 32.8 ms | derived, in translate | 5.9 ms | 7.8 ms | 46.2 ms | 256 (all) | 90 MB (83) |
+| bss8_one | 25.7 ms | derived, in translate | 6.0 ms | 8.5 ms | 40.0 ms | 256 (all) | 90 MB (83) |
+| bss10_none | 27.3 ms | derived, in translate | 7.4 ms | 29.4 ms | 63.8 ms | 1024 (all) | 91 MB (83) |
+| bss10_one | 28.1 ms | derived, in translate | 7.3 ms | 28.1 ms | 64.5 ms | 1024 (all) | 91 MB (83) |
+| bss12_none | 25.4 ms | derived, in translate | 10.0 ms | 113.7 ms | 156.6 ms | 4096 (all) | 92 MB (83) |
+| bss12_one | 28.6 ms | derived, in translate | 9.7 ms | 110.2 ms | 148.5 ms | 4096 (all) | 92 MB (83) |
+| bss12_several | 29.0 ms | derived, in translate | 9.9 ms | 111.7 ms | 152.2 ms | 4096 (all) | 92 MB (83) |
 
 ## Search
 
@@ -86,34 +86,34 @@ Per oracle: one iteration is the oracle and the diffuser.
 | instance | oracle | qubits | fits | two-qubit gates routed | unrouted (6 per Toffoli) | routing factor | depth | transpile |
 |---|---|---|---|---|---|---|---|---|
 | bss4_one | generated | 101 | yes (106 used) | 4449 | 864 | 5.15 | 4204 | 0.1 s |
-| bss4_one | library | 31 | yes (36 used) | 5747 | 2132 | 2.70 | 11224 | 0.12 s |
+| bss4_one | library | 31 | yes (36 used) | 5747 | 2132 | 2.70 | 11224 | 0.11 s |
 | bss4_one | hand | 27 | yes (29 used) | 2048 | 766 | 2.67 | 3858 | 0.04 s |
 | bss6_one | generated | 218 | no: 218 > 156 | — | — | — | — | — |
 | bss6_one | library | 36 | yes (40 used) | 10509 | 3716 | 2.83 | 21092 | 0.19 s |
 | bss6_one | hand | 32 | yes (30 used) | 3592 | 1352 | 2.66 | 7670 | 0.06 s |
 | bss8_one | generated | 456 | no: 456 > 156 | — | — | — | — | — |
-| bss8_one | library | 47 | yes (53 used) | 20294 | 7032 | 2.89 | 38182 | 0.37 s |
-| bss8_one | hand | 42 | yes (48 used) | 7072 | 2424 | 2.92 | 12026 | 0.11 s |
+| bss8_one | library | 47 | yes (53 used) | 20294 | 7032 | 2.89 | 38182 | 0.31 s |
+| bss8_one | hand | 42 | yes (48 used) | 7072 | 2424 | 2.92 | 12026 | 0.12 s |
 | bss10_one | generated | 646 | no: 646 > 156 | — | — | — | — | — |
-| bss10_one | library | 52 | yes (54 used) | 27912 | 9494 | 2.94 | 51719 | 0.52 s |
+| bss10_one | library | 52 | yes (54 used) | 27912 | 9494 | 2.94 | 51719 | 0.42 s |
 | bss10_one | hand | 47 | yes (54 used) | 8803 | 3072 | 2.87 | 16109 | 0.13 s |
 | bss12_one | generated | 1076 | no: 1076 > 156 | — | — | — | — | — |
-| bss12_one | library | 57 | yes (57 used) | 36641 | 12536 | 2.92 | 69621 | 0.59 s |
-| bss12_one | hand | 52 | yes (52 used) | 15025 | 4954 | 3.03 | 27275 | 0.23 s |
+| bss12_one | library | 57 | yes (57 used) | 36641 | 12536 | 2.92 | 69621 | 0.61 s |
+| bss12_one | hand | 52 | yes (52 used) | 15025 | 4954 | 3.03 | 27275 | 0.17 s |
 
 ## Execution: the application under qarm_exec.py, cold and with the oracle cache
 
 | instance | cold: oracle | simulate | Grover | process | warm: oracle | simulate | Grover | process | answers |
 |---|---|---|---|---|---|---|---|---|---|
-| bss4_none | 71.4 ms | 49.4 ms | 3.8 ms | 564.5 ms | 1.6 ms (from the cache) | 36.2 ms | 3.8 ms | 409.3 ms | none, none |
-| bss4_one | 58.7 ms | 46.4 ms | 1.7 ms | 542.4 ms | 1.7 ms (from the cache) | 36.3 ms | 1.3 ms | 431.8 ms | ok, ok |
-| bss4_several | 65.0 ms | 52.7 ms | 1.4 ms | 510.8 ms | 1.6 ms (from the cache) | 34.2 ms | 1.4 ms | 406.5 ms | ok, ok |
-| bss6_none | 121.6 ms | 57.4 ms | 6.3 ms | 625.7 ms | 2.0 ms (from the cache) | 39.5 ms | 3.7 ms | 447.0 ms | none, none |
-| bss6_one | 78.9 ms | 39.7 ms | 1.3 ms | 538.3 ms | 1.8 ms (from the cache) | 38.3 ms | 1.3 ms | 403.2 ms | ok, ok |
-| bss8_none | 177.3 ms | 38.4 ms | 4.7 ms | 675.5 ms | 2.3 ms (from the cache) | 41.4 ms | 4.6 ms | 458.1 ms | none, none |
-| bss8_one | 174.8 ms | 37.6 ms | 2.7 ms | 752.4 ms | 3.1 ms (from the cache) | 49.0 ms | 4.5 ms | 543.2 ms | ok, ok |
-| bss10_none | 473.9 ms | 36.2 ms | 4.7 ms | 961.3 ms | 2.4 ms (from the cache) | 37.1 ms | 4.8 ms | 409.2 ms | none, none |
-| bss10_one | 345.3 ms | 32.0 ms | 2.3 ms | 798.8 ms | 2.8 ms (from the cache) | 42.8 ms | 3.1 ms | 458.7 ms | ok, ok |
-| bss12_none | 1.78 s | 43.2 ms | 7.6 ms | 2.25 s | 3.8 ms (from the cache) | 48.5 ms | 7.8 ms | 484.1 ms | none, none |
-| bss12_one | 1.79 s | 45.2 ms | 6.0 ms | 2.27 s | 3.2 ms (from the cache) | 48.2 ms | 6.9 ms | 482.3 ms | ok, ok |
-| bss12_several | 1.73 s | 37.1 ms | 1.9 ms | 2.15 s | 3.0 ms (from the cache) | 44.9 ms | 2.0 ms | 420.7 ms | ok, ok |
+| bss4_none | 55.3 ms | 39.4 ms | 3.6 ms | 506.5 ms | 1.6 ms (from the cache) | 36.9 ms | 4.7 ms | 453.8 ms | none, none |
+| bss4_one | 56.7 ms | 49.3 ms | 1.8 ms | 581.0 ms | 2.0 ms (from the cache) | 42.5 ms | 1.4 ms | 506.5 ms | ok, ok |
+| bss4_several | 61.2 ms | 54.6 ms | 2.4 ms | 587.0 ms | 1.6 ms (from the cache) | 38.3 ms | 1.4 ms | 466.4 ms | ok, ok |
+| bss6_none | 72.6 ms | 53.6 ms | 5.2 ms | 586.6 ms | 1.7 ms (from the cache) | 37.7 ms | 4.9 ms | 445.9 ms | none, none |
+| bss6_one | 53.8 ms | 41.3 ms | 1.2 ms | 513.9 ms | 1.9 ms (from the cache) | 37.0 ms | 1.3 ms | 471.1 ms | ok, ok |
+| bss8_none | 79.5 ms | 40.6 ms | 4.1 ms | 538.4 ms | 2.2 ms (from the cache) | 50.3 ms | 4.5 ms | 459.5 ms | none, none |
+| bss8_one | 78.8 ms | 45.4 ms | 2.8 ms | 572.0 ms | 1.9 ms (from the cache) | 41.5 ms | 2.8 ms | 418.9 ms | ok, ok |
+| bss10_none | 120.4 ms | 44.3 ms | 5.2 ms | 595.5 ms | 2.6 ms (from the cache) | 41.1 ms | 5.3 ms | 444.9 ms | none, none |
+| bss10_one | 115.1 ms | 40.4 ms | 2.9 ms | 585.8 ms | 2.2 ms (from the cache) | 37.7 ms | 3.0 ms | 398.1 ms | ok, ok |
+| bss12_none | 266.2 ms | 39.2 ms | 6.8 ms | 693.3 ms | 3.2 ms (from the cache) | 45.7 ms | 7.7 ms | 492.9 ms | none, none |
+| bss12_one | 276.2 ms | 46.0 ms | 5.7 ms | 700.7 ms | 2.9 ms (from the cache) | 56.1 ms | 8.9 ms | 453.1 ms | ok, ok |
+| bss12_several | 266.5 ms | 37.7 ms | 1.8 ms | 713.4 ms | 3.3 ms (from the cache) | 48.7 ms | 2.2 ms | 442.4 ms | ok, ok |

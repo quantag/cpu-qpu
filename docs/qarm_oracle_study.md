@@ -47,7 +47,7 @@ order. It returns the **first** x with f(x) = 1.
 | step | what | classical work |
 |---|---|---|
 | 1 | read f's machine code and the program's memory as it is when the instruction is issued | — |
-| 2 | qoracle builds a **compute** oracle of f (32-bit result) to find whether the result is only 0 or 1. The loop bound is measured by running f on every input | O(N) emulated runs of f |
+| 2 | qoracle builds a **compute** oracle of f (32-bit result) to find whether the result is only 0 or 1. The loop bound is derived from the code (every loop's exit folds to a constant); only where an exit depends on x is it measured by running f on every input | none when derived; else O(N) emulated runs of f |
 | 3 | qoracle verifies that oracle: on every input when N ≤ 2¹⁶, it compares the circuit with f run in Unicorn | O(N) emulated runs, plus O(N·G) gate evaluations |
 | 4 | if step 2 did not prove a 1-bit result, f is run on every input | O(N) emulated runs |
 | 5 | qoracle builds the **phase** oracle (a second build) and verifies it as in step 3 | O(N) + O(N·G) |
@@ -94,8 +94,8 @@ verification.
 
 | | supported | refused, with the reason named; the program's classical path answers |
 |---|---|---|
-| input | `int f(int x)` returning 0 or 1; 1–16 bits | more than 16 bits for QSEARCH; for qoracle, loops or tables beyond 16 input bits |
-| code | integer arithmetic, comparisons, branches, loops (unrolled to a measured bound), read-only tables, the stack frame, local arrays | a store at an address that depends on x; calls the compiler does not inline; floating point and SIMD |
+| input | `int f(int x)` returning 0 or 1; 1–16 bits | more than 16 bits for QSEARCH; for qoracle, tables, or loops whose exit depends on x, beyond 16 input bits (a derived loop bound holds at any width) |
+| code | integer arithmetic, comparisons, branches, loops (unrolled to a bound derived from the code, or else measured), read-only tables, the stack frame, local arrays | a store at an address that depends on x; calls the compiler does not inline; floating point and SIMD |
 | ISA | AArch64; x86-64 through the QEMU plugin | others |
 | when refused | `qarm_exec.py`: `W0 = 0` with the reason, and the classical path runs (`--strict` stops with exit 70) | |
 
@@ -248,6 +248,9 @@ about 20% between runs):
 | QSEARCH: oracle builds | 1.78–2.11 s |
 | QSEARCH: whole process | 2.31–2.59 s |
 
+*(These are with the loop bound measured. qoracle now derives it, which takes one build at 12 bits from
+about 0.8 s to 0.15 s, and QSEARCH's two to about 0.27 s: section 7c.)*
+
 At these sizes enumeration beats the dynamic program, because the sums reach about 1,800. The quantum paths are
 four orders of magnitude slower in software, as expected: they simulate a circuit on every input. This is not a
 speed comparison and none is claimed.
@@ -356,23 +359,28 @@ not yet tested.
 `bench/qarm_oracles/cost.py` writes `results/wp4.md`. Software and resource counts only: no hardware, so the
 submission, queue and device-execution terms of the cost model are not measured.
 
-**Building the generated oracle**, its parts timed inside qoracle (median of 5; 12 bits, one solution):
+**Building the generated oracle**, its parts timed inside qoracle (median of 5; 12 bits, one solution), with the
+loop bound measured (first run) and derived from the code (qoracle now):
 
-| part | time | share |
-|---|---|---|
-| compiling the C file | 34 ms | 4% |
-| measuring the loop bound: f run on all 4,096 inputs in the CPU emulator | 640 ms | 80% |
-| translation: symbolic execution, the logic network, the circuit | 21 ms | 3% |
-| verification: the circuit against the emulator on all 4,096 inputs | 108 ms | 13% |
-| total | 805 ms | |
+| part | measured bound | | derived bound | |
+|---|---|---|---|---|
+| compiling the C file | 34 ms | 4% | 29 ms | 19% |
+| the loop bound | 640 ms: f run on all 4,096 inputs in the CPU emulator | 80% | part of translation | — |
+| translation: symbolic execution, the logic network, the circuit | 21 ms | 3% | 10 ms | 7% |
+| verification: the circuit against the emulator on all 4,096 inputs | 108 ms | 13% | 110 ms | 74% |
+| total | 805 ms | | 149 ms | |
 
-- **Most of the build is two passes over every input.** Translation itself is 21 ms. The loop-bound measurement
-  and the verification are both O(N), and together they are 93% of the build at 12 bits. Each grows fourfold
-  per two bits: 1.9 ms and 1.9 ms at 4 bits, against 640 ms and 108 ms at 12.
-- **QSEARCH builds twice** (section 2, step 2): 1.6–1.8 s at 12 bits.
+- **The loop bound comes from the code.** qoracle unrolls until every path has returned. This loop runs N
+  times, N a constant, so every exit folds to a constant and the bound (11 jumps back) holds for every input.
+  The O(N) measurement is gone; the circuit is the same (1,076 qubits, 1,255 Toffolis). Where an exit depends
+  on x, qoracle still measures.
+- **What remains is one pass over every input**, the verification: 74% of the build at 12 bits. It grows
+  fourfold per two bits (2.0 ms at 4 bits, 110 ms at 12). Above 16 bits it samples 4,096 inputs, and with a
+  derived bound the translation is exact for every input (spec 5.5.2), so qoracle and `qcpucc` now accept
+  such loops at any width: a 20-bit instance (random weights 1–100, K = 7) builds in 0.2 s: bound 19, derived; 1,383 qubits with reuse,
+  2,738 Toffolis; 4,096 sampled inputs checked.
+- **QSEARCH builds twice** (section 2, step 2): 0.27–0.28 s at 12 bits (1.6–1.8 s with the measured bound).
 - **Memory is small.** Peak resident memory is 107 MB, of which 83 MB is the Python process with qoracle loaded.
-- **A WP5 candidate besides qubits.** This predicate's loop bound is static (the loop runs N times), so a static
-  bound would remove the larger O(N) pass.
 
 **A complete search.**
 - One iteration is the oracle plus a diffuser: an n-input multi-controlled Z, built as a Toffoli V-chain on work
@@ -416,10 +424,10 @@ processes when `QARM_ORACLE_CACHE` names a directory.
 
 | 12 bits, one solution | cold | warm (cached) |
 |---|---|---|
-| oracle | 1.79 s, built and verified | 3.2 ms, from the cache |
+| oracle | 0.28 s, built and verified (1.79 s with the measured bound) | 2.9 ms, from the cache |
 | simulation on every input | 45 ms | 48 ms |
 | Grover | 6.0 ms | 6.9 ms |
-| the whole process | 2.27 s | 0.48 s |
+| the whole process | 0.70 s (2.27 s with the measured bound) | 0.45 s |
 
 The warm process is mostly Python, Unicorn and loading the ELF (about 0.4 s). Answers are the same cold and warm.
 A cached oracle is valid only while every byte in its key is unchanged. A new instance at the same addresses is a
@@ -431,7 +439,7 @@ different key, and it builds.
 |---|---|---|
 | T_prepare | about 3 ms | reading and hashing the program's memory |
 | T_translate | about 40 ms | two builds' symbolic execution and circuits; no compiling: the machine code is already in memory |
-| T_verify_oracle | about 1.5 s | two builds × (loop bound + verification), both O(N); 0 with the cache |
+| T_verify_oracle | about 0.22 s | two builds' verification, O(N) (1.5 s when the loop bound was measured too); 0 with the cache |
 | T_compile | 0.2 s per iteration on Fez's model (hand oracle) | only for a device; the generated oracle does not fit |
 | T_submit_and_transfer, T_queue | not measured | no hardware |
 | T_execute | 45 ms + 6 ms | software: every input simulated, then Grover. A device would run about 78 iterations' circuits instead |
@@ -549,8 +557,11 @@ model, not a device.
 - **WP5:** done (section 7d), with qubit reuse. Still open from the candidates:
   - **more qubits:** pebbling (uncompute live values early, recompute later; costs Toffolis) and narrower
     registers for values whose range is known, such as the sum;
-  - **build time:** a static loop bound instead of running f on every input. That is 80% of the build at 12
-    bits.
+  - **build time:** done. qoracle derives the loop bound from the code; a build at 12 bits is 149 ms instead of
+    805 ms, and loops whose bound is derived are accepted above 16 bits. What remains O(N) is verification;
+    above 16 bits it samples, which is sound for the translation only when there are no tables and the bound is
+    derived. Next on this line: a proof (SAT) of table ranges and of input-dependent bounds, or the run-time
+    guards of spec 5.5.2.
 - **WP6:** done (section 7e).
 - **For a talk:** a hardware feasibility run of the 2-bit example (plan, WP6 optional), and the prior-work matrix
   read in full (section 7).
@@ -566,7 +577,7 @@ model, not a device.
 | A fair resource comparison of generated and manual oracles | **Yes.** A hand design and a Qiskit-library design, the same gate set, the same counting, every oracle checked on every input (7a). The hand oracles were written by an AI assistant, so no effort claim is made. |
 | Correctness includes cleanup and phase behaviour | **Yes.** Work qubits back to 0 and signs equal to an independent reference on every input; rewritten forms equal on a superposition; broken gates caught (7b) |
 | Classical baselines include a problem-specific method | **Yes.** Enumeration and a dynamic program (7a). Both are 10⁴× faster than any simulated path, and no speed claim is made. |
-| Preprocessing and verification costs are visible | **Yes.** Two O(N) passes are 93% of a build at 12 bits; cold and cached (7c) |
+| Preprocessing and verification costs are visible | **Yes.** Verification, one O(N) pass, is 74% of a build at 12 bits; a second pass, the measured loop bound, was 80% until the bound was derived from the code; cold and cached (7c) |
 | Interface contribution separated from the oracle builder | **Yes.** The direct-library path uses the same builder and simulator. The interface adds deployment and fallback, not speed (7a, 7e). |
 | Raw data and reproduction instructions | **Yes.** `bench/qarm_oracles/results/*.json`, the manifests, and a command per work package |
 | Where the method fails or becomes impractical | **Yes.** It does not fit a 156-qubit device above 6 bits, even with reuse. Routing multiplies two-qubit gates by 4–5. Exhaustive verification stops at 16 bits. Stores at computed addresses, calls and floating point are refused (4, 7c, 7d). |

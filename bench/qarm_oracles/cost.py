@@ -43,7 +43,8 @@ TARGET = 0.95
 
 def _timed_build(src, spec):
     """One qoracle build with its parts timed by wrapping the functions build calls: compiling, the loop-bound
-    measurement (the CPU emulator on every input), verification; translation is the rest."""
+    measurement (the CPU emulator on every input; 0 when qoracle derives the bound from the code, which is then
+    part of translation), verification; translation is the rest."""
     import qoracle
     from qoracle import frontend, verify
     t = {"compile": 0.0, "loop_bound": 0.0, "verify": 0.0}
@@ -85,7 +86,9 @@ def construction(inst, d, reps=5):
     p = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
     base = subprocess.run([sys.executable, "-c", f"import qoracle; {hwm}"], capture_output=True, text=True)
     v = o.report["verification"]
-    return dict(med, loop_bound_value=o.report["loop_bound"], verified_inputs=v["inputs_tested"],
+    return dict(med, loop_bound_value=o.report["loop_bound"],
+                loop_bound_source=("derived" if str(o.report.get("loop_bound_source")).startswith("derived") else "measured"),
+                verified_inputs=v["inputs_tested"],
                 exhaustive=v["exhaustive"], reps=reps,
                 peak_rss_mb=int(p.stdout.strip()) / 1024 if p.stdout.strip() else None,
                 import_rss_mb=int(base.stdout.strip()) / 1024 if base.stdout.strip() else None)
@@ -218,11 +221,11 @@ def write_md(path, res):
          "## Construction of the generated oracle (qoracle, the instance compiled in)", "",
          "Median of 5 builds in one process. Peak memory: the whole build in its own process, and in brackets that "
          "process with qoracle imported and nothing built.", "",
-         "| instance | compile | loop bound (f on every input) | translate | verify (every input) | total | inputs "
+         "| instance | compile | loop bound: how, time | translate | verify (every input) | total | inputs "
          "verified | peak memory |", "|---|---|---|---|---|---|---|---|"]
     for r in res["rows"]:
         c = r["construction"]
-        L.append(f"| {r['name']} | {fmt(c['compile'])} | {fmt(c['loop_bound'])} | {fmt(c['translate'])} | "
+        L.append(f"| {r['name']} | {fmt(c['compile'])} | {'derived, in translate' if c.get('loop_bound_source') == 'derived' else 'measured, ' + fmt(c['loop_bound'])} | {fmt(c['translate'])} | "
                  f"{fmt(c['verify'])} | {fmt(c['total'])} | {c['verified_inputs']}"
                  f"{' (all)' if c['exhaustive'] else ''} | {c['peak_rss_mb']:.0f} MB ({c['import_rss_mb']:.0f}) |")
     L += ["", "## Search", "",

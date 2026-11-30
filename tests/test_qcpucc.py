@@ -289,6 +289,24 @@ def compiled_mode(d):
     assert p.stdout.split()[:4] == ["11", "qoracle", "-300", "qoracle"], p.stdout
     p = sh([exe, "4095"], check=False)
     assert p.returncode == 70 and "QCPU_BAD_ARGS" in p.stderr and "signed 8 bits" in p.stderr, p.stderr
+    wide = os.path.join(d, "wide.c")                 # loops over 20 input bits: the bound is derived for every input
+    open(wide, "w").write(textwrap.dedent("""\
+        #include <stdio.h>
+        #include <stdlib.h>
+        #include <qcpu.h>
+        __qcpu__ unsigned digsum(unsigned QCPU_BITS(20) x) { unsigned s = 0; while (x) { s += x % 10; x /= 10; } return s; }
+        int main(int argc, char **argv) { printf("%u\\n", digsum((unsigned)atoi(argv[1]))); return 0; }
+        """))
+    built = sh(QCPUCC + ["--qcpu-mode", "qoracle", wide, "-o", os.path.join(d, "wide")])
+    out = built.stdout + built.stderr
+    assert "digsum: qoracle circuit" in out and "loop bound 6 derived for every input, no tables" in out, out
+    assert sh([os.path.join(d, "wide"), "987654"], env=env(QCPU_QUIET="1")).stdout == "39\n"
+    climb = os.path.join(d, "climb.c")               # a bound that depends on the input: still refused above 16 bits
+    open(climb, "w").write("#include <qcpu.h>\n__qcpu__ unsigned climb(unsigned QCPU_BITS(20) x) "
+                           "{ unsigned c = 0; while (x < 1000) { x += (x & 3) + 5; c++; } return c; }\n"
+                           "int main(void) { return climb(3) == 0; }\n")
+    p = sh(QCPUCC + ["--qcpu-mode", "qoracle", climb, "-o", os.path.join(d, "climb")], check=False)
+    assert p.returncode and "loops whose bound depends on the input" in p.stderr, p.stderr
     buf = os.path.join(d, "buf.c")
     open(buf, "w").write("#include <qcpu.h>\n__qcpu__ void inc(int *QCPU_INOUT(1) p) { *p += 1; }\n"
                          "int main(void) { int x = 1; inc(&x); return x - 2; }\n")
@@ -298,6 +316,8 @@ def compiled_mode(d):
     assert sh([os.path.join(d, "buf")]).returncode == 0
     print("   QCPU_BITS(12), QCPU_SBITS(8), QCPU_RESULT_BITS(4) on 64 input bits (proven in the logic); arguments outside "
           "their bits: QCPU_BAD_ARGS; a buffer function: build error with qoracle, runs with qcpu")
+    print("   a loop over 20 input bits: its bound (6 jumps back) derived for every input; one whose exit depends on the input: "
+          "refused above 16 bits (run-time guards, spec 5.5.2)")
 
     bad = os.path.join(d, "claim.c")
     for body, msg in (("int QCPU_RESULT_BITS(4) f(int QCPU_BITS(8) a) { return a + 1; }", "is wrong: for a = 15 the result is 16"),
