@@ -509,8 +509,9 @@ How it works, at build time and at every call:
   result depends on it is stopped with `QCPU_MISMATCH`, never returned wrong.
 - **Two modes.** `--qcpu-mode qcpu` (the default, shown here) or `--qcpu-mode qoracle`, where each
   `__qcpu__` function becomes a circuit of its own, thousands of times smaller: see the next section.
-- **Not yet:** run-time guards for loop bounds measured on samples (functions with loops need inputs of
-  at most 16 bits for now), qoracle circuits that write memory, hardware drivers, and the E2/E3
+- **Not yet:** run-time guards for loop bounds measured on samples (a loop whose exit depends on the
+  input needs inputs of at most 16 bits for now; a loop whose bound qoracle derives, such as a counted loop,
+  takes any width), qoracle circuits that write memory, hardware drivers, and the E2/E3
   guarantees of the spec. `QPU_*` names still work as aliases.
 
 ## Two modes: qcpu or qoracle
@@ -598,7 +599,7 @@ Each one is enforced:
 | arguments and result | integers | buffers (`QCPU_IN/OUT/INOUT`), `void` result, no arguments |
 | code | arithmetic, branches, loops, read-only tables; the stack frame (callee-saved registers, spills, `-O0` code) and local arrays read at an index from x | writing memory at an index from x (arrays the function changes, pointers), calls the compiler does not inline, floating point and SIMD |
 | checked on | every input, when the inputs total at most 16 bits | |
-| or | no loops and no tables (then the translation is exact for all inputs; qoracle tests 4,096 inputs) | loops or tables with more than 16 input bits: needs run-time guards, not implemented yet |
+| or | no tables, and no loops or only loops whose bound is derived for every input (then the translation is exact for all inputs; qoracle tests 4,096 inputs) | tables, or loops whose exit depends on the input, with more than 16 input bits: needs run-time guards, not implemented yet |
 | quantum-CPU ISA | AArch64 (`--qcpu-isa arm64`, the default) | RISC-V, x86-64 |
 
 An example with a loop and a signed argument:
@@ -641,7 +642,7 @@ compute-oracle form `|x⟩|y⟩ → |x⟩|y ⊕ f(x)⟩` that Grover search and 
 and Shor sections above run their C oracles on the whole quantum CPU (1,792 qubits for a 4-bit
 predicate); qoracle's own README runs both with qoracle circuits. Still beyond today's hardware for
 `score()` (614 Toffoli gates on noisy qubits), but within reach for small predicates: qoracle's
-`is_root` is 26 qubits. Next steps: run-time guards for loops with wider inputs, and drivers for real
+`is_root` is 26 qubits. Next steps: run-time guards for wider inputs to loops whose bound depends on the input, and drivers for real
 devices. Design: [`docs/qcpu_spec.md`](docs/qcpu_spec.md), section 5.5.
 
 ### Using the circuits in quantum programs: `--qcpu-export`

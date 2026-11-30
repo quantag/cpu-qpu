@@ -1,7 +1,7 @@
 {
  "manifest": {
-  "cpu_qpu_revision": "934159f4c183ce4a153b17af4690c830124fe518",
-  "qoracle_revision": "8b5475e64d1cf888d5e7da911c23fde78fa541f3",
+  "cpu_qpu_revision": "24dbab9932b049cf01fe794a554cd8e372961212-dirty",
+  "qoracle_revision": "6ae3ca15dba72cf1aeb93b94721c60ab856bf1ea",
   "qoracle_path": "/home/claude/qoracle/qoracle",
   "os": "Linux-6.18.44-fc-v880-x86_64-with-glibc2.39",
   "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
@@ -31,17 +31,18 @@
    "kind": "none",
    "solutions": 0,
    "construction": {
-    "compile": 0.02670563500004164,
-    "loop_bound": 0.0025382680000802793,
-    "verify": 0.0028620420000038393,
-    "total": 0.03914895399998386,
-    "translate": 0.00663169499983951,
+    "compile": 0.02483998699995027,
+    "loop_bound": 0.0,
+    "verify": 0.0018695219999926849,
+    "total": 0.030047648000049776,
+    "translate": 0.0028661490000558842,
     "loop_bound_value": 3,
+    "loop_bound_source": "derived",
     "verified_inputs": 16,
     "exhaustive": true,
     "reps": 5,
-    "peak_rss_mb": 93.109375,
-    "import_rss_mb": 83.26171875
+    "peak_rss_mb": 89.9296875,
+    "import_rss_mb": 83.31640625
    },
    "search": {
     "bbht": {
@@ -77,19 +78,19 @@
    "device": {},
    "execution": {
     "cold": {
-     "wall": 0.5645024729999477,
+     "wall": 0.5065249939999603,
      "oracle_source": "built and verified",
-     "oracle": 0.0714,
-     "simulate": 0.0494,
-     "grover": 0.0038,
+     "oracle": 0.0553,
+     "simulate": 0.0394,
+     "grover": 0.0036,
      "answer_check": "none"
     },
     "warm": {
-     "wall": 0.4092990579999878,
+     "wall": 0.45380770400004167,
      "oracle_source": "from the cache",
      "oracle": 0.0016,
-     "simulate": 0.0362,
-     "grover": 0.0038,
+     "simulate": 0.0369,
+     "grover": 0.0047,
      "answer_check": "none"
     }
    }
@@ -100,17 +101,18 @@
    "kind": "one",
    "solutions": 1,
    "construction": {
-    "compile": 0.024364562000016576,
-    "loop_bound": 0.0019045859999096137,
-    "verify": 0.0019031570000151987,
-    "total": 0.03299568800002817,
-    "translate": 0.00581173799997714,
+    "compile": 0.024537996000049134,
+    "loop_bound": 0.0,
+    "verify": 0.002046551000034924,
+    "total": 0.02991128700000445,
+    "translate": 0.003318676999924719,
     "loop_bound_value": 3,
+    "loop_bound_source": "derived",
     "verified_inputs": 16,
     "exhaustive": true,
     "reps": 5,
-    "peak_rss_mb": 93.10546875,
-    "import_rss_mb": 83.296875
+    "peak_rss_mb": 89.73046875,
+    "import_rss_mb": 83.4375
    },
    "search": {
     "known_m": {
@@ -174,7 +176,7 @@
      "two_qubit_unrouted": 2132,
      "routing_overhead": 2.695590994371482,
      "depth": 11224,
-     "transpile_seconds": 0.12
+     "transpile_seconds": 0.11
     },
     "hand": {
      "fits": true,
@@ -189,19 +191,19 @@
    },
    "execution": {
     "cold": {
-     "wall": 0.542389098000001,
+     "wall": 0.5810036060000812,
      "oracle_source": "built and verified",
-     "oracle": 0.0587,
-     "simulate": 0.0464,
-     "grover": 0.0017,
+     "oracle": 0.0567,
+     "simulate": 0.0493,
+     "grover": 0.0018,
      "answer_check": "ok"
     },
     "warm": {
-     "wall": 0.43175031700002364,
+     "wall": 0.506528372000048,
      "oracle_source": "from the cache",
-     "oracle": 0.0017,
-     "simulate": 0.0363,
-     "grover": 0.0013,
+     "oracle": 0.002,
+     "simulate": 0.0425,
+     "grover": 0.0014,
      "answer_check": "ok"
     }
    }
@@ -212,17 +214,18 @@
    "kind": "several",
    "solutions": 3,
    "construction": {
-    "compile": 0.03288932099997055,
-    "loop_bound": 0.0020469449997335687,
-    "verify": 0.0021516419999443315,
-    "total": 0.04308241800003998,
-    "translate": 0.0043465780001952226,
+    "compile": 0.028529176999995798,
+    "loop_bound": 0.0,
+    "verify": 0.0026925610000034794,
+    "total": 0.033366676000014195,
+    "translate": 0.004575342000066485,
     "loop_bound_value": 3,
+    "loop_bound_source": "derived",
     "verified_inputs": 16,
     "exhaustive": true,
     "reps": 5,
-    "peak_rss_mb": 93.10546875,
-    "import_rss_mb": 83.328125
+    "peak_rss_mb": 89.68359375,
+    "import_rss_mb": 83.35546875
    },
    "search": {
     "known_m": {
@@ -270,18 +273,18 @@
    "device": {},
    "execution": {
     "cold": {
-     "wall": 0.5108056540000234,
+     "wall": 0.5870291370000587,
      "oracle_source": "built and verified",
-     "oracle": 0.065,
-     "simulate": 0.0527,
-     "grover": 0.0014,
+     "oracle": 0.0612,
+     "simulate": 0.0546,
+     "grover": 0.0024,
      "answer_check": "ok"
     },
     "warm": {
-     "wall": 0.40650480500005415,
+     "wall": 0.466351799999984,
      "oracle_source": "from the cache",
      "oracle": 0.0016,
-     "simulate": 0.0342,
+     "simulate": 0.0383,
      "grover": 0.0014,
      "answer_check": "ok"
     }
@@ -293,17 +296,18 @@
    "kind": "none",
    "solutions": 0,
    "construction": {
-    "compile": 0.027749128999971617,
-    "loop_bound": 0.011474883999994745,
-    "verify": 0.004658167000002322,
-    "total": 0.05149781299996903,
-    "translate": 0.007739154999512721,
+    "compile": 0.030028506000007837,
+    "loop_bound": 0.0,
+    "verify": 0.004357749999940097,
+    "total": 0.0407644160000018,
+    "translate": 0.006410057999914898,
     "loop_bound_value": 5,
+    "loop_bound_source": "derived",
     "verified_inputs": 64,
     "exhaustive": true,
     "reps": 5,
-    "peak_rss_mb": 93.3984375,
-    "import_rss_mb": 83.3125
+    "peak_rss_mb": 89.953125,
+    "import_rss_mb": 83.3359375
    },
    "search": {
     "bbht": {
@@ -339,19 +343,19 @@
    "device": {},
    "execution": {
     "cold": {
-     "wall": 0.6256950599999982,
+     "wall": 0.5866448279999759,
      "oracle_source": "built and verified",
-     "oracle": 0.1216,
-     "simulate": 0.0574,
-     "grover": 0.0063,
+     "oracle": 0.0726,
+     "simulate": 0.0536,
+     "grover": 0.0052,
      "answer_check": "none"
     },
     "warm": {
-     "wall": 0.44704993600009857,
+     "wall": 0.44591148900008193,
      "oracle_source": "from the cache",
-     "oracle": 0.002,
-     "simulate": 0.0395,
-     "grover": 0.0037,
+     "oracle": 0.0017,
+     "simulate": 0.0377,
+     "grover": 0.0049,
      "answer_check": "none"
     }
    }
@@ -362,17 +366,18 @@
    "kind": "one",
    "solutions": 1,
    "construction": {
-    "compile": 0.02951336099999935,
-    "loop_bound": 0.008897874999775013,
-    "verify": 0.0032977810000147656,
-    "total": 0.04981534699993517,
-    "translate": 0.0057547809997231525,
+    "compile": 0.03272581999999602,
+    "loop_bound": 0.0,
+    "verify": 0.00424458300005881,
+    "total": 0.04226462000008269,
+    "translate": 0.005404672999816285,
     "loop_bound_value": 5,
+    "loop_bound_source": "derived",
     "verified_inputs": 64,
     "exhaustive": true,
     "reps": 5,
-    "peak_rss_mb": 93.41015625,
-    "import_rss_mb": 83.44140625
+    "peak_rss_mb": 90.0,
+    "import_rss_mb": 83.296875
    },
    "search": {
     "known_m": {
@@ -446,18 +451,18 @@
    },
    "execution": {
     "cold": {
-     "wall": 0.5382636699999921,
+     "wall": 0.5138679660000207,
      "oracle_source": "built and verified",
-     "oracle": 0.0789,
-     "simulate": 0.0397,
-     "grover": 0.0013,
+     "oracle": 0.0538,
+     "simulate": 0.0413,
+     "grover": 0.0012,
      "answer_check": "ok"
     },
     "warm": {
-     "wall": 0.4032073280000077,
+     "wall": 0.47112653700003193,
      "oracle_source": "from the cache",
-     "oracle": 0.0018,
-     "simulate": 0.0383,
+     "oracle": 0.0019,
+     "simulate": 0.037,
      "grover": 0.0013,
      "answer_check": "ok"
     }
@@ -469,17 +474,18 @@
    "kind": "none",
    "solutions": 0,
    "construction": {
-    "compile": 0.03091857499998696,
-    "loop_bound": 0.03275262000033763,
-    "verify": 0.008735147000038523,
-    "total": 0.08233264000000418,
-    "translate": 0.007826344999557477,
+    "compile": 0.0327661869999929,
+    "loop_bound": 0.0,
+    "verify": 0.007829194999999345,
+    "total": 0.04617715799997768,
+    "translate": 0.005908745000056115,
     "loop_bound_value": 7,
+    "loop_bound_source": "derived",
     "verified_inputs": 256,
     "exhaustive": true,
     "reps": 5,
-    "peak_rss_mb": 93.73828125,
-    "import_rss_mb": 83.33203125
+    "peak_rss_mb": 90.1484375,
+    "import_rss_mb": 83.328125
    },
    "search": {
     "bbht": {
@@ -515,19 +521,19 @@
    "device": {},
    "execution": {
     "cold": {
-     "wall": 0.6754951599999686,
+     "wall": 0.538417834000029,
      "oracle_source": "built and verified",
-     "oracle": 0.1773,
-     "simulate": 0.0384,
-     "grover": 0.0047,
+     "oracle": 0.0795,
+     "simulate": 0.0406,
+     "grover": 0.0041,
      "answer_check": "none"
     },
     "warm": {
-     "wall": 0.4580709650000472,
+     "wall": 0.4594960770000398,
      "oracle_source": "from the cache",
-     "oracle": 0.0023,
-     "simulate": 0.0414,
-     "grover": 0.0046,
+     "oracle": 0.0022,
+     "simulate": 0.0503,
+     "grover": 0.0045,
      "answer_check": "none"
     }
    }
@@ -538,17 +544,18 @@
    "kind": "one",
    "solutions": 1,
    "construction": {
-    "compile": 0.036470176000079846,
-    "loop_bound": 0.03888132799875166,
-    "verify": 0.008721112999978686,
-    "total": 0.09545076200004132,
-    "translate": 0.008099919001665512,
+    "compile": 0.025672024999948917,
+    "loop_bound": 0.0,
+    "verify": 0.008454201000063222,
+    "total": 0.04001720100006878,
+    "translate": 0.006013219999886132,
     "loop_bound_value": 7,
+    "loop_bound_source": "derived",
     "verified_inputs": 256,
     "exhaustive": true,
     "reps": 5,
-    "peak_rss_mb": 93.66015625,
-    "import_rss_mb": 83.30859375
+    "peak_rss_mb": 90.171875,
+    "import_rss_mb": 83.30078125
    },
    "search": {
     "known_m": {
@@ -607,7 +614,7 @@
      "two_qubit_unrouted": 7032,
      "routing_overhead": 2.8859499431171787,
      "depth": 38182,
-     "transpile_seconds": 0.37
+     "transpile_seconds": 0.31
     },
     "hand": {
      "fits": true,
@@ -617,24 +624,24 @@
      "two_qubit_unrouted": 2424,
      "routing_overhead": 2.9174917491749173,
      "depth": 12026,
-     "transpile_seconds": 0.11
+     "transpile_seconds": 0.12
     }
    },
    "execution": {
     "cold": {
-     "wall": 0.7523578859999134,
+     "wall": 0.572033524999938,
      "oracle_source": "built and verified",
-     "oracle": 0.1748,
-     "simulate": 0.0376,
-     "grover": 0.0027,
+     "oracle": 0.0788,
+     "simulate": 0.0454,
+     "grover": 0.0028,
      "answer_check": "ok"
     },
     "warm": {
-     "wall": 0.5431703350000134,
+     "wall": 0.41892759899997145,
      "oracle_source": "from the cache",
-     "oracle": 0.0031,
-     "simulate": 0.049,
-     "grover": 0.0045,
+     "oracle": 0.0019,
+     "simulate": 0.0415,
+     "grover": 0.0028,
      "answer_check": "ok"
     }
    }
@@ -645,17 +652,18 @@
    "kind": "none",
    "solutions": 0,
    "construction": {
-    "compile": 0.037469469000029676,
-    "loop_bound": 0.16781804099787223,
-    "verify": 0.038468937999937225,
-    "total": 0.260623416000044,
-    "translate": 0.013873554995484483,
+    "compile": 0.02731515599998602,
+    "loop_bound": 0.0,
+    "verify": 0.029385694999973566,
+    "total": 0.06383943500009082,
+    "translate": 0.007415055000137727,
     "loop_bound_value": 9,
+    "loop_bound_source": "derived",
     "verified_inputs": 1024,
     "exhaustive": true,
     "reps": 5,
-    "peak_rss_mb": 96.50390625,
-    "import_rss_mb": 83.40625
+    "peak_rss_mb": 90.51171875,
+    "import_rss_mb": 83.421875
    },
    "search": {
     "bbht": {
@@ -691,19 +699,19 @@
    "device": {},
    "execution": {
     "cold": {
-     "wall": 0.9612799970000196,
+     "wall": 0.5955472389999841,
      "oracle_source": "built and verified",
-     "oracle": 0.4739,
-     "simulate": 0.0362,
-     "grover": 0.0047,
+     "oracle": 0.1204,
+     "simulate": 0.0443,
+     "grover": 0.0052,
      "answer_check": "none"
     },
     "warm": {
-     "wall": 0.40918335200001366,
+     "wall": 0.4449295100000654,
      "oracle_source": "from the cache",
-     "oracle": 0.0024,
-     "simulate": 0.0371,
-     "grover": 0.0048,
+     "oracle": 0.0026,
+     "simulate": 0.0411,
+     "grover": 0.0053,
      "answer_check": "none"
     }
    }
@@ -714,16 +722,17 @@
    "kind": "one",
    "solutions": 1,
    "construction": {
-    "compile": 0.02861919100007526,
-    "loop_bound": 0.15705004400035705,
-    "verify": 0.028882809000037923,
-    "total": 0.24012566099997912,
-    "translate": 0.01173280499995144,
+    "compile": 0.028138277000039125,
+    "loop_bound": 0.0,
+    "verify": 0.028135107000025528,
+    "total": 0.06450147499992909,
+    "translate": 0.007305578000000423,
     "loop_bound_value": 9,
+    "loop_bound_source": "derived",
     "verified_inputs": 1024,
     "exhaustive": true,
     "reps": 5,
-    "peak_rss_mb": 96.4609375,
+    "peak_rss_mb": 90.63671875,
     "import_rss_mb": 83.28125
    },
    "search": {
@@ -783,7 +792,7 @@
      "two_qubit_unrouted": 9494,
      "routing_overhead": 2.9399620813145146,
      "depth": 51719,
-     "transpile_seconds": 0.52
+     "transpile_seconds": 0.42
     },
     "hand": {
      "fits": true,
@@ -798,19 +807,19 @@
    },
    "execution": {
     "cold": {
-     "wall": 0.7988323780000428,
+     "wall": 0.5857982159999437,
      "oracle_source": "built and verified",
-     "oracle": 0.3453,
-     "simulate": 0.032,
-     "grover": 0.0023,
+     "oracle": 0.1151,
+     "simulate": 0.0404,
+     "grover": 0.0029,
      "answer_check": "ok"
     },
     "warm": {
-     "wall": 0.4587212039999713,
+     "wall": 0.39806597200004035,
      "oracle_source": "from the cache",
-     "oracle": 0.0028,
-     "simulate": 0.0428,
-     "grover": 0.0031,
+     "oracle": 0.0022,
+     "simulate": 0.0377,
+     "grover": 0.003,
      "answer_check": "ok"
     }
    }
@@ -821,17 +830,18 @@
    "kind": "none",
    "solutions": 0,
    "construction": {
-    "compile": 0.03707958300003611,
-    "loop_bound": 0.6729241910032897,
-    "verify": 0.11027759299997797,
-    "total": 0.8389639020000459,
-    "translate": 0.02146969899808937,
+    "compile": 0.025395086000003175,
+    "loop_bound": 0.0,
+    "verify": 0.1137198049999597,
+    "total": 0.15657436800006508,
+    "translate": 0.01004691800017099,
     "loop_bound_value": 11,
+    "loop_bound_source": "derived",
     "verified_inputs": 4096,
     "exhaustive": true,
     "reps": 5,
-    "peak_rss_mb": 107.078125,
-    "import_rss_mb": 83.4453125
+    "peak_rss_mb": 91.63671875,
+    "import_rss_mb": 83.30859375
    },
    "search": {
     "bbht": {
@@ -867,19 +877,19 @@
    "device": {},
    "execution": {
     "cold": {
-     "wall": 2.2533107489999793,
+     "wall": 0.693298120999998,
      "oracle_source": "built and verified",
-     "oracle": 1.7838,
-     "simulate": 0.0432,
-     "grover": 0.0076,
+     "oracle": 0.2662,
+     "simulate": 0.0392,
+     "grover": 0.0068,
      "answer_check": "none"
     },
     "warm": {
-     "wall": 0.48413980200007245,
+     "wall": 0.4929114410000466,
      "oracle_source": "from the cache",
-     "oracle": 0.0038,
-     "simulate": 0.0485,
-     "grover": 0.0078,
+     "oracle": 0.0032,
+     "simulate": 0.0457,
+     "grover": 0.0077,
      "answer_check": "none"
     }
    }
@@ -890,17 +900,18 @@
    "kind": "one",
    "solutions": 1,
    "construction": {
-    "compile": 0.034100204999958805,
-    "loop_bound": 0.6399828750035113,
-    "verify": 0.10809429200003251,
-    "total": 0.804905592999944,
-    "translate": 0.020542061004675816,
+    "compile": 0.02858153299996502,
+    "loop_bound": 0.0,
+    "verify": 0.11023728700001811,
+    "total": 0.148495032000028,
+    "translate": 0.00967659699995238,
     "loop_bound_value": 11,
+    "loop_bound_source": "derived",
     "verified_inputs": 4096,
     "exhaustive": true,
     "reps": 5,
-    "peak_rss_mb": 107.15625,
-    "import_rss_mb": 83.3125
+    "peak_rss_mb": 91.69140625,
+    "import_rss_mb": 83.421875
    },
    "search": {
     "known_m": {
@@ -959,7 +970,7 @@
      "two_qubit_unrouted": 12536,
      "routing_overhead": 2.922862156987875,
      "depth": 69621,
-     "transpile_seconds": 0.59
+     "transpile_seconds": 0.61
     },
     "hand": {
      "fits": true,
@@ -969,24 +980,24 @@
      "two_qubit_unrouted": 4954,
      "routing_overhead": 3.0329027048849415,
      "depth": 27275,
-     "transpile_seconds": 0.23
+     "transpile_seconds": 0.17
     }
    },
    "execution": {
     "cold": {
-     "wall": 2.2668981769999164,
+     "wall": 0.7006536740000229,
      "oracle_source": "built and verified",
-     "oracle": 1.7939,
-     "simulate": 0.0452,
-     "grover": 0.006,
+     "oracle": 0.2762,
+     "simulate": 0.046,
+     "grover": 0.0057,
      "answer_check": "ok"
     },
     "warm": {
-     "wall": 0.4822910350000029,
+     "wall": 0.4531356489999325,
      "oracle_source": "from the cache",
-     "oracle": 0.0032,
-     "simulate": 0.0482,
-     "grover": 0.0069,
+     "oracle": 0.0029,
+     "simulate": 0.0561,
+     "grover": 0.0089,
      "answer_check": "ok"
     }
    }
@@ -997,17 +1008,18 @@
    "kind": "several",
    "solutions": 6,
    "construction": {
-    "compile": 0.03748020200009705,
-    "loop_bound": 0.586339943002713,
-    "verify": 0.10663275399997474,
-    "total": 0.7560791900000368,
-    "translate": 0.01957264799727909,
+    "compile": 0.028956113999925037,
+    "loop_bound": 0.0,
+    "verify": 0.11171561799994834,
+    "total": 0.15218576499989922,
+    "translate": 0.009852532999957475,
     "loop_bound_value": 11,
+    "loop_bound_source": "derived",
     "verified_inputs": 4096,
     "exhaustive": true,
     "reps": 5,
-    "peak_rss_mb": 106.99609375,
-    "import_rss_mb": 83.34765625
+    "peak_rss_mb": 91.65625,
+    "import_rss_mb": 83.328125
    },
    "search": {
     "known_m": {
@@ -1055,19 +1067,19 @@
    "device": {},
    "execution": {
     "cold": {
-     "wall": 2.1492750450000813,
+     "wall": 0.7133690260000094,
      "oracle_source": "built and verified",
-     "oracle": 1.7251,
-     "simulate": 0.0371,
-     "grover": 0.0019,
+     "oracle": 0.2665,
+     "simulate": 0.0377,
+     "grover": 0.0018,
      "answer_check": "ok"
     },
     "warm": {
-     "wall": 0.4207019790000004,
+     "wall": 0.44242080399999395,
      "oracle_source": "from the cache",
-     "oracle": 0.003,
-     "simulate": 0.0449,
-     "grover": 0.002,
+     "oracle": 0.0033,
+     "simulate": 0.0487,
+     "grover": 0.0022,
      "answer_check": "ok"
     }
    }

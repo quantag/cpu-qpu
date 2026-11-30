@@ -344,11 +344,12 @@ Unrolling needs a bound, and a symbolic execution can also reach states the circ
 (a table read outside the table). The logic network computes, for every input, a flag that is 1 exactly
 when the input needs more iterations than were unrolled (`unfinished`), and one for a table index out
 of range (`out_of_range`). Both are part of the circuit (register `f`). A bound is accepted in one of
-three ways:
+four ways:
 
 | bound | how it is established | circuit | at run time |
 |---|---|---|---|
 | exhaustive | the function is run on every input of the domain (domain ≤ 2^16 inputs) | flags proven 0 | nothing to check |
+| derived *(exists)* | the loops are unrolled until every path has returned; this ends only when every loop's exit is decided by constants (a counted loop, or a value the logic network folds to a constant, such as an input divided by 10 a few times). No path is left unfinished, so `unfinished` is the constant 0 by construction, for any width | flags proven 0 (`unfinished`; `out_of_range` still needs one of the other rows when there are tables) | nothing to check |
 | proven | a SAT check shows that `unfinished` and `out_of_range` are 0 for every input of the domain | flags proven 0 | nothing to check |
 | explicit or sampled | `QCPU_LOOP_BOUND(n)` on the function, or the bound measured on sampled inputs | flags kept | the wrapper reads `f`; a set flag fails the call with status `QCPU_INCOMPLETE` |
 
