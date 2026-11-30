@@ -1271,6 +1271,9 @@ def _explain(rt, e):
     return text
 
 
+_ORACLES = {}                                             # phase_oracle's cache in this process: key -> oracle
+
+
 def phase_oracle(rt, fn, name, bits, kind="QSEARCH"):
     """qoracle's phase oracle of f, from the program's machine code at the program's own addresses.
 
@@ -1293,7 +1296,7 @@ def phase_oracle(rt, fn, name, bits, kind="QSEARCH"):
     for a, _, _ in data:
         h.update(a.to_bytes(8, "little"))
     key = h.hexdigest()
-    cache = rt.__dict__.setdefault("oracles", {})
+    cache = _ORACLES                                       # rt may be a class (tools/qarm_oracle.py's Rt)
     disk = os.environ.get("QARM_ORACLE_CACHE")
     path = os.path.join(disk, key + ".json") if disk else None
     rt.oracle_cached = True
