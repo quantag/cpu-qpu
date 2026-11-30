@@ -1,0 +1,306 @@
+{
+ "family": "bounded subset sum",
+ "seed": 20261130,
+ "max_weight": {
+  "4": 15,
+  "6": 31,
+  "8": 63,
+  "10": 127,
+  "12": 255
+ },
+ "widths": [
+  4,
+  6,
+  8,
+  10,
+  12
+ ],
+ "contract": "find any x with sum of W[i] over set bits == T and popcount(x) <= K; or report none found",
+ "instances": [
+  {
+   "name": "bss4_none",
+   "width": 4,
+   "kind": "none",
+   "W": [
+    10,
+    10,
+    13,
+    10
+   ],
+   "T": 16,
+   "K": 2,
+   "solutions": 0,
+   "first_solution": null
+  },
+  {
+   "name": "bss4_one",
+   "width": 4,
+   "kind": "one",
+   "W": [
+    10,
+    10,
+    13,
+    10
+   ],
+   "T": 13,
+   "K": 2,
+   "solutions": 1,
+   "first_solution": 4
+  },
+  {
+   "name": "bss4_several",
+   "width": 4,
+   "kind": "several",
+   "W": [
+    10,
+    10,
+    13,
+    10
+   ],
+   "T": 10,
+   "K": 2,
+   "solutions": 3,
+   "first_solution": 1
+  },
+  {
+   "name": "bss6_none",
+   "width": 6,
+   "kind": "none",
+   "W": [
+    17,
+    8,
+    25,
+    17,
+    18,
+    31
+   ],
+   "T": 21,
+   "K": 3,
+   "solutions": 0,
+   "first_solution": null
+  },
+  {
+   "name": "bss6_one",
+   "width": 6,
+   "kind": "one",
+   "W": [
+    17,
+    8,
+    25,
+    17,
+    18,
+    31
+   ],
+   "T": 49,
+   "K": 3,
+   "solutions": 1,
+   "first_solution": 48
+  },
+  {
+   "name": "bss6_several",
+   "width": 6,
+   "kind": "several",
+   "W": [
+    17,
+    8,
+    25,
+    17,
+    18,
+    31
+   ],
+   "T": 43,
+   "K": 3,
+   "solutions": 3,
+   "first_solution": 19
+  },
+  {
+   "name": "bss8_none",
+   "width": 8,
+   "kind": "none",
+   "W": [
+    35,
+    63,
+    23,
+    40,
+    11,
+    58,
+    41,
+    40
+   ],
+   "T": 88,
+   "K": 4,
+   "solutions": 0,
+   "first_solution": null
+  },
+  {
+   "name": "bss8_one",
+   "width": 8,
+   "kind": "one",
+   "W": [
+    35,
+    63,
+    23,
+    40,
+    11,
+    58,
+    41,
+    40
+   ],
+   "T": 76,
+   "K": 4,
+   "solutions": 1,
+   "first_solution": 65
+  },
+  {
+   "name": "bss8_several",
+   "width": 8,
+   "kind": "several",
+   "W": [
+    35,
+    63,
+    23,
+    40,
+    11,
+    58,
+    41,
+    40
+   ],
+   "T": 115,
+   "K": 4,
+   "solutions": 4,
+   "first_solution": 82
+  },
+  {
+   "name": "bss10_none",
+   "width": 10,
+   "kind": "none",
+   "W": [
+    70,
+    1,
+    106,
+    9,
+    66,
+    50,
+    39,
+    46,
+    40,
+    112
+   ],
+   "T": 132,
+   "K": 5,
+   "solutions": 0,
+   "first_solution": null
+  },
+  {
+   "name": "bss10_one",
+   "width": 10,
+   "kind": "one",
+   "W": [
+    70,
+    1,
+    106,
+    9,
+    66,
+    50,
+    39,
+    46,
+    40,
+    112
+   ],
+   "T": 109,
+   "K": 5,
+   "solutions": 1,
+   "first_solution": 65
+  },
+  {
+   "name": "bss10_several",
+   "width": 10,
+   "kind": "several",
+   "W": [
+    70,
+    1,
+    106,
+    9,
+    66,
+    50,
+    39,
+    46,
+    40,
+    112
+   ],
+   "T": 195,
+   "K": 5,
+   "solutions": 5,
+   "first_solution": 57
+  },
+  {
+   "name": "bss12_none",
+   "width": 12,
+   "kind": "none",
+   "W": [
+    191,
+    220,
+    137,
+    132,
+    60,
+    175,
+    124,
+    246,
+    6,
+    253,
+    121,
+    134
+   ],
+   "T": 339,
+   "K": 6,
+   "solutions": 0,
+   "first_solution": null
+  },
+  {
+   "name": "bss12_one",
+   "width": 12,
+   "kind": "one",
+   "W": [
+    191,
+    220,
+    137,
+    132,
+    60,
+    175,
+    124,
+    246,
+    6,
+    253,
+    121,
+    134
+   ],
+   "T": 332,
+   "K": 6,
+   "solutions": 1,
+   "first_solution": 2328
+  },
+  {
+   "name": "bss12_several",
+   "width": 12,
+   "kind": "several",
+   "W": [
+    191,
+    220,
+    137,
+    132,
+    60,
+    175,
+    124,
+    246,
+    6,
+    253,
+    121,
+    134
+   ],
+   "T": 638,
+   "K": 6,
+   "solutions": 6,
+   "first_solution": 2108
+  }
+ ]
+}

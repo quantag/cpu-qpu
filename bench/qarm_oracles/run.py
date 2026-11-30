@@ -1,0 +1,256 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Quantag IT Solutions GmbH
+"""The oracle study's first measurements (WP0 reproduction, WP1 table): bench/qarm_oracles/README.md.
+
+For every instance in instances.json:
+  generated   qoracle's phase oracle of predicates/bounded_subset_sum.c, the instance compiled in as constants
+  library     manual.py's oracle, assembled from Qiskit's circuit library
+  application app/bss_search.c, one AArch64 executable reading the instance at run time: on a plain CPU (QEMU
+              without a plugin: qarm_search's classical path) and under qarm_exec.py (QSEARCH: the runtime
+              builds the oracle from the machine code and the instance in memory)
+Both oracles are checked here, independently of qoracle's own verification: run as bit planes on every input
+(X, CNOT, Toffoli, Z only), their signs must equal the reference predicate and every work qubit must return to 0.
+Qubits, gates, Toffoli count and depth are counted by this script, the same way for both.
+
+Then the refusal boundary (predicates/unsupported.c), and a manifest of the environment.
+
+    python3 bench/qarm_oracles/run.py [--out bench/qarm_oracles/results]
+Needs qoracle (importable), clang with the AArch64 target, aarch64-linux-gnu-gcc, and QEMU user mode
+(QARM_QEMU, or qemu-aarch64 on PATH)."""
+import argparse
+import json
+import os
+import platform
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(HERE))
+sys.path.insert(0, HERE)
+sys.path.insert(0, ROOT)
+import instances  # noqa: E402
+import manual  # noqa: E402
+import qarm_exec  # noqa: E402
+
+
+def sh(cmd, **kw):
+    return subprocess.run(cmd, capture_output=True, text=True, **kw)
+
+
+def counts(c):
+    """qubits, gates by kind, Toffoli, T (7 per Toffoli), depth: the same accounting for every oracle."""
+    level = [0] * c["n"]
+    kinds = {"x": 0, "cx": 0, "ccx": 0, "z": 0}
+    for g in c["list"]:
+        if g[0] == "gphase":
+            continue
+        kinds[g[0]] += 1
+        qs = g[1:]
+        t = max(level[q] for q in qs) + 1
+        for q in qs:
+            level[q] = t
+    return {"qubits": c["n"], "gates": sum(kinds.values()), "toffoli": kinds["ccx"], "cnot": kinds["cx"],
+            "x": kinds["x"], "z": kinds["z"], "t_count": 7 * kinds["ccx"], "depth": max(level) if level else 0}
+
+
+def check(c, inst):
+    """Independent verification: signs on every input against the reference, work qubits back to 0."""
+    try:
+        sign = qarm_exec.oracle_signs(c, inst["width"])
+    except qarm_exec.QarmError as e:
+        return str(e)
+    bad = [x for x in range(1 << inst["width"])
+           if (sign[x] == -1) != instances.feasible(inst["W"], inst["T"], inst["K"], x)]
+    return "ok" if not bad else f"wrong sign for x = {bad[:5]}"
+
+
+def generated(inst, d):
+    import qoracle
+    src = os.path.join(d, inst["name"] + ".c")
+    w = ", ".join(map(str, inst["W"]))
+    open(src, "w").write(f"#define N {inst['width']}\nstatic const int W[N] = {{{w}}};\n"
+                         f"#define T {inst['T']}\n#define K {inst['K']}\n"
+                         + open(os.path.join(HERE, "predicates", "bounded_subset_sum.c")).read())
+    t0 = time.perf_counter()
+    o = qoracle.build(src, "feasible", [f"x:{inst['width']}"], mode="phase")
+    secs = time.perf_counter() - t0
+    c = o.circuit
+    circ = {"n": c.nqubits, "first": dict((n, f) for n, f, _ in c.regs)["x"], "list": c.gates}
+    r = o.report
+    return dict(counts(circ), seconds=round(secs, 3), check=check(circ, inst),
+                qoracle_report={k: r[k] for k in ("qubits", "toffoli", "depth", "loop_bound", "loop_bound_source",
+                                                   "and_nodes", "xor_nodes") if k in r},
+                qoracle_verification=r["verification"])
+
+
+def library(inst):
+    t0 = time.perf_counter()
+    circ = manual.build(inst["W"], inst["T"], inst["K"])
+    secs = time.perf_counter() - t0
+    return dict(counts(circ), seconds=round(secs, 3), check=check(circ, inst), sum_bits=circ["sum_bits"],
+                count_bits=circ["count_bits"])
+
+
+def application(inst, exe, qemu):
+    args = [str(inst["width"]), str(inst["T"]), str(inst["K"])] + [str(w) for w in inst["W"]]
+    out = {}
+    t0 = time.perf_counter()
+    p = sh(qemu + [exe] + args)
+    out["cpu"] = {"stdout": p.stdout.strip(), "seconds": round(time.perf_counter() - t0, 3)}
+    t0 = time.perf_counter()
+    p = sh([sys.executable, os.path.join(ROOT, "qarm_exec.py"), exe] + args, env=dict(os.environ, QCPU_SEED="1"))
+    note = re.search(r"\[qarm: (QSEARCH .*)\]", p.stderr)
+    m = re.search(r"(\d+)-qubit, (\d+)-gate oracle", p.stderr)
+    calls = re.search(r"(\d+) oracle calls (?:in|\()(\d+)? ?rounds?", p.stderr) or re.search(r"(\d+) oracle calls", p.stderr)
+    out["qarm_exec"] = {"stdout": p.stdout.strip(), "seconds": round(time.perf_counter() - t0, 3),
+                        "note": note.group(1) if note else p.stderr.strip()[-300:],
+                        "oracle_qubits": int(m[1]) if m else None, "oracle_gates": int(m[2]) if m else None,
+                        "oracle_calls": int(calls[1]) if calls else None}
+    for k in ("cpu", "qarm_exec"):
+        s = out[k]["stdout"]
+        f = re.search(r"found (\d+) check (\w+)", s)
+        out[k]["answer"] = int(f[1]) if f else None
+        out[k]["answer_check"] = f[2] if f else ("none" if "none" in s else "?")
+        out[k]["path"] = (re.search(r"path (\w+)", s) or [None, None])[1]
+    out["executable_sha256"] = sha256(exe)
+    return out
+
+
+def sha256(path):
+    import hashlib
+    return hashlib.sha256(open(path, "rb").read()).hexdigest()
+
+
+def refusals(exe, qemu):
+    p = sh([sys.executable, os.path.join(ROOT, "qarm_exec.py"), exe])
+    cpu = sh(qemu + [exe]).stdout.split("\n")
+    rows = []
+    for line, reason in zip(p.stdout.strip().split("\n"),
+                            re.findall(r"QSEARCH (\w+)[,:] (.*)\]$", p.stderr, re.M)):
+        rows.append({"function": reason[0], "runtime": reason[1], "program_output": line,
+                     "same_as_cpu": line in cpu})
+    return rows
+
+
+def manifest():
+    def first(cmd):
+        try:
+            return sh(cmd).stdout.splitlines()[0]
+        except (OSError, IndexError):
+            return None
+
+    def rev(path):
+        head = first(["git", "-C", path, "rev-parse", "HEAD"])
+        dirty = sh(["git", "-C", path, "status", "--porcelain", "--untracked-files=no"]).stdout.strip()
+        return head and head + ("-dirty" if dirty else "")
+
+    import importlib.metadata as md
+    vers = {}
+    for p in ("qiskit", "numpy", "unicorn", "capstone", "lief"):
+        try:
+            vers[p] = md.version(p)
+        except md.PackageNotFoundError:
+            vers[p] = None
+    import qoracle
+    cpu = next((l.split(":", 1)[1].strip() for l in open("/proc/cpuinfo") if l.startswith("model name")), None) \
+        if os.path.exists("/proc/cpuinfo") else platform.processor()
+    def installed_rev(dist):
+        """The commit pip installed a package from (its direct_url.json), when it was installed from git."""
+        try:
+            url = json.loads(md.distribution(dist).read_text("direct_url.json") or "{}")
+            return url.get("vcs_info", {}).get("commit_id")
+        except md.PackageNotFoundError:
+            return None
+
+    qrev = rev(os.path.dirname(os.path.dirname(qoracle.__file__))) or installed_rev("qoracle")
+    return {"cpu_qpu_revision": rev(ROOT), "qoracle_revision": qrev,
+            "qoracle_path": os.path.dirname(qoracle.__file__), "os": platform.platform(), "cpu": cpu,
+            "cores": os.cpu_count(), "python": platform.python_version(), "packages": vers,
+            "clang": first(["clang", "--version"]), "aarch64_gcc": first(["aarch64-linux-gnu-gcc", "--version"]),
+            "app_flags": "aarch64-linux-gnu-gcc -O1 -iquote include", "qoracle_flags": "clang -O1 (qoracle's default)",
+            "qemu": first([qemu_cmd()[0], "--version"]), "seeds": {"instances": instances.SEED, "QCPU_SEED": 1}}
+
+
+def qemu_cmd():
+    q = os.environ.get("QARM_QEMU") or shutil.which("qemu-aarch64")
+    if not q:
+        raise SystemExit("needs QEMU user mode: QARM_QEMU or qemu-aarch64 on PATH")
+    return [q] + ([] if platform.machine() == "aarch64" else ["-L", "/usr/aarch64-linux-gnu"])
+
+
+def write_md(path, res):
+    L = ["# Oracle study: first measurements (WP1)", "",
+         f"cpu-qpu {(res['manifest']['cpu_qpu_revision'] or 'unknown')[:7]}, "
+         f"qoracle {(res['manifest']['qoracle_revision'] or 'unknown')[:7]}; "
+         f"{res['manifest']['cpu']}, {res['manifest']['cores']} cores. Produced by `python3 bench/qarm_oracles/run.py`. "
+         "Every oracle below was checked by this script on every input (signs equal the reference predicate, "
+         "work qubits back to 0), independently of qoracle's own check.", "",
+         "## Phase oracles: generated from the C function vs assembled from Qiskit's library", "",
+         "Both in X, CNOT, Toffoli, Z; T count at 7 per Toffoli; depth over that gate set, unrouted.", "",
+         "| instance | width | solutions | generated: qubits | Toffoli | depth | library: qubits | Toffoli | depth "
+         "| qubits gen/lib | Toffoli gen/lib | checks |", "|---|---|---|---|---|---|---|---|---|---|---|---|"]
+    for r in res["rows"]:
+        g, l = r["generated"], r["library"]
+        L.append(f"| {r['name']} | {r['width']} | {r['solutions']} | {g['qubits']} | {g['toffoli']} | {g['depth']} | "
+                 f"{l['qubits']} | {l['toffoli']} | {l['depth']} | {g['qubits'] / l['qubits']:.1f} | "
+                 f"{g['toffoli'] / l['toffoli']:.2f} | {g['check']}, {l['check']} |")
+    L += ["", "## The application: one executable, instance read at run time", "",
+          "| instance | CPU path | answer | QSEARCH oracle (runtime instance) | answer | oracle calls | check | "
+          "qarm_exec wall |", "|---|---|---|---|---|---|---|---|"]
+    for r in res["rows"]:
+        a = r["application"]
+        c, q = a["cpu"], a["qarm_exec"]
+        L.append(f"| {r['name']} | {c['path']} | {c['answer'] if c['answer'] is not None else 'none'} | "
+                 f"{q['oracle_qubits']} qubits, {q['oracle_gates']} gates | "
+                 f"{q['answer'] if q['answer'] is not None else 'none'} | {q['oracle_calls']} | "
+                 f"{c['answer_check']}, {q['answer_check']} | {q['seconds']} s |")
+    L += ["", "## Refusals (predicates/unsupported.c through QSEARCH)", "",
+          "| function | runtime | program output | as on the CPU |", "|---|---|---|---|"]
+    for r in res["refusals"]:
+        L.append(f"| {r['function']} | {r['runtime']} | {r['program_output']} | {'yes' if r['same_as_cpu'] else 'NO'} |")
+    open(path, "w").write("\n".join(L) + "\n")
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    ap.add_argument("--out", default=os.path.join(HERE, "results"))
+    ap.add_argument("--widths", default=None, help="comma-separated widths (default: all)")
+    a = ap.parse_args()
+    data = json.load(open(os.path.join(HERE, "instances.json")))
+    assert data == json.loads(json.dumps(instances.generate())), "instances.json differs from instances.py: regenerate"
+    widths = {int(w) for w in a.widths.split(",")} if a.widths else None
+    qemu = qemu_cmd()
+    res = {"manifest": manifest(), "rows": []}
+    with tempfile.TemporaryDirectory() as d:
+        exe, uns = os.path.join(d, "bss_search"), os.path.join(d, "unsupported_search")
+        for src, out in (("bss_search.c", exe), ("unsupported_search.c", uns)):
+            p = sh(["aarch64-linux-gnu-gcc", "-O1", "-iquote", os.path.join(ROOT, "include"),
+                    os.path.join(HERE, "app", src), "-o", out])
+            if p.returncode:
+                raise SystemExit(p.stderr)
+        for inst in data["instances"]:
+            if widths and inst["width"] not in widths:
+                continue
+            row = {k: inst[k] for k in ("name", "width", "kind", "solutions", "W", "T", "K")}
+            row["generated"] = generated(inst, d)
+            row["library"] = library(inst)
+            row["application"] = application(inst, exe, qemu)
+            res["rows"].append(row)
+            g, l, q = row["generated"], row["library"], row["application"]["qarm_exec"]
+            print(f"{inst['name']}: generated {g['qubits']} qubits {g['toffoli']} Toffoli ({g['check']}); library "
+                  f"{l['qubits']} qubits {l['toffoli']} Toffoli ({l['check']}); QSEARCH {q['answer']} "
+                  f"({q['answer_check']}), oracle {q['oracle_qubits']} qubits", flush=True)
+        res["refusals"] = refusals(uns, qemu)
+    os.makedirs(a.out, exist_ok=True)
+    json.dump(res, open(os.path.join(a.out, "wp1.json"), "w"), indent=1,
+              default=lambda o: o.item() if hasattr(o, "item") else str(o))     # numpy scalars
+    write_md(os.path.join(a.out, "wp1.md"), res)
+    print("wrote", os.path.join(a.out, "wp1.md"))
+
+
+if __name__ == "__main__":
+    main()

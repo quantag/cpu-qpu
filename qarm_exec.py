@@ -469,8 +469,9 @@ class Runtime:
         x, calls, rounds = grover(circuit, bits, lambda v: self.call(fn, v) == 1)
         if x is None:
             self.set_x(0, 2)
-            self.note(f"QSEARCH {name}, {bits} bits: Grover's search, nothing found in {calls} oracle calls "
-                      f"({rounds} rounds)")
+            self.note(f"QSEARCH {name}, {bits} bits: Grover's search with a {circuit['qubits']}-qubit, "
+                      f"{circuit['gates']}-gate oracle from {name}'s machine code: nothing found in {calls} oracle "
+                      f"calls ({rounds} rounds); none found within the search budget, not proven none")
         else:
             self.set_x(0, 1)
             self.set_x(3, x)
