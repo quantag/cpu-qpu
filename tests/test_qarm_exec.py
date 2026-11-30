@@ -264,8 +264,8 @@ def main():
                       {"backend": "ibm", "shots": 400, "options": {"channel": "local", "device": "fake_torino"}}):
                 p = sh(EXEC + ["--config", config(**c), exe4], check=False)
                 assert p.returncode == 0 and p.stdout == "Q-ARM QSEARCH: x = 3\n", (p.returncode, p.stdout, p.stderr)
-                m = re.search(r"QSEARCH is_three, 2 bits on (.+?): (\d+) qubits, 2 circuits .* job (\S+), .*: x = 3, "
-                              r"measured (\d+) times of 800", p.stderr)
+                m = re.search(r"QSEARCH is_three, 2 bits on (.+?): (\d+) qubits \(qubit reuse\), 2 circuits .* "
+                              r"job (\S+), .*: x = 3, measured (\d+) times of 800", p.stderr)
                 assert m and m.group(3) != "None", p.stderr
                 done.append(f"{m.group(1).replace('preview: ', '')} x = 3 ({int(m.group(4)) / 8:.0f}% of shots)")
             # an oracle larger than the device: declined (W0 = 0), the classical search answers; --strict stops

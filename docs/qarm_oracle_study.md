@@ -1,7 +1,8 @@
 # Reusing compiled functions as quantum oracles: the study
 
-**Status:** WP0 (the baseline audit), WP1 (the benchmark family), WP2 (the comparison paths), WP3 (correctness
-and semantic boundaries), WP4 (the complete cost) and WP5 (one improvement) are done, as of 30 November 2026. Nothing here claims a speedup. The numbers come from `bench/qarm_oracles`
+**Status:** WP0 to WP6 are done, as of 30 November 2026: the baseline audit, the benchmark family, the comparison
+paths, correctness and semantic boundaries, the complete cost, one improvement, and the same-executable
+demonstration. Section 9 answers the plan's presentation checklist. Nothing here claims a speedup. The numbers come from `bench/qarm_oracles`
 ([README](../bench/qarm_oracles/README.md)); the raw output is in `bench/qarm_oracles/results/` (`results.md`,
 `results.json`).
 
@@ -496,10 +497,48 @@ caught.
 **Routing.** Routing still adds SWAPs: the routing factor is 4.1–5.0 against 2.7–3.0 for the hand design. The
 generated oracle's values are spread out, so each Toffoli's operands are often far apart on the heavy-hex lattice.
 
-**Not yet adopted by the runtime.** `qarm_exec.py` and the QEMU helper still build without reuse.
-- **Simulation is not affected:** it is per input, and its cost follows the gate count.
-- **The QPU path would benefit:** a reused oracle fits a 156-qubit device to 6 bits instead of 4.
-- Turning it on changes every oracle size the runtime reports, so it is a separate, deliberate change.
+**Adopted on the runtime's QPU path** (WP6): `qarm_exec.py --qpu` builds with reuse and says so in its report.
+- **Simulation keeps the plain construction:** it runs every input as bit planes, and its cost follows the gate
+  count, not the qubits.
+- **The QEMU helper is unchanged.** It only simulates.
+
+## 7e. WP6: one executable, every path
+
+`bench/qarm_oracles/demo.py` writes `results/wp6.md`: a transcript to show when a live run is not possible.
+- **The executable.** One AArch64 Linux executable, `app/bss_search.c`, built once. Its SHA-256 is recorded and
+  checked before every run.
+- **The instance.** `bss4_one`, read by the program from its command line. The answer must be 4, and the program
+  checks every answer with code written separately from the predicate.
+
+| path | what runs | the program reports | answer |
+|---|---|---|---|
+| 1. a CPU, no runtime | QEMU without a plugin (on an AArch64 machine, natively) | classical | 4, checked |
+| 2. `qarm_exec.py` | QSEARCH: a 96-qubit, 377-gate oracle from the machine code in memory, simulated exactly | QSEARCH | 4, checked |
+| 3. QEMU with the Q-ARM plugin | the native runtime, the same oracle (96 qubits, 377 gates) from the same helper | QSEARCH | 4, checked |
+| 4a. `--qpu` on IBM Fez's noise model | the QPU path with qubit reuse: Grover circuits on 65 qubits, too large to simulate with noise on this machine. The runtime declines, naming the failure | classical | 4, checked |
+| 4b. `--qpu`, the 2-bit example | the same path, end to end: 9 qubits, two circuits, 1,000 shots each | — | x = 3, measured in 988 of 2,000 shots |
+| 5a. three unsupported predicates | declined with the instruction that caused it | "by the classical path" | each right |
+| 5b. a backend that does not exist | declined | classical | 4, checked |
+| 6. the direct-library path | qoracle and the same simulator from Python, no binary | — | 4, checked |
+
+**A defect was found and fixed while building it.** On the QPU path, a backend that could not run the circuits
+(here: out of memory) stopped the program with a traceback. It is now a refusal: `W0 = 0`, and the classical path
+answers, as was done for QDCIRC in ISA 1.4. Path 4a is that case: a successful CPU fallback after the QPU path
+failed. Thanks to `qarm_search_how` (WP3) the program reports it as classical, not as QSEARCH.
+
+**What the packet interface adds** over the direct-library path:
+- **the same file works without a runtime**, and its classical path is unchanged;
+- **the instance is the program's own memory**, with no source file to generate for each instance;
+- **an unsupported predicate is declined, and the program says so**, rather than raising an error in a harness.
+
+**What it costs:** 0.64 s per answer at 4 bits against 0.10 s. The difference is a process (Python, Unicorn,
+loading the ELF) and a second oracle build. A runtime that stays resident, or the oracle cache across runs
+(WP4: 0.48 s at 12 bits), takes most of that back. **Same executable** means the same architecture and a
+compatible OS and ABI, as the plan says: this file runs on AArch64 Linux, natively or under QEMU, and not on
+x86-64.
+
+**No physical hardware was used** (the plan makes it optional, and IBM is out of scope here). Path 4b is a noise
+model, not a device.
 
 ## 8. Next
 
@@ -512,6 +551,28 @@ generated oracle's values are spread out, so each Toffoli's operands are often f
     registers for values whose range is known, such as the sum;
   - **build time:** a static loop bound instead of running f on every input. That is 80% of the build at 12
     bits.
-- **WP6:** the same-executable demonstration, with the reused oracle on the runtime's QPU path.
+- **WP6:** done (section 7e).
+- **For a talk:** a hardware feasibility run of the 2-bit example (plan, WP6 optional), and the prior-work matrix
+  read in full (section 7).
 - **Effort records** are meaningful only if a person records them. The manual oracles here are written by an
   AI assistant, so the study reports their resources but makes no claim about the effort they took.
+
+## 9. The plan's presentation checklist
+
+| | status |
+|---|---|
+| One research question has a measured answer | **Yes.** Reusing a compiled predicate as an oracle works, and is verified on every input. On the main benchmark the cost against a hand design is, at 12 bits, 12.2× the qubits (20.7× before WP5) and 2.4× the Toffolis. Both ratios grow with the width, with lower depth. |
+| A nontrivial compiled predicate end to end | **Yes.** Bounded subset sum (a loop, a branch, an accumulation, two comparisons) from an executable that reads its instance at run time, through four runtime paths (7e) |
+| A fair resource comparison of generated and manual oracles | **Yes.** A hand design and a Qiskit-library design, the same gate set, the same counting, every oracle checked on every input (7a). The hand oracles were written by an AI assistant, so no effort claim is made. |
+| Correctness includes cleanup and phase behaviour | **Yes.** Work qubits back to 0 and signs equal to an independent reference on every input; rewritten forms equal on a superposition; broken gates caught (7b) |
+| Classical baselines include a problem-specific method | **Yes.** Enumeration and a dynamic program (7a). Both are 10⁴× faster than any simulated path, and no speed claim is made. |
+| Preprocessing and verification costs are visible | **Yes.** Two O(N) passes are 93% of a build at 12 bits; cold and cached (7c) |
+| Interface contribution separated from the oracle builder | **Yes.** The direct-library path uses the same builder and simulator. The interface adds deployment and fallback, not speed (7a, 7e). |
+| Raw data and reproduction instructions | **Yes.** `bench/qarm_oracles/results/*.json`, the manifests, and a command per work package |
+| Where the method fails or becomes impractical | **Yes.** It does not fit a 156-qubit device above 6 bits, even with reuse. Routing multiplies two-qubit gates by 4–5. Exhaustive verification stops at 16 bits. Stores at computed addresses, calls and floating point are refused (4, 7c, 7d). |
+
+**The plan's conclusion that applies** (its section 5): *reuse of compiled predicates has a measured convenience
+and resource trade-off*, with *a specific compiler improvement* (qubit reuse, 36–41% fewer qubits at no Toffoli
+cost) making a defined subset more tractable. Neither is an acceleration claim. A keynote would need a broader
+argument than one benchmark family.
+

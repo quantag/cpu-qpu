@@ -13,7 +13,10 @@
      there is none, the generated oracle fits IBM Fez's model at 4 bits, and the second run takes the oracle from
      QARM_ORACLE_CACHE with the same answers;
   5. improve.py (WP5) at widths 4 and 6: with qoracle's qubit reuse every oracle (main and held-out instances, the
-     semantic predicates) is still right on every input, with the same Toffolis and fewer qubits.
+     semantic predicates) is still right on every input, with the same Toffolis and fewer qubits;
+  6. demo.py (WP6): one executable, its hash checked before every run, through every path: the CPU, qarm_exec.py,
+     the QEMU plugin (when QARM_QEMU_INCLUDE is set), Fez's noise model (declined at 4 bits, end to end at 2), an
+     unsupported predicate, an unavailable backend, and the direct-library path.
 Needs qoracle, Qiskit, clang with the AArch64 target, aarch64-linux-gnu-gcc and QEMU (QARM_QEMU)."""
 import json
 import os
@@ -106,6 +109,12 @@ def main():
     assert all(x["after"]["toffoli"] == x["before"]["toffoli"] for x in rows)
     print(f"5) WP5 at widths 4 and 6: qubit reuse on {len(rows)} instances (half held out) and 8 semantic predicates: "
           "right on every input, the same Toffolis, fewer qubits")
+    with tempfile.TemporaryDirectory() as out:
+        p = subprocess.run([sys.executable, os.path.join(BENCH, "demo.py"), "--out", out], capture_output=True, text=True)
+        assert p.returncode == 0 and "every path as expected" in p.stdout, p.stdout + p.stderr
+        r = json.load(open(os.path.join(out, "wp6.json")))
+    print(f"6) WP6: one executable through {len(r['steps'])} paths, each as expected (the CPU's classical path, "
+          "QSEARCH, the noise model's refusal at 4 bits and its answer at 2, two declines, the library path)")
     print("PASS")
 
 

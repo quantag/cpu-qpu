@@ -764,7 +764,7 @@ class Runtime:
     def qsearch_qpu(self, fn, name, bits, circuit):
         """QSEARCH on config.json's backend: one job, then the answers checked by running f."""
         x, info = grover_qpu(circuit, bits, self.qpu, lambda v: self.call(fn, v) == 1, self.note)
-        head = (f"QSEARCH {name}, {bits} bits on {info['backend']}: {circuit['qubits']} qubits, "
+        head = (f"QSEARCH {name}, {bits} bits on {info['backend']}: {circuit['qubits']} qubits (qubit reuse), "
                 f"{info['circuits']} circuits ({info['shots']} shots each, up to {info['two_qubit_gates']} two-qubit "
                 f"gates), job {info['job_id']}, {info['seconds']} s")
         if x is None:
@@ -1280,7 +1280,8 @@ def phase_oracle(rt, fn, name, bits, kind="QSEARCH"):
     Cached: the oracle depends on nothing but the bytes qoracle is given (f's code, the code segment, every data
     segment, as they are now) and the width, so those bytes, hashed, are the key. Any change to any of them, even
     to a global f never reads, builds anew: safe, if conservative. In this process always; across processes when
-    QARM_ORACLE_CACHE names a directory. rt.oracle_cached says whether the last call was a hit."""
+    QARM_ORACLE_CACHE names a directory. rt.oracle_cached says whether the last call was a hit. For a QPU (--qpu,
+    not CUDA-Q) the oracle is built with qoracle's qubit reuse."""
     lo, size = rt.p.code_segment                         # the segment with the code, constants included
     page = lo & ~0xFFF
     section = bytes(rt.mu.mem_read(page, ((lo + size + 0xFFF) & ~0xFFF) - page))
@@ -1289,7 +1290,11 @@ def phase_oracle(rt, fn, name, bits, kind="QSEARCH"):
     code = rt.p.function_bytes(fn, rt.mu)
     arch = getattr(rt.p, "arch", "aarch64")
     import hashlib
-    h = hashlib.sha256(f"qarm-oracle 1|{arch}|{fn}|{bits}|{page}|".encode())
+    # on a QPU every qubit counts: qoracle's qubit reuse (the same Toffolis, 35-41% fewer qubits on the oracle
+    # study's benchmark); simulators run every input as bit planes and keep the plain construction
+    qpu = getattr(rt, "qpu", None)
+    reuse = qpu is not None and qpu.get("backend") != "cudaq"
+    h = hashlib.sha256(f"qarm-oracle 1|{arch}|{fn}|{bits}|{page}|{int(reuse)}|".encode())
     for part in [code, section] + [d for a, d, _ in data]:
         h.update(len(part).to_bytes(8, "little"))
         h.update(part)
@@ -1311,7 +1316,7 @@ def phase_oracle(rt, fn, name, bits, kind="QSEARCH"):
         except (OSError, ValueError, KeyError):
             pass                                          # unreadable: build anew
     rt.oracle_cached = False
-    c = _build_phase_oracle(rt, fn, name, bits, kind, code, page, section, data, arch)
+    c = _build_phase_oracle(rt, fn, name, bits, kind, code, page, section, data, arch, reuse)
     cache[key] = c
     if path:
         try:
@@ -1324,7 +1329,7 @@ def phase_oracle(rt, fn, name, bits, kind="QSEARCH"):
     return c
 
 
-def _build_phase_oracle(rt, fn, name, bits, kind, code, page, section, data, arch):
+def _build_phase_oracle(rt, fn, name, bits, kind, code, page, section, data, arch, reuse=False):
     try:
         import qoracle
         from qoracle import frontend
@@ -1344,7 +1349,10 @@ def _build_phase_oracle(rt, fn, name, bits, kind, code, page, section, data, arc
             for v in range(1 << bits):
                 if cpu.call([v]) & 0xFFFFFFFF not in (0, 1):
                     raise QarmError(f"{kind} {name}: {name}({v}) is neither 0 nor 1")
-        ph = qoracle.build(name, name, spec, out_bits=1, mode="phase")
+        try:
+            ph = qoracle.build(name, name, spec, out_bits=1, mode="phase", reuse=reuse)
+        except TypeError:                                  # a qoracle older than its qubit reuse
+            ph = qoracle.build(name, name, spec, out_bits=1, mode="phase")
     except qoracle.OracleError as e:
         raise QarmError(f"{kind} {name}: qoracle: {_explain(rt, e)}")
     finally:
@@ -1875,14 +1883,19 @@ def grover_qpu(circuit, bits, cfg, check, note=lambda t: None):
     twoq = max(sum(v for k, v in t.count_ops().items() if k in ("cx", "cz", "ecr", "rzz")) for t in ts)
     shots = int(cfg["shots"])
     t0 = time.time()
-    job = SamplerV2(mode=dev).run(ts, shots=shots)             # submitted: on a QPU it now waits in the queue
-    job_id = job.job_id() if hasattr(job, "job_id") else None
-    if cfg["backend"] == "ibm":
-        note(f"QSEARCH: job {job_id} sent to {dev.name}, waiting for it (a QPU job queues; see the IBM Quantum dashboard)")
     counts = {}
-    for t, r in zip(ts, job.result()):                          # blocks until the job is done
-        for k, v in r.data[t.cregs[0].name].get_counts().items():
-            counts[int(k, 2)] = counts.get(int(k, 2), 0) + v
+    try:
+        job = SamplerV2(mode=dev).run(ts, shots=shots)         # submitted: on a QPU it now waits in the queue
+        job_id = job.job_id() if hasattr(job, "job_id") else None
+        if cfg["backend"] == "ibm":
+            note(f"QSEARCH: job {job_id} sent to {dev.name}, waiting for it (a QPU job queues; see the IBM Quantum "
+                 "dashboard)")
+        for t, r in zip(ts, job.result()):                      # blocks until the job is done
+            for k, v in r.data[t.cregs[0].name].get_counts().items():
+                counts[int(k, 2)] = counts.get(int(k, 2), 0) + v
+    except Exception as e:                                      # the backend failed: a refusal, not a stopped program
+        msg = str(e).splitlines()[0][:240] if str(e) else type(e).__name__
+        raise QarmError(f"--qpu: the backend failed: {msg}")
     info = {"backend": where.split(";")[0], "job_id": job_id, "circuits": len(ts), "shots": shots,
             "two_qubit_gates": twoq, "seconds": round(time.time() - t0, 1), "distinct": len(counts),
             "total": sum(counts.values())}
