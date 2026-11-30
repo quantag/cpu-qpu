@@ -1,0 +1,1264 @@
+{
+ "manifest": {
+  "cpu_qpu_revision": "8790ca936198f5160eb325ef5b608a54a4660503",
+  "qoracle_revision": "8b5475e64d1cf888d5e7da911c23fde78fa541f3",
+  "qoracle_path": "/home/claude/qoracle/qoracle",
+  "os": "Linux-6.18.44-fc-v880-x86_64-with-glibc2.39",
+  "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+  "cores": 2,
+  "python": "3.13.18",
+  "packages": {
+   "qiskit": "2.6.2",
+   "numpy": "2.5.3",
+   "unicorn": "2.1.4",
+   "capstone": "5.0.9",
+   "lief": "1.0.0"
+  },
+  "clang": "Ubuntu clang version 18.1.3 (1ubuntu1)",
+  "aarch64_gcc": "aarch64-linux-gnu-gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+  "app_flags": "aarch64-linux-gnu-gcc -O1 -iquote include",
+  "qoracle_flags": "clang -O1 (qoracle's default)",
+  "qemu": "qemu-aarch64 version 10.2.4 (v10.2.4-dirty)",
+  "seeds": {
+   "instances": 20261130,
+   "QCPU_SEED": 1
+  }
+ },
+ "rows": [
+  {
+   "name": "bss4_none",
+   "width": 4,
+   "kind": "none",
+   "solutions": 0,
+   "W": [
+    10,
+    10,
+    13,
+    10
+   ],
+   "T": 16,
+   "K": 2,
+   "generated": {
+    "qubits": 91,
+    "gates": 351,
+    "toffoli": 108,
+    "cnot": 126,
+    "x": 116,
+    "z": 1,
+    "t_count": 756,
+    "depth": 156,
+    "seconds": 0.047,
+    "check": "ok",
+    "qoracle_report": {
+     "qubits": 91,
+     "toffoli": 108,
+     "depth": 156,
+     "loop_bound": 3,
+     "loop_bound_source": "measured on all 16 inputs",
+     "and_nodes": 54,
+     "xor_nodes": 33
+    },
+    "qoracle_verification": {
+     "inputs_tested": 16,
+     "exhaustive": true,
+     "against": "AArch64 CPU emulator (Unicorn)",
+     "work_qubits_clean": true,
+     "inputs_unchanged": true
+    }
+   },
+   "library": {
+    "qubits": 31,
+    "gates": 601,
+    "toffoli": 342,
+    "cnot": 62,
+    "x": 196,
+    "z": 1,
+    "t_count": 2394,
+    "depth": 326,
+    "seconds": 0.202,
+    "check": "ok",
+    "sum_bits": 6,
+    "count_bits": 3
+   },
+   "application": {
+    "cpu": {
+     "stdout": "path classical\nnone",
+     "seconds": 0.03,
+     "answer": null,
+     "answer_check": "none",
+     "path": "classical"
+    },
+    "qarm_exec": {
+     "stdout": "path QSEARCH\nnone",
+     "seconds": 0.487,
+     "note": "QSEARCH feasible, 4 bits: Grover's search with a 97-qubit, 391-gate oracle from feasible's machine code: nothing found in 24 oracle calls (20 rounds); none found within the search budget, not proven none",
+     "oracle_qubits": 97,
+     "oracle_gates": 391,
+     "oracle_calls": 24,
+     "answer": null,
+     "answer_check": "none",
+     "path": "QSEARCH"
+    },
+    "executable_sha256": "827a3e0df4fe9540cbf7958383dd84372fba2f9667fb9defcbd9688a0f4b1c38"
+   }
+  },
+  {
+   "name": "bss4_one",
+   "width": 4,
+   "kind": "one",
+   "solutions": 1,
+   "W": [
+    10,
+    10,
+    13,
+    10
+   ],
+   "T": 13,
+   "K": 2,
+   "generated": {
+    "qubits": 101,
+    "gates": 383,
+    "toffoli": 116,
+    "cnot": 150,
+    "x": 116,
+    "z": 1,
+    "t_count": 812,
+    "depth": 160,
+    "seconds": 0.041,
+    "check": "ok",
+    "qoracle_report": {
+     "qubits": 101,
+     "toffoli": 116,
+     "depth": 160,
+     "loop_bound": 3,
+     "loop_bound_source": "measured on all 16 inputs",
+     "and_nodes": 58,
+     "xor_nodes": 39
+    },
+    "qoracle_verification": {
+     "inputs_tested": 16,
+     "exhaustive": true,
+     "against": "AArch64 CPU emulator (Unicorn)",
+     "work_qubits_clean": true,
+     "inputs_unchanged": true
+    }
+   },
+   "library": {
+    "qubits": 31,
+    "gates": 593,
+    "toffoli": 342,
+    "cnot": 62,
+    "x": 188,
+    "z": 1,
+    "t_count": 2394,
+    "depth": 326,
+    "seconds": 0.015,
+    "check": "ok",
+    "sum_bits": 6,
+    "count_bits": 3
+   },
+   "application": {
+    "cpu": {
+     "stdout": "path classical\nfound 4 check ok",
+     "seconds": 0.034,
+     "answer": 4,
+     "answer_check": "ok",
+     "path": "classical"
+    },
+    "qarm_exec": {
+     "stdout": "path QSEARCH\nfound 4 check ok",
+     "seconds": 0.697,
+     "note": "QSEARCH feasible, 4 bits: Grover's search with a 96-qubit, 377-gate oracle from feasible's machine code: x = 4 after 2 oracle calls in 5 rounds, checked by running feasible",
+     "oracle_qubits": 96,
+     "oracle_gates": 377,
+     "oracle_calls": 2,
+     "answer": 4,
+     "answer_check": "ok",
+     "path": "QSEARCH"
+    },
+    "executable_sha256": "827a3e0df4fe9540cbf7958383dd84372fba2f9667fb9defcbd9688a0f4b1c38"
+   }
+  },
+  {
+   "name": "bss4_several",
+   "width": 4,
+   "kind": "several",
+   "solutions": 3,
+   "W": [
+    10,
+    10,
+    13,
+    10
+   ],
+   "T": 10,
+   "K": 2,
+   "generated": {
+    "qubits": 99,
+    "gates": 377,
+    "toffoli": 114,
+    "cnot": 146,
+    "x": 116,
+    "z": 1,
+    "t_count": 798,
+    "depth": 162,
+    "seconds": 0.039,
+    "check": "ok",
+    "qoracle_report": {
+     "qubits": 99,
+     "toffoli": 114,
+     "depth": 162,
+     "loop_bound": 3,
+     "loop_bound_source": "measured on all 16 inputs",
+     "and_nodes": 57,
+     "xor_nodes": 38
+    },
+    "qoracle_verification": {
+     "inputs_tested": 16,
+     "exhaustive": true,
+     "against": "AArch64 CPU emulator (Unicorn)",
+     "work_qubits_clean": true,
+     "inputs_unchanged": true
+    }
+   },
+   "library": {
+    "qubits": 31,
+    "gates": 597,
+    "toffoli": 342,
+    "cnot": 62,
+    "x": 192,
+    "z": 1,
+    "t_count": 2394,
+    "depth": 326,
+    "seconds": 0.012,
+    "check": "ok",
+    "sum_bits": 6,
+    "count_bits": 3
+   },
+   "application": {
+    "cpu": {
+     "stdout": "path classical\nfound 1 check ok",
+     "seconds": 0.03,
+     "answer": 1,
+     "answer_check": "ok",
+     "path": "classical"
+    },
+    "qarm_exec": {
+     "stdout": "path QSEARCH\nfound 8 check ok",
+     "seconds": 0.653,
+     "note": "QSEARCH feasible, 4 bits: Grover's search with a 98-qubit, 395-gate oracle from feasible's machine code: x = 8 after 3 oracle calls in 6 rounds, checked by running feasible",
+     "oracle_qubits": 98,
+     "oracle_gates": 395,
+     "oracle_calls": 3,
+     "answer": 8,
+     "answer_check": "ok",
+     "path": "QSEARCH"
+    },
+    "executable_sha256": "827a3e0df4fe9540cbf7958383dd84372fba2f9667fb9defcbd9688a0f4b1c38"
+   }
+  },
+  {
+   "name": "bss6_none",
+   "width": 6,
+   "kind": "none",
+   "solutions": 0,
+   "W": [
+    17,
+    8,
+    25,
+    17,
+    18,
+    31
+   ],
+   "T": 21,
+   "K": 3,
+   "generated": {
+    "qubits": 218,
+    "gates": 851,
+    "toffoli": 252,
+    "cnot": 334,
+    "x": 264,
+    "z": 1,
+    "t_count": 1764,
+    "depth": 238,
+    "seconds": 0.056,
+    "check": "ok",
+    "qoracle_report": {
+     "qubits": 218,
+     "toffoli": 252,
+     "depth": 238,
+     "loop_bound": 5,
+     "loop_bound_source": "measured on all 64 inputs",
+     "and_nodes": 126,
+     "xor_nodes": 86
+    },
+    "qoracle_verification": {
+     "inputs_tested": 64,
+     "exhaustive": true,
+     "against": "AArch64 CPU emulator (Unicorn)",
+     "work_qubits_clean": true,
+     "inputs_unchanged": true
+    }
+   },
+   "library": {
+    "qubits": 36,
+    "gates": 985,
+    "toffoli": 598,
+    "cnot": 86,
+    "x": 300,
+    "z": 1,
+    "t_count": 4186,
+    "depth": 555,
+    "seconds": 0.018,
+    "check": "ok",
+    "sum_bits": 7,
+    "count_bits": 3
+   },
+   "application": {
+    "cpu": {
+     "stdout": "path classical\nnone",
+     "seconds": 0.032,
+     "answer": null,
+     "answer_check": "none",
+     "path": "classical"
+    },
+    "qarm_exec": {
+     "stdout": "path QSEARCH\nnone",
+     "seconds": 0.455,
+     "note": "QSEARCH feasible, 6 bits: Grover's search with a 209-qubit, 833-gate oracle from feasible's machine code: nothing found in 43 oracle calls (20 rounds); none found within the search budget, not proven none",
+     "oracle_qubits": 209,
+     "oracle_gates": 833,
+     "oracle_calls": 43,
+     "answer": null,
+     "answer_check": "none",
+     "path": "QSEARCH"
+    },
+    "executable_sha256": "827a3e0df4fe9540cbf7958383dd84372fba2f9667fb9defcbd9688a0f4b1c38"
+   }
+  },
+  {
+   "name": "bss6_one",
+   "width": 6,
+   "kind": "one",
+   "solutions": 1,
+   "W": [
+    17,
+    8,
+    25,
+    17,
+    18,
+    31
+   ],
+   "T": 49,
+   "K": 3,
+   "generated": {
+    "qubits": 218,
+    "gates": 851,
+    "toffoli": 252,
+    "cnot": 334,
+    "x": 264,
+    "z": 1,
+    "t_count": 1764,
+    "depth": 238,
+    "seconds": 0.049,
+    "check": "ok",
+    "qoracle_report": {
+     "qubits": 218,
+     "toffoli": 252,
+     "depth": 238,
+     "loop_bound": 5,
+     "loop_bound_source": "measured on all 64 inputs",
+     "and_nodes": 126,
+     "xor_nodes": 86
+    },
+    "qoracle_verification": {
+     "inputs_tested": 64,
+     "exhaustive": true,
+     "against": "AArch64 CPU emulator (Unicorn)",
+     "work_qubits_clean": true,
+     "inputs_unchanged": true
+    }
+   },
+   "library": {
+    "qubits": 36,
+    "gates": 985,
+    "toffoli": 598,
+    "cnot": 86,
+    "x": 300,
+    "z": 1,
+    "t_count": 4186,
+    "depth": 555,
+    "seconds": 0.02,
+    "check": "ok",
+    "sum_bits": 7,
+    "count_bits": 3
+   },
+   "application": {
+    "cpu": {
+     "stdout": "path classical\nfound 48 check ok",
+     "seconds": 0.024,
+     "answer": 48,
+     "answer_check": "ok",
+     "path": "classical"
+    },
+    "qarm_exec": {
+     "stdout": "path QSEARCH\nfound 48 check ok",
+     "seconds": 0.698,
+     "note": "QSEARCH feasible, 6 bits: Grover's search with a 209-qubit, 833-gate oracle from feasible's machine code: x = 48 after 2 oracle calls in 5 rounds, checked by running feasible",
+     "oracle_qubits": 209,
+     "oracle_gates": 833,
+     "oracle_calls": 2,
+     "answer": 48,
+     "answer_check": "ok",
+     "path": "QSEARCH"
+    },
+    "executable_sha256": "827a3e0df4fe9540cbf7958383dd84372fba2f9667fb9defcbd9688a0f4b1c38"
+   }
+  },
+  {
+   "name": "bss6_several",
+   "width": 6,
+   "kind": "several",
+   "solutions": 3,
+   "W": [
+    17,
+    8,
+    25,
+    17,
+    18,
+    31
+   ],
+   "T": 43,
+   "K": 3,
+   "generated": {
+    "qubits": 217,
+    "gates": 847,
+    "toffoli": 252,
+    "cnot": 330,
+    "x": 264,
+    "z": 1,
+    "t_count": 1764,
+    "depth": 234,
+    "seconds": 0.055,
+    "check": "ok",
+    "qoracle_report": {
+     "qubits": 217,
+     "toffoli": 252,
+     "depth": 234,
+     "loop_bound": 5,
+     "loop_bound_source": "measured on all 64 inputs",
+     "and_nodes": 126,
+     "xor_nodes": 85
+    },
+    "qoracle_verification": {
+     "inputs_tested": 64,
+     "exhaustive": true,
+     "against": "AArch64 CPU emulator (Unicorn)",
+     "work_qubits_clean": true,
+     "inputs_unchanged": true
+    }
+   },
+   "library": {
+    "qubits": 36,
+    "gates": 981,
+    "toffoli": 598,
+    "cnot": 86,
+    "x": 296,
+    "z": 1,
+    "t_count": 4186,
+    "depth": 555,
+    "seconds": 0.016,
+    "check": "ok",
+    "sum_bits": 7,
+    "count_bits": 3
+   },
+   "application": {
+    "cpu": {
+     "stdout": "path classical\nfound 19 check ok",
+     "seconds": 0.032,
+     "answer": 19,
+     "answer_check": "ok",
+     "path": "classical"
+    },
+    "qarm_exec": {
+     "stdout": "path QSEARCH\nfound 20 check ok",
+     "seconds": 0.612,
+     "note": "QSEARCH feasible, 6 bits: Grover's search with a 207-qubit, 823-gate oracle from feasible's machine code: x = 20 after 2 oracle calls in 5 rounds, checked by running feasible",
+     "oracle_qubits": 207,
+     "oracle_gates": 823,
+     "oracle_calls": 2,
+     "answer": 20,
+     "answer_check": "ok",
+     "path": "QSEARCH"
+    },
+    "executable_sha256": "827a3e0df4fe9540cbf7958383dd84372fba2f9667fb9defcbd9688a0f4b1c38"
+   }
+  },
+  {
+   "name": "bss8_none",
+   "width": 8,
+   "kind": "none",
+   "solutions": 0,
+   "W": [
+    35,
+    63,
+    23,
+    40,
+    11,
+    58,
+    41,
+    40
+   ],
+   "T": 88,
+   "K": 4,
+   "generated": {
+    "qubits": 453,
+    "gates": 1757,
+    "toffoli": 520,
+    "cnot": 724,
+    "x": 512,
+    "z": 1,
+    "t_count": 3640,
+    "depth": 384,
+    "seconds": 0.11,
+    "check": "ok",
+    "qoracle_report": {
+     "qubits": 453,
+     "toffoli": 520,
+     "depth": 384,
+     "loop_bound": 7,
+     "loop_bound_source": "measured on all 256 inputs",
+     "and_nodes": 260,
+     "xor_nodes": 185
+    },
+    "qoracle_verification": {
+     "inputs_tested": 256,
+     "exhaustive": true,
+     "against": "AArch64 CPU emulator (Unicorn)",
+     "work_qubits_clean": true,
+     "inputs_unchanged": true
+    }
+   },
+   "library": {
+    "qubits": 47,
+    "gates": 1869,
+    "toffoli": 1134,
+    "cnot": 162,
+    "x": 572,
+    "z": 1,
+    "t_count": 7938,
+    "depth": 1024,
+    "seconds": 0.032,
+    "check": "ok",
+    "sum_bits": 9,
+    "count_bits": 4
+   },
+   "application": {
+    "cpu": {
+     "stdout": "path classical\nnone",
+     "seconds": 0.03,
+     "answer": null,
+     "answer_check": "none",
+     "path": "classical"
+    },
+    "qarm_exec": {
+     "stdout": "path QSEARCH\nnone",
+     "seconds": 0.811,
+     "note": "QSEARCH feasible, 8 bits: Grover's search with a 450-qubit, 1771-gate oracle from feasible's machine code: nothing found in 79 oracle calls (22 rounds); none found within the search budget, not proven none",
+     "oracle_qubits": 450,
+     "oracle_gates": 1771,
+     "oracle_calls": 79,
+     "answer": null,
+     "answer_check": "none",
+     "path": "QSEARCH"
+    },
+    "executable_sha256": "827a3e0df4fe9540cbf7958383dd84372fba2f9667fb9defcbd9688a0f4b1c38"
+   }
+  },
+  {
+   "name": "bss8_one",
+   "width": 8,
+   "kind": "one",
+   "solutions": 1,
+   "W": [
+    35,
+    63,
+    23,
+    40,
+    11,
+    58,
+    41,
+    40
+   ],
+   "T": 76,
+   "K": 4,
+   "generated": {
+    "qubits": 456,
+    "gates": 1767,
+    "toffoli": 522,
+    "cnot": 732,
+    "x": 512,
+    "z": 1,
+    "t_count": 3654,
+    "depth": 388,
+    "seconds": 0.086,
+    "check": "ok",
+    "qoracle_report": {
+     "qubits": 456,
+     "toffoli": 522,
+     "depth": 388,
+     "loop_bound": 7,
+     "loop_bound_source": "measured on all 256 inputs",
+     "and_nodes": 261,
+     "xor_nodes": 187
+    },
+    "qoracle_verification": {
+     "inputs_tested": 256,
+     "exhaustive": true,
+     "against": "AArch64 CPU emulator (Unicorn)",
+     "work_qubits_clean": true,
+     "inputs_unchanged": true
+    }
+   },
+   "library": {
+    "qubits": 47,
+    "gates": 1869,
+    "toffoli": 1134,
+    "cnot": 162,
+    "x": 572,
+    "z": 1,
+    "t_count": 7938,
+    "depth": 1024,
+    "seconds": 0.025,
+    "check": "ok",
+    "sum_bits": 9,
+    "count_bits": 4
+   },
+   "application": {
+    "cpu": {
+     "stdout": "path classical\nfound 65 check ok",
+     "seconds": 0.033,
+     "answer": 65,
+     "answer_check": "ok",
+     "path": "classical"
+    },
+    "qarm_exec": {
+     "stdout": "path QSEARCH\nfound 65 check ok",
+     "seconds": 0.646,
+     "note": "QSEARCH feasible, 8 bits: Grover's search with a 450-qubit, 1771-gate oracle from feasible's machine code: x = 65 after 24 oracle calls in 13 rounds, checked by running feasible",
+     "oracle_qubits": 450,
+     "oracle_gates": 1771,
+     "oracle_calls": 24,
+     "answer": 65,
+     "answer_check": "ok",
+     "path": "QSEARCH"
+    },
+    "executable_sha256": "827a3e0df4fe9540cbf7958383dd84372fba2f9667fb9defcbd9688a0f4b1c38"
+   }
+  },
+  {
+   "name": "bss8_several",
+   "width": 8,
+   "kind": "several",
+   "solutions": 4,
+   "W": [
+    35,
+    63,
+    23,
+    40,
+    11,
+    58,
+    41,
+    40
+   ],
+   "T": 115,
+   "K": 4,
+   "generated": {
+    "qubits": 460,
+    "gates": 1779,
+    "toffoli": 526,
+    "cnot": 740,
+    "x": 512,
+    "z": 1,
+    "t_count": 3682,
+    "depth": 382,
+    "seconds": 0.098,
+    "check": "ok",
+    "qoracle_report": {
+     "qubits": 460,
+     "toffoli": 526,
+     "depth": 382,
+     "loop_bound": 7,
+     "loop_bound_source": "measured on all 256 inputs",
+     "and_nodes": 263,
+     "xor_nodes": 189
+    },
+    "qoracle_verification": {
+     "inputs_tested": 256,
+     "exhaustive": true,
+     "against": "AArch64 CPU emulator (Unicorn)",
+     "work_qubits_clean": true,
+     "inputs_unchanged": true
+    }
+   },
+   "library": {
+    "qubits": 47,
+    "gates": 1861,
+    "toffoli": 1134,
+    "cnot": 162,
+    "x": 564,
+    "z": 1,
+    "t_count": 7938,
+    "depth": 1024,
+    "seconds": 0.037,
+    "check": "ok",
+    "sum_bits": 9,
+    "count_bits": 4
+   },
+   "application": {
+    "cpu": {
+     "stdout": "path classical\nfound 82 check ok",
+     "seconds": 0.025,
+     "answer": 82,
+     "answer_check": "ok",
+     "path": "classical"
+    },
+    "qarm_exec": {
+     "stdout": "path QSEARCH\nfound 82 check ok",
+     "seconds": 0.785,
+     "note": "QSEARCH feasible, 8 bits: Grover's search with a 446-qubit, 1743-gate oracle from feasible's machine code: x = 82 after 4 oracle calls in 8 rounds, checked by running feasible",
+     "oracle_qubits": 446,
+     "oracle_gates": 1743,
+     "oracle_calls": 4,
+     "answer": 82,
+     "answer_check": "ok",
+     "path": "QSEARCH"
+    },
+    "executable_sha256": "827a3e0df4fe9540cbf7958383dd84372fba2f9667fb9defcbd9688a0f4b1c38"
+   }
+  },
+  {
+   "name": "bss10_none",
+   "width": 10,
+   "kind": "none",
+   "solutions": 0,
+   "W": [
+    70,
+    1,
+    106,
+    9,
+    66,
+    50,
+    39,
+    46,
+    40,
+    112
+   ],
+   "T": 132,
+   "K": 5,
+   "generated": {
+    "qubits": 643,
+    "gates": 2465,
+    "toffoli": 744,
+    "cnot": 1024,
+    "x": 696,
+    "z": 1,
+    "t_count": 5208,
+    "depth": 418,
+    "seconds": 0.307,
+    "check": "ok",
+    "qoracle_report": {
+     "qubits": 643,
+     "toffoli": 744,
+     "depth": 418,
+     "loop_bound": 9,
+     "loop_bound_source": "measured on all 1024 inputs",
+     "and_nodes": 372,
+     "xor_nodes": 261
+    },
+    "qoracle_verification": {
+     "inputs_tested": 1024,
+     "exhaustive": true,
+     "against": "AArch64 CPU emulator (Unicorn)",
+     "work_qubits_clean": true,
+     "inputs_unchanged": true
+    }
+   },
+   "library": {
+    "qubits": 52,
+    "gates": 2431,
+    "toffoli": 1538,
+    "cnot": 176,
+    "x": 716,
+    "z": 1,
+    "t_count": 10766,
+    "depth": 1364,
+    "seconds": 0.049,
+    "check": "ok",
+    "sum_bits": 10,
+    "count_bits": 4
+   },
+   "application": {
+    "cpu": {
+     "stdout": "path classical\nnone",
+     "seconds": 0.035,
+     "answer": null,
+     "answer_check": "none",
+     "path": "classical"
+    },
+    "qarm_exec": {
+     "stdout": "path QSEARCH\nnone",
+     "seconds": 1.08,
+     "note": "QSEARCH feasible, 10 bits: Grover's search with a 632-qubit, 2449-gate oracle from feasible's machine code: nothing found in 167 oracle calls (25 rounds); none found within the search budget, not proven none",
+     "oracle_qubits": 632,
+     "oracle_gates": 2449,
+     "oracle_calls": 167,
+     "answer": null,
+     "answer_check": "none",
+     "path": "QSEARCH"
+    },
+    "executable_sha256": "827a3e0df4fe9540cbf7958383dd84372fba2f9667fb9defcbd9688a0f4b1c38"
+   }
+  },
+  {
+   "name": "bss10_one",
+   "width": 10,
+   "kind": "one",
+   "solutions": 1,
+   "W": [
+    70,
+    1,
+    106,
+    9,
+    66,
+    50,
+    39,
+    46,
+    40,
+    112
+   ],
+   "T": 109,
+   "K": 5,
+   "generated": {
+    "qubits": 646,
+    "gates": 2473,
+    "toffoli": 748,
+    "cnot": 1028,
+    "x": 696,
+    "z": 1,
+    "t_count": 5236,
+    "depth": 412,
+    "seconds": 0.244,
+    "check": "ok",
+    "qoracle_report": {
+     "qubits": 646,
+     "toffoli": 748,
+     "depth": 412,
+     "loop_bound": 9,
+     "loop_bound_source": "measured on all 1024 inputs",
+     "and_nodes": 374,
+     "xor_nodes": 262
+    },
+    "qoracle_verification": {
+     "inputs_tested": 1024,
+     "exhaustive": true,
+     "against": "AArch64 CPU emulator (Unicorn)",
+     "work_qubits_clean": true,
+     "inputs_unchanged": true
+    }
+   },
+   "library": {
+    "qubits": 52,
+    "gates": 2419,
+    "toffoli": 1538,
+    "cnot": 176,
+    "x": 704,
+    "z": 1,
+    "t_count": 10766,
+    "depth": 1364,
+    "seconds": 0.033,
+    "check": "ok",
+    "sum_bits": 10,
+    "count_bits": 4
+   },
+   "application": {
+    "cpu": {
+     "stdout": "path classical\nfound 65 check ok",
+     "seconds": 0.026,
+     "answer": 65,
+     "answer_check": "ok",
+     "path": "classical"
+    },
+    "qarm_exec": {
+     "stdout": "path QSEARCH\nfound 65 check ok",
+     "seconds": 1.055,
+     "note": "QSEARCH feasible, 10 bits: Grover's search with a 632-qubit, 2439-gate oracle from feasible's machine code: x = 65 after 31 oracle calls in 14 rounds, checked by running feasible",
+     "oracle_qubits": 632,
+     "oracle_gates": 2439,
+     "oracle_calls": 31,
+     "answer": 65,
+     "answer_check": "ok",
+     "path": "QSEARCH"
+    },
+    "executable_sha256": "827a3e0df4fe9540cbf7958383dd84372fba2f9667fb9defcbd9688a0f4b1c38"
+   }
+  },
+  {
+   "name": "bss10_several",
+   "width": 10,
+   "kind": "several",
+   "solutions": 5,
+   "W": [
+    70,
+    1,
+    106,
+    9,
+    66,
+    50,
+    39,
+    46,
+    40,
+    112
+   ],
+   "T": 195,
+   "K": 5,
+   "generated": {
+    "qubits": 647,
+    "gates": 2477,
+    "toffoli": 748,
+    "cnot": 1032,
+    "x": 696,
+    "z": 1,
+    "t_count": 5236,
+    "depth": 412,
+    "seconds": 0.205,
+    "check": "ok",
+    "qoracle_report": {
+     "qubits": 647,
+     "toffoli": 748,
+     "depth": 412,
+     "loop_bound": 9,
+     "loop_bound_source": "measured on all 1024 inputs",
+     "and_nodes": 374,
+     "xor_nodes": 263
+    },
+    "qoracle_verification": {
+     "inputs_tested": 1024,
+     "exhaustive": true,
+     "against": "AArch64 CPU emulator (Unicorn)",
+     "work_qubits_clean": true,
+     "inputs_unchanged": true
+    }
+   },
+   "library": {
+    "qubits": 52,
+    "gates": 2423,
+    "toffoli": 1538,
+    "cnot": 176,
+    "x": 708,
+    "z": 1,
+    "t_count": 10766,
+    "depth": 1364,
+    "seconds": 0.032,
+    "check": "ok",
+    "sum_bits": 10,
+    "count_bits": 4
+   },
+   "application": {
+    "cpu": {
+     "stdout": "path classical\nfound 57 check ok",
+     "seconds": 0.032,
+     "answer": 57,
+     "answer_check": "ok",
+     "path": "classical"
+    },
+    "qarm_exec": {
+     "stdout": "path QSEARCH\nfound 368 check ok",
+     "seconds": 1.183,
+     "note": "QSEARCH feasible, 10 bits: Grover's search with a 628-qubit, 2421-gate oracle from feasible's machine code: x = 368 after 13 oracle calls in 11 rounds, checked by running feasible",
+     "oracle_qubits": 628,
+     "oracle_gates": 2421,
+     "oracle_calls": 13,
+     "answer": 368,
+     "answer_check": "ok",
+     "path": "QSEARCH"
+    },
+    "executable_sha256": "827a3e0df4fe9540cbf7958383dd84372fba2f9667fb9defcbd9688a0f4b1c38"
+   }
+  },
+  {
+   "name": "bss12_none",
+   "width": 12,
+   "kind": "none",
+   "solutions": 0,
+   "W": [
+    191,
+    220,
+    137,
+    132,
+    60,
+    175,
+    124,
+    246,
+    6,
+    253,
+    121,
+    134
+   ],
+   "T": 339,
+   "K": 6,
+   "generated": {
+    "qubits": 1081,
+    "gates": 4219,
+    "toffoli": 1240,
+    "cnot": 1770,
+    "x": 1208,
+    "z": 1,
+    "t_count": 8680,
+    "depth": 588,
+    "seconds": 0.727,
+    "check": "ok",
+    "qoracle_report": {
+     "qubits": 1081,
+     "toffoli": 1240,
+     "depth": 588,
+     "loop_bound": 11,
+     "loop_bound_source": "measured on all 4096 inputs",
+     "and_nodes": 620,
+     "xor_nodes": 449
+    },
+    "qoracle_verification": {
+     "inputs_tested": 4096,
+     "exhaustive": true,
+     "against": "AArch64 CPU emulator (Unicorn)",
+     "work_qubits_clean": true,
+     "inputs_unchanged": true
+    }
+   },
+   "library": {
+    "qubits": 57,
+    "gates": 3385,
+    "toffoli": 2014,
+    "cnot": 338,
+    "x": 1032,
+    "z": 1,
+    "t_count": 14098,
+    "depth": 1924,
+    "seconds": 0.035,
+    "check": "ok",
+    "sum_bits": 11,
+    "count_bits": 4
+   },
+   "application": {
+    "cpu": {
+     "stdout": "path classical\nnone",
+     "seconds": 0.03,
+     "answer": null,
+     "answer_check": "none",
+     "path": "classical"
+    },
+    "qarm_exec": {
+     "stdout": "path QSEARCH\nnone",
+     "seconds": 2.886,
+     "note": "QSEARCH feasible, 12 bits: Grover's search with a 1059-qubit, 4171-gate oracle from feasible's machine code: nothing found in 327 oracle calls (28 rounds); none found within the search budget, not proven none",
+     "oracle_qubits": 1059,
+     "oracle_gates": 4171,
+     "oracle_calls": 327,
+     "answer": null,
+     "answer_check": "none",
+     "path": "QSEARCH"
+    },
+    "executable_sha256": "827a3e0df4fe9540cbf7958383dd84372fba2f9667fb9defcbd9688a0f4b1c38"
+   }
+  },
+  {
+   "name": "bss12_one",
+   "width": 12,
+   "kind": "one",
+   "solutions": 1,
+   "W": [
+    191,
+    220,
+    137,
+    132,
+    60,
+    175,
+    124,
+    246,
+    6,
+    253,
+    121,
+    134
+   ],
+   "T": 332,
+   "K": 6,
+   "generated": {
+    "qubits": 1076,
+    "gates": 4203,
+    "toffoli": 1236,
+    "cnot": 1758,
+    "x": 1208,
+    "z": 1,
+    "t_count": 8652,
+    "depth": 586,
+    "seconds": 0.722,
+    "check": "ok",
+    "qoracle_report": {
+     "qubits": 1076,
+     "toffoli": 1236,
+     "depth": 586,
+     "loop_bound": 11,
+     "loop_bound_source": "measured on all 4096 inputs",
+     "and_nodes": 618,
+     "xor_nodes": 446
+    },
+    "qoracle_verification": {
+     "inputs_tested": 4096,
+     "exhaustive": true,
+     "against": "AArch64 CPU emulator (Unicorn)",
+     "work_qubits_clean": true,
+     "inputs_unchanged": true
+    }
+   },
+   "library": {
+    "qubits": 57,
+    "gates": 3389,
+    "toffoli": 2014,
+    "cnot": 338,
+    "x": 1036,
+    "z": 1,
+    "t_count": 14098,
+    "depth": 1924,
+    "seconds": 0.049,
+    "check": "ok",
+    "sum_bits": 11,
+    "count_bits": 4
+   },
+   "application": {
+    "cpu": {
+     "stdout": "path classical\nfound 2328 check ok",
+     "seconds": 0.027,
+     "answer": 2328,
+     "answer_check": "ok",
+     "path": "classical"
+    },
+    "qarm_exec": {
+     "stdout": "path QSEARCH\nfound 2328 check ok",
+     "seconds": 2.069,
+     "note": "QSEARCH feasible, 12 bits: Grover's search with a 1064-qubit, 4195-gate oracle from feasible's machine code: x = 2328 after 164 oracle calls in 23 rounds, checked by running feasible",
+     "oracle_qubits": 1064,
+     "oracle_gates": 4195,
+     "oracle_calls": 164,
+     "answer": 2328,
+     "answer_check": "ok",
+     "path": "QSEARCH"
+    },
+    "executable_sha256": "827a3e0df4fe9540cbf7958383dd84372fba2f9667fb9defcbd9688a0f4b1c38"
+   }
+  },
+  {
+   "name": "bss12_several",
+   "width": 12,
+   "kind": "several",
+   "solutions": 6,
+   "W": [
+    191,
+    220,
+    137,
+    132,
+    60,
+    175,
+    124,
+    246,
+    6,
+    253,
+    121,
+    134
+   ],
+   "T": 638,
+   "K": 6,
+   "generated": {
+    "qubits": 1076,
+    "gates": 4201,
+    "toffoli": 1238,
+    "cnot": 1754,
+    "x": 1208,
+    "z": 1,
+    "t_count": 8666,
+    "depth": 580,
+    "seconds": 0.965,
+    "check": "ok",
+    "qoracle_report": {
+     "qubits": 1076,
+     "toffoli": 1238,
+     "depth": 580,
+     "loop_bound": 11,
+     "loop_bound_source": "measured on all 4096 inputs",
+     "and_nodes": 619,
+     "xor_nodes": 445
+    },
+    "qoracle_verification": {
+     "inputs_tested": 4096,
+     "exhaustive": true,
+     "against": "AArch64 CPU emulator (Unicorn)",
+     "work_qubits_clean": true,
+     "inputs_unchanged": true
+    }
+   },
+   "library": {
+    "qubits": 57,
+    "gates": 3377,
+    "toffoli": 2014,
+    "cnot": 338,
+    "x": 1024,
+    "z": 1,
+    "t_count": 14098,
+    "depth": 1924,
+    "seconds": 0.056,
+    "check": "ok",
+    "sum_bits": 11,
+    "count_bits": 4
+   },
+   "application": {
+    "cpu": {
+     "stdout": "path classical\nfound 2108 check ok",
+     "seconds": 0.029,
+     "answer": 2108,
+     "answer_check": "ok",
+     "path": "classical"
+    },
+    "qarm_exec": {
+     "stdout": "path QSEARCH\nfound 3204 check ok",
+     "seconds": 2.637,
+     "note": "QSEARCH feasible, 12 bits: Grover's search with a 1067-qubit, 4191-gate oracle from feasible's machine code: x = 3204 after 7 oracle calls in 9 rounds, checked by running feasible",
+     "oracle_qubits": 1067,
+     "oracle_gates": 4191,
+     "oracle_calls": 7,
+     "answer": 3204,
+     "answer_check": "ok",
+     "path": "QSEARCH"
+    },
+    "executable_sha256": "827a3e0df4fe9540cbf7958383dd84372fba2f9667fb9defcbd9688a0f4b1c38"
+   }
+  }
+ ],
+ "refusals": [
+  {
+   "function": "marks",
+   "runtime": "qoracle: a memory write at 0x100008e8 'str w3, [x1, x2, lsl #2]' (a store to an address that depends on the input, or outside the stack); declined (W0 = 0): the program's classical path runs (--strict to stop here)",
+   "program_output": "marks found 3",
+   "same_as_cpu": true
+  },
+  {
+   "function": "calls",
+   "runtime": "qoracle: a function call at 0x1000092c 'bl #0x10000914'; declined (W0 = 0): the program's classical path runs (--strict to stop here)",
+   "program_output": "calls found 7",
+   "same_as_cpu": true
+  },
+  {
+   "function": "floats",
+   "runtime": "qoracle: a floating-point or SIMD register at 0x10000900 'ldr d0, [x1, #0xb40]'; declined (W0 = 0): the program's classical path runs (--strict to stop here)",
+   "program_output": "floats found 7",
+   "same_as_cpu": true
+  }
+ ]
+}
