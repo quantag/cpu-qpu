@@ -33,7 +33,8 @@ typedef struct qibm qibm;
 qibm *qibm_open(const qj *opts, int qubits, char *err, size_t errlen);
 void qibm_close(qibm *b);
 const char *qibm_device(const qibm *b);
-/* the circuit as an ISA OpenQASM 3 program for the device; final[q] = the chain position measured into bit q */
+/* the circuit as an ISA OpenQASM 3 program for the device; final[q] = the chain position measured into bit q
+ * (the circuit is placed and routed on the chain: qubit q need not start or end at position q) */
 char *qibm_qasm(qibm *b, const qcirc *c, int *final, int *twoq);
 int qibm_submit(qibm *b, char **qasm, int count, int shots, char *job_id, size_t idlen, char *err, size_t errlen);
 int qibm_status(qibm *b, const char *job_id, char *err, size_t errlen);    /* 1 done, 0 not yet, -1 failed */
