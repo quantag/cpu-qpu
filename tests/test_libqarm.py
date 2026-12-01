@@ -18,7 +18,9 @@
   5. (libcurl, qiskit, qiskit-aer) backend ibm against tests/ibm_mock.py, a local stand-in for IBM's REST API that
      checks every circuit is an ISA circuit for ibm_fez: the 3-qubit ansatz (a SWAP on the chain) within 5 standard
      errors; h2_vqe with Fez's calibrated errors, readout corrected, within 20 mHa; a session; the Open Plan's
-     refusal of sessions; the async program polling while the job is queued.
+     refusal of sessions; the async program polling while the job is queued. Placement and routing: ghz_dynamic.c
+     in 8 CZ (no SWAP), Toffoli's table in 9 (one SWAP), and a random U then U^-1 on 7 qubits that reads its input in
+     every shot.
 Run: python3 -m tests.test_libqarm"""
 import json, os, re, shutil, subprocess, sys, tempfile
 from tests.test_qarm_vqe import ALL_OPS, EXACT, MAXCUT, VSAMPLE, SPIN, table, ising_exact
@@ -43,6 +45,45 @@ int main(void)
 }
 """
 FEEDFORWARD = os.path.join(ROOT, "examples", "qarm", "feedforward.c")
+ROUTE = r"""
+#include <stdio.h>
+#include "qarm.h"
+/* U then U^-1 on 7 qubits, 60 random gates with CX and CZ between any two qubits: every shot reads the input */
+#define N 7
+#define M 60
+static qarm_gate g[3 + 2 * M];
+static uint64_t s[400];
+static unsigned seed = 12345;
+static unsigned rnd(unsigned n) { seed = seed * 1103515245u + 12345u; return (seed >> 16) % n; }
+int main(void)
+{
+    int k = 0, twoq = 0;
+    qarm_gate u[M];
+    g[k++] = (qarm_gate){QARM_G_X, 0, 0, 0, 0, 0};
+    g[k++] = (qarm_gate){QARM_G_X, 3, 0, 0, 0, 0};
+    g[k++] = (qarm_gate){QARM_G_X, 5, 0, 0, 0, 0};
+    for (int i = 0; i < M; i++) {
+        static const uint8_t kinds[] = {QARM_G_H, QARM_G_S, QARM_G_T, QARM_G_RY, QARM_G_CX, QARM_G_CX, QARM_G_CZ};
+        uint8_t kd = kinds[rnd(sizeof kinds)], a = (uint8_t)rnd(N), b = (uint8_t)rnd(N - 1);
+        if (b >= a) b++;
+        u[i] = (qarm_gate){kd, a, b, 0, 0, kd == QARM_G_RY ? 0.1 + rnd(300) / 100.0 : 0};
+        twoq += kd == QARM_G_CX || kd == QARM_G_CZ;
+        g[k++] = u[i];
+    }
+    for (int i = M - 1; i >= 0; i--) {
+        qarm_gate v = u[i];
+        if (v.kind == QARM_G_S) v.kind = QARM_G_SDG;
+        else if (v.kind == QARM_G_T) v.kind = QARM_G_TDG;
+        else if (v.kind == QARM_G_RY) v.angle = -v.angle;
+        g[k++] = v;
+    }
+    qarm_circuit c = {N, (uint32_t)k, g};
+    int ok = 0, r = qarm_run(&c, 400, s);
+    for (int i = 0; i < 400; i++) ok += s[i] == 41;
+    printf("%d %d %d\n", r, ok, 2 * twoq);
+    return 0;
+}
+"""
 GHZ_DYNAMIC = os.path.join(ROOT, "examples", "qarm", "ghz_dynamic.c")
 BADPARITY = r"""
 #include <stdio.h>
@@ -254,11 +295,11 @@ def main():
         exe = {}
         for name, src in (("h2", H2), ("all", None), ("async", None), ("ghz", GHZ), ("badcirc", None),
                           ("maxcut", MAXCUT), ("vsample", None), ("spin", SPIN), ("ff", FEEDFORWARD), ("baddcirc", None),
-                          ("gdyn", GHZ_DYNAMIC), ("badparity", None)):
+                          ("gdyn", GHZ_DYNAMIC), ("badparity", None), ("route", None)):
             if src is None:
                 src = os.path.join(d, name + ".c")
                 open(src, "w").write({"all": ALL_OPS, "async": ASYNC, "badcirc": BADCIRC, "vsample": VSAMPLE,
-                                      "baddcirc": BADDCIRC, "badparity": BADPARITY}[name])
+                                      "baddcirc": BADDCIRC, "badparity": BADPARITY, "route": ROUTE}[name])
             for native in (False, True):
                 exe[name, native] = os.path.join(d, f"{name}_{'native' if native else 'plain'}{EXE}")
                 build(cc, src, exe[name, native], native, curl)
@@ -307,6 +348,9 @@ def main():
         p = sh([exe["badcirc", True]], env)
         assert p.stdout.split() == ["-1", "-1"] and p.stderr.count("QCIRC refused") == 2, (p.stdout, p.stderr)
         assert sh([exe["badcirc", False]]).stdout.split() == ["-1", "-1"]
+        for native in (False, True):
+            r, ok, _ = (int(v) for v in sh([exe["route", native]], env).stdout.split())
+            assert r == (1 if native else 0) and ok == 400, (native, r, ok)   # 0: the plain CPU simulated it
         print("7) QCIRC, QRAND, QCAPS: ghz.c in the plain and the native build (GHZ: only 00000 and 11111; Toffoli's "
               "truth table); a qubit out of range and a CX on one qubit refused by both")
         for native in (False, True):
@@ -401,7 +445,11 @@ def main():
         g = re.search(r"00000 (\d+), 11111 (\d+), other (\d+)", p.stdout)
         assert g and int(g[3]) < 100 and "quantum hardware" in p.stdout and "flags 7 (hardware)" in p.stdout, p.stdout
         assert len(re.findall(r"QCIRC: .* shots on ibm_fez \(job mock-", p.stderr)) == 5 and "QRAND: 16 bytes" in p.stderr
-        print(f"5d) ghz.c on ibm (mock): GHZ {g[1]}/{g[2]}/{g[3]}, Toffoli's table, QRAND measured, QCAPS: hardware")
+        qasm = [pub[0] for meth, path, b in mock.log if path == "/api/v1/jobs" for pub in json.loads(b)["params"]["pubs"]]
+        ccx = [q.count("cz ") for q in qasm[-6:]]          # GHZ: a CX chain, 4; Toffoli's table: 6 CX on 3 qubits
+        assert 4 in ccx and max(ccx) == 9, ccx            # on a chain one pair is apart: 6 + one SWAP
+        print(f"5d) ghz.c on ibm (mock): GHZ {g[1]}/{g[2]}/{g[3]} (4 CZ), Toffoli's table ({max(ccx)} CZ: 6 and one "
+              "SWAP), QRAND measured, QCAPS: hardware")
         p = sh([exe["ff", True]], {"QARM_CONFIG": cfg})
         feedforward_ok(p.stdout)
         assert len(re.findall(r"QDCIRC: .* shots on ibm_fez \(job mock-", p.stderr)) == 8, p.stderr
@@ -410,14 +458,23 @@ def main():
         assert dyn and all(re.search(r"if \(c\[\d+\] == (true|false)\) \{ if \(c\[\d+\] == ", q) for q in dyn[-1:]), dyn[-1:]
         print("5f) QDCIRC on ibm (mock): feedforward.c as OpenQASM 3 dynamic circuits (mid-circuit measure, reset, "
               "nested if on the syndrome bits), checked to be ISA circuits for ibm_fez: every shot as on the simulator")
+        n0 = len(mock.log)
         p = sh([exe["gdyn", True]], {"QARM_CONFIG": cfg})
         ghz_dynamic_ok(p.stdout)
         qasm = [pub[0] for meth, path, b in mock.log if path == "/api/v1/jobs" for pub in json.loads(b)["params"]["pubs"]]
         par = [q for q in qasm if " ^ c[" in q]
         assert par and re.search(r"^c\[\d+\] = c\[0\] \^ c\[1\] \^ c\[2\];$", par[-1], re.M) \
             and re.search(r"^if \(c\[\d+\] == true\) \{ ", par[-1], re.M), par[-1:]
+        cz = {pub[0].count("cz ") for meth, path, b in mock.log[n0:] if path == "/api/v1/jobs"
+              for pub in json.loads(b)["params"]["pubs"]}
+        assert cz == {8}, cz                              # 2 (n - 1): each ancilla placed between its data qubits
         print("5g) PARITY on ibm (mock): ghz_dynamic.c as OpenQASM 3 with classical XOR assignments (c[6] = c[0] ^ c[1] "
-              "^ c[2];) and ifs on their results: every shot all 0 or all 1")
+              "^ c[2];) and ifs on their results: every shot all 0 or all 1; 8 CZ (2 per ancilla, no SWAP)")
+        r, ok, logical = (int(v) for v in sh([exe["route", True]], {"QARM_CONFIG": cfg}).stdout.split())
+        qasm = [pub[0] for meth, path, b in mock.log if path == "/api/v1/jobs" for pub in json.loads(b)["params"]["pubs"]]
+        assert r == 1 and ok == 400, (r, ok)
+        print(f"5h) routing: U then U^-1 on 7 qubits, {logical} CX/CZ between any two qubits, {qasm[-1].count('cz ')} "
+              "CZ on the chain: all 400 shots read the input")
         w, *c = (int(v) for v in sh([exe["vsample", True]], {"QARM_CONFIG": cfg}).stdout.split())
         assert w == 1 and c[1] == c[2] == 0 and abs(c[0] - 1000) < 150, (w, c)
         print(f"5e) QVSAMPLE on ibm (mock): 00 {c[0]}, 11 {c[3]}")

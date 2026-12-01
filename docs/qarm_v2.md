@@ -254,7 +254,7 @@ qarm_run(&ghz, 1000, samples);        /* samples[s] bit q = qubit q, every qubit
 - **Where it runs:**
   - libqarm (and so the QEMU plugin) lowers each gate to X, H, RY, RZ, CX and CZ (`qarm_sv_lower`; CCX
     is the 15-gate Clifford+T circuit). It samples the state vector, or sends the circuit to IBM as one
-    Sampler job with routing on a chain.
+    Sampler job, placed and routed on a chain.
   - `qarm_exec.py` simulates with numpy, or with `--qpu` sends the circuit to the config's backend.
 
 `QRAND` fills a buffer with bytes from 8 qubits in H, one shot per byte. `qarm_rand` returns 1 only
@@ -821,9 +821,30 @@ so no run spends QPU time unless asked. `QARM_BACKEND` overrides the file's `"ba
 3. **Transpile in C.** IBM's service runs only ISA circuits: the device's own gates, on connected
    qubits. libqarm therefore:
    - chooses a chain of n connected qubits with the lowest readout and CZ errors;
-   - moves qubits along the chain with SWAPs when a two-qubit gate's qubits are not neighbours;
+   - places the circuit's qubits on the chain so that qubits which interact are neighbours: every order
+     for up to 6 qubits, otherwise orders grown from the circuit's interactions and improved by exchanging
+     two qubits. A circuit without two-qubit gates keeps its own order, so readout calibration per chain
+     position still applies;
+   - moves qubits along the chain with SWAPs when a two-qubit gate's qubits are not neighbours, choosing
+     which qubit moves by the cost of the next 12 two-qubit gates;
+   - removes pairs of equal two-qubit gates with nothing between them on their qubits (a CX followed by
+     a SWAP of the same qubits leaves two CX, not four);
    - writes CX as H CZ H;
    - fuses the one-qubit gates between two CZs into `rz sx rz sx rz`.
+   The result, in CZ gates on the IBM mock (`tests/test_libqarm.py`), against Qiskit's transpiler on
+   the whole of ibm_fez's lattice:
+
+   | circuit | CX/CZ in the circuit | libqarm, before | libqarm | Qiskit, level 1 | level 3 |
+   |---|---|---|---|---|---|
+   | `ghz_dynamic.c`, 5 qubits (9 with ancillas) | 8 | 95 | 8 | 8 | 8 |
+   | `feedforward.c`, repetition code | 4 | 28 | 4 | 4 | 4 |
+   | Toffoli (`ghz.c`) | 6 | 15 | 9 | 9 | 7 |
+   | random U then U⁻¹, 7 qubits, any pairs | 44 | 215 | 114 | | |
+   | `maxcut_qaoa.c`, Wagner graph, 3 layers | 72 | 297 | 199 | 138–210 | 171 |
+   | `spin_chain.c`, 4 Trotter steps | 106 | 106 | 106 | 106 | 98 |
+
+   The gap to level 3 has two causes: a graph that does not fit on a line (the Wagner graph) is routed on
+   the chain while Qiskit uses the lattice's branches, and level 3 also resynthesizes two-qubit blocks.
 4. **Send one job per batch.** Each `QEXPECTN` batch is one Sampler job: OpenQASM 3 on physical qubits
    (`cz $12, $13;`), with every parameter vector and measurement basis, plus the two readout calibration
    circuits.

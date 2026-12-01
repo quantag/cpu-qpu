@@ -4,9 +4,11 @@
  * libqarm: IBM Quantum over its REST API (https://quantum.cloud.ibm.com/docs/api/qiskit-runtime-rest).
  *
  * The service runs only ISA circuits: the device's own gates on physically connected qubits. So the circuits are
- * transpiled here: a chain of n connected qubits with the lowest readout and CZ errors; a SWAP chain for a
- * two-qubit gate between qubits that are not neighbours; CX as H CZ H; the one-qubit gates between two CZs fused
- * into rz sx rz sx rz. Devices with the CZ gate set (Heron: Fez, Torino, Aachen, Marrakesh, Kingston).
+ * transpiled here: a chain of n connected qubits with the lowest readout and CZ errors; the circuit's qubits placed
+ * on it so that qubits which interact are neighbours (every order for up to 6 qubits, else orders grown from the
+ * interactions and improved by exchanges); SWAPs, chosen with a look at the gates that follow, for a two-qubit gate
+ * between qubits that are not neighbours; pairs of equal two-qubit gates with nothing between them removed; CX as
+ * H CZ H; the one-qubit gates between two CZs fused into rz sx rz sx rz. Devices with the CZ gate set (Heron: Fez, Torino, Aachen, Marrakesh, Kingston).
  * Built with -DQARM_NO_CURL the ibm backend is absent. */
 #include "qarm_internal.h"
 #include "qarm_isa.h"
@@ -402,29 +404,188 @@ void qibm_close(qibm *b)
 
 const char *qibm_device(const qibm *b) { return b->dev; }
 
-char *qibm_qasm(qibm *b, const qcirc *c, int *final, int *twoq)
+/* ---- placement and routing on the chain ----
+ * The chain's positions are the circuit's qubits; positions i and i + 1 are connected. A circuit is placed (which
+ * qubit starts at which position) and routed (SWAPs for a two-qubit gate between positions that are not neighbours),
+ * then pairs of equal two-qubit gates with nothing between them on their qubits are removed. Several placements are
+ * routed and the one with the fewest two-qubit gates is kept: the order given (the qubits as numbered) first, then
+ * orders that put qubits which interact next to each other. A circuit without two-qubit gates keeps the order given,
+ * so its readout calibration (per position) matches. */
+#define LOOKAHEAD 12
+#define EXHAUSTIVE_PLACEMENT 6
+
+static int two_q(const qgate *g) { return (g->kind == G_CX || g->kind == G_CZ) && g->q0 != g->q1; }
+
+/* the cost of the next LOOKAHEAD two-qubit gates after gate i with qubit -> position pos: the SWAPs they would need,
+ * nearer gates weighted more */
+static double ahead(const qcirc *c, int i, const int *pos)
+{
+    double cost = 0, w = 1;
+    for (int j = i + 1, k = 0; j < c->n && k < LOOKAHEAD; j++) {
+        if (!two_q(&c->g[j])) continue;
+        int d = abs(pos[c->g[j].q0] - pos[c->g[j].q1]) - 1;
+        cost += w * (d > 0 ? d : 0);
+        w *= 0.8;
+        k++;
+    }
+    return cost;
+}
+
+/* does gate g act on qubit q */
+static int touches(const qgate *g, int q)
+{
+    if (g->kind == G_PARITY) return 0;
+    return g->q0 == q || ((g->kind == G_CX || g->kind == G_CZ) && g->q1 == q);
+}
+
+/* remove pairs of equal unconditioned two-qubit gates with no gate on either qubit between them; returns the
+ * number of two-qubit gates left */
+static int cancel_pairs(qcirc *r)
+{
+    char *gone = calloc((size_t)r->n + 1, 1);
+    for (int again = 1; again;) {
+        again = 0;
+        for (int i = 0; i < r->n; i++) {
+            const qgate *a = &r->g[i];
+            if (gone[i] || !two_q(a) || a->cond) continue;
+            int j = i + 1;
+            while (j < r->n && (gone[j] || !(touches(&r->g[j], a->q0) || touches(&r->g[j], a->q1)))) j++;
+            if (j == r->n) continue;
+            const qgate *b = &r->g[j];
+            int same = b->kind == a->kind && !b->cond &&
+                       ((b->q0 == a->q0 && b->q1 == a->q1) || (a->kind == G_CZ && b->q0 == a->q1 && b->q1 == a->q0));
+            if (same) { gone[i] = gone[j] = 1; again = 1; }
+        }
+    }
+    int k = 0, twoq = 0;
+    for (int i = 0; i < r->n; i++)
+        if (!gone[i]) { twoq += two_q(&r->g[i]); r->g[k++] = r->g[i]; }
+    r->n = k;
+    free(gone);
+    return twoq;
+}
+
+/* c routed on the chain from the placement start (qubit -> position) into r (gates on positions); final[q] = the
+ * position of qubit q at the end; returns the two-qubit gates in r */
+static int route(const qcirc *c, const int *start, qcirc *r, int *final)
 {
     int n = c->qubits, pos[64], occ[64];
-    for (int q = 0; q < n; q++) pos[q] = occ[q] = q;
-    qcirc r = {0};                                             /* on chain positions, CX and CZ only */
-    r.qubits = n;
-    r.clbits = c->clbits;
+    for (int q = 0; q < n; q++) { pos[q] = start[q]; occ[start[q]] = q; }
+    memset(r, 0, sizeof *r);
+    r->qubits = n;
+    r->clbits = c->clbits;
     for (int i = 0; i < c->n; i++) {
         const qgate *g = &c->g[i];
-        if (g->kind == G_MEASURE) { qc_add_if(&r, G_MEASURE, pos[g->q0], g->q1, 0, g->cond); continue; }
-        if (g->kind == G_PARITY) { qc_add_parity(&r, g->q0, g->mask, g->cond); continue; }   /* no qubits */
-        if (g->kind != G_CX && g->kind != G_CZ) { qc_add_if(&r, g->kind, pos[g->q0], 0, g->a, g->cond); continue; }
-        int pa = pos[g->q0], pb = pos[g->q1];
-        while (abs(pa - pb) > 1) {                             /* SWAP the control along the chain */
-            int nx = pa + (pb > pa ? 1 : -1);
-            qc_add(&r, G_CX, pa, nx, 0); qc_add(&r, G_CX, nx, pa, 0); qc_add(&r, G_CX, pa, nx, 0);
-            int la = occ[pa], lb = occ[nx];
-            occ[pa] = lb; occ[nx] = la; pos[la] = nx; pos[lb] = pa;
-            pa = nx;
+        if (g->kind == G_MEASURE) { qc_add_if(r, G_MEASURE, pos[g->q0], g->q1, 0, g->cond); continue; }
+        if (g->kind == G_PARITY) { qc_add_parity(r, g->q0, g->mask, g->cond); continue; }   /* no qubits */
+        if (!two_q(g)) { qc_add_if(r, g->kind, pos[g->q0], 0, g->a, g->cond); continue; }
+        while (abs(pos[g->q0] - pos[g->q1]) > 1) {
+            /* one step: the first qubit towards the second, or the second towards the first, whichever leaves the
+             * gates that follow closer (the SWAPs run in every shot, even for a conditioned gate) */
+            int best = -1, from = 0, to = 0;
+            double bc = 0;
+            for (int side = 0; side < 2; side++) {
+                int mv = side ? g->q1 : g->q0, other = side ? g->q0 : g->q1;
+                int p = pos[mv], nx = p + (pos[other] > p ? 1 : -1), there = occ[nx], save[64];
+                memcpy(save, pos, sizeof(int) * (size_t)n);
+                save[mv] = nx;
+                save[there] = p;
+                double cost = ahead(c, i, save);
+                if (best < 0 || cost < bc) { best = side; bc = cost; from = p; to = nx; }
+            }
+            /* a SWAP as three CX; the first in the direction of the last two-qubit gate on these positions, so
+             * that the two cancel when that gate was a CX */
+            int x = from, y = to;
+            for (int j = r->n - 1; j >= 0; j--) {
+                const qgate *h = &r->g[j];
+                if (!(touches(h, from) || touches(h, to))) continue;
+                if (h->kind == G_CX && !h->cond && ((h->q0 == from && h->q1 == to) || (h->q0 == to && h->q1 == from))) {
+                    x = h->q0;
+                    y = h->q1;
+                }
+                break;
+            }
+            qc_add(r, G_CX, x, y, 0); qc_add(r, G_CX, y, x, 0); qc_add(r, G_CX, x, y, 0);
+            int la = occ[from], lb = occ[to];
+            occ[from] = lb; occ[to] = la; pos[la] = to; pos[lb] = from;
         }
-        qc_add_if(&r, g->kind, pa, pb, 0, g->cond);              /* the SWAPs above run in every shot */
+        qc_add_if(r, g->kind, pos[g->q0], pos[g->q1], 0, g->cond);
     }
     for (int q = 0; q < n; q++) final[q] = pos[q];
+    return cancel_pairs(r);
+}
+
+/* an order of the qubits along the chain that puts qubits which interact next to each other: grown from qubit s at
+ * both ends, each time adding the qubit with the most two-qubit gates with an end qubit */
+static void grow_order(int n, int (*w)[64], int s, int *start)
+{
+    int seq[128], lo = 64, hi = 64;
+    char used[64] = {0};
+    seq[lo] = s;
+    used[s] = 1;
+    for (int k = 1; k < n; k++) {
+        int bu = -1, bend = 1, bw = -1;
+        for (int end = 0; end < 2; end++) {
+            int e = seq[end ? hi : lo];
+            for (int u = 0; u < n; u++) {
+                if (used[u]) continue;
+                int wt = w[e][u] * 1000;
+                for (int v = 0; v < n && wt == 0; v++) if (used[v]) wt += w[v][u];   /* else: ties to the rest */
+                if (wt > bw) { bw = wt; bu = u; bend = end; }
+            }
+        }
+        used[bu] = 1;
+        if (bend) seq[++hi] = bu; else seq[--lo] = bu;
+    }
+    for (int i = lo; i <= hi; i++) start[seq[i]] = i - lo;
+}
+
+char *qibm_qasm(qibm *b, const qcirc *c, int *final, int *twoq)
+{
+    int n = c->qubits, start[64] = {0}, (*w)[64] = calloc(64, sizeof *w), interacts = 0;
+    for (int i = 0; i < c->n; i++)
+        if (two_q(&c->g[i])) { w[c->g[i].q0][c->g[i].q1]++; w[c->g[i].q1][c->g[i].q0]++; interacts = 1; }
+    for (int q = 0; q < n; q++) start[q] = q;                /* the order given */
+    qcirc r = {0};
+    int best = route(c, start, &r, final);
+    int best_start[64];
+    memcpy(best_start, start, sizeof start);
+#define TRY(st) do { qcirc t_; int f_[64], k_ = route(c, st, &t_, f_);                                           \
+        if (k_ < best) { best = k_; memcpy(best_start, st, sizeof(int) * 64); qc_free(&r); r = t_;               \
+                         memcpy(final, f_, sizeof(int) * (size_t)n); improved = 1; }                                \
+        else qc_free(&t_); } while (0)
+    int improved = 0;
+    if (interacts && n <= EXHAUSTIVE_PLACEMENT) {             /* every order: at most 6! = 720 routings */
+        int perm[64], cnt[64] = {0}, i = 1;
+        for (int q = 0; q < n; q++) perm[q] = q;
+        while (i < n && best > 0) {                            /* Heap's algorithm */
+            if (cnt[i] < i) {
+                int j = i % 2 ? cnt[i] : 0, t = perm[j];
+                perm[j] = perm[i]; perm[i] = t;
+                TRY(perm);
+                cnt[i]++;
+                i = 1;
+            } else cnt[i++] = 0;
+        }
+    } else if (interacts) {
+        for (int s = 0; best > 0 && s < n; s++) {              /* orders grown from each qubit */
+            grow_order(n, w, s, start);
+            TRY(start);
+        }
+        for (int round = 0, again = 1; again && best > 0 && round < 20; round++) {   /* then exchanges of two */
+            again = 0;
+            for (int i = 0; i < n; i++)
+                for (int j = i + 1; j < n; j++) {
+                    memcpy(start, best_start, sizeof start);
+                    int t = start[i]; start[i] = start[j]; start[j] = t;
+                    improved = 0;
+                    TRY(start);
+                    again |= improved;
+                }
+        }
+    }
+#undef TRY
+    free(w);
     qbuf o = {0};
     qb_printf(&o, "OPENQASM 3.0;\ninclude \"stdgates.inc\";\nbit[%d] c;\n", c->clbits ? c->clbits : n);
     mat m[64];
