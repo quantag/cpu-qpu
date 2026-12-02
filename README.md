@@ -945,7 +945,7 @@ $ QARM_CONFIG=config.json ./h2_vqe          # config.json's device: IBM, or QDMI
 so the CPU keeps working while a job is queued. The `ibm` backend is tested against a local mock of
 IBM's API that rejects any non-ISA circuit. The `qdmi` backend is tested through QDMI's own example
 driver, on a test device that refuses what hardware would; an unmodified AArch64 binary reaches it
-under QEMU too. Neither has run on a real device yet
+under QEMU too. Neither has run on a real device yet. How to connect a QDMI device: [README-qdmi.md](README-qdmi.md)
 ([`docs/qarm_v2.md`](docs/qarm_v2.md#7-the-native-runtime-libqarm)).
 
 ### Under QEMU: the same arm64 binary, with the real C library
