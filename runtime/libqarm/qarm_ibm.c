@@ -7,7 +7,8 @@
  * transpiled here: the circuit's qubits placed on the device so that qubits which interact are neighbours (on the
  * chain of n connected qubits with the lowest readout and CZ errors, or anywhere on the lattice; see "placement and
  * routing" below); SWAPs along couplers, chosen with a look at the gates that follow, for a two-qubit gate between
- * qubits that are not neighbours; pairs of equal two-qubit gates with nothing between them removed; CX as H CZ H;
+ * qubits that are not neighbours; pairs of equal two-qubit gates with nothing between them removed; each run of
+ * gates on one pair rewritten with the fewest CZ it needs (qarm_resynth.c); CX as H CZ H;
  * the one-qubit gates between two CZs fused into rz sx rz sx rz. Devices with the CZ gate set (Heron: Fez, Torino, Aachen, Marrakesh, Kingston).
  * Built with -DQARM_NO_CURL the ibm backend is absent. */
 #include "qarm_internal.h"
@@ -441,7 +442,8 @@ const char *qibm_device(const qibm *b) { return b->dev; }
  * A circuit is placed (which physical qubit each of its qubits starts on) and routed: SWAPs along couplers for a
  * two-qubit gate between qubits that are not neighbours, chosen by the cost of the gates that follow. A SWAP with a
  * qubit no circuit qubit is on (still |0>) is a move: two CX. Then pairs of equal two-qubit gates with nothing
- * between them on their qubits are removed. Two families of placements are routed and the best kept (fewest
+ * between them on their qubits are removed, and each run of gates on one pair is rewritten with the fewest CZ it
+ * needs (qarm_resynth.c; so a SWAP next to a gate on the same pair costs at most 3 CZ together). Two families of placements are routed and the best kept (fewest
  * two-qubit gates, then the lowest sum of their CZ errors and the readout errors measured):
  *  - on the chain (n connected qubits with the lowest errors): the order given, then every order for up to 6
  *    qubits, else orders grown from the interactions and improved by exchanging two qubits;
@@ -571,7 +573,10 @@ static int route(const qibm *b, const qcirc *c, const int *start, qcirc *r, int 
     for (int q = 0; q < n; q++) final[q] = pos[q];
     if (!c->clbits) for (int q = 0; q < n; q++) *errs += b->ro[pos[q]];
     free(occ);
-    int twoq = cancel_pairs(r);
+    cancel_pairs(r);
+    qc_resynth(r);                                             /* two-qubit blocks with the fewest CZ */
+    int twoq = 0;
+    for (int i = 0; i < r->n; i++) twoq += two_q(&r->g[i]);
     for (int i = 0; i < r->n; i++)
         if (two_q(&r->g[i])) *errs += edge_err(b, r->g[i].q0, r->g[i].q1);
     return twoq;

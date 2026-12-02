@@ -839,6 +839,12 @@ so no run spends QPU time unless asked. `QARM_BACKEND` overrides the file's `"ba
      (still |0⟩) is a move, two CX instead of three;
    - removes pairs of equal two-qubit gates with nothing between them on their qubits (a CX followed by
      a SWAP of the same qubits leaves two CX, not four);
+   - rewrites each run of gates on one pair of qubits (nothing else touching them in between) with the
+     fewest CZ its 4×4 unitary needs (`qarm_resynth.c`). The count, 0 to 3, comes from the invariants of
+     Shende, Bullock and Markov (2004); one-qubit rotations between that many CZ are then fitted to the
+     unitary (Levenberg–Marquardt with exact derivatives), and the run is replaced only when the fit
+     matches it to 1e-9. So a SWAP next to a gate on the same pair costs at most 3 CZ together. Placements
+     are scored after this step;
    - writes CX as H CZ H;
    - fuses the one-qubit gates between two CZs into `rz sx rz sx rz`.
 
@@ -847,18 +853,18 @@ so no run spends QPU time unless asked. `QARM_BACKEND` overrides the file's `"ba
    The result, in CZ gates on the IBM mock (`tests/test_libqarm.py`), against Qiskit's transpiler
    (`transpile`, seed 1) on the same device:
 
-   | circuit | CX/CZ in the circuit | libqarm: line, qubits in order (before) | line, placed | lattice (now) | Qiskit, level 1 | level 3 |
-   |---|---|---|---|---|---|---|
-   | `ghz_dynamic.c`, 5 qubits (9 with ancillas) | 8 | 95 | 8 | 8 | 8 | 8 |
-   | `feedforward.c`, repetition code | 4 | 28 | 4 | 4 | 4 | 4 |
-   | Toffoli (`ghz.c`) | 6 | 15 | 9 | 9 | 9 | 7 |
-   | random U then U⁻¹, 7 qubits, any pairs | 44 | 215 | 114 | 100 | 102 | 82 |
-   | `maxcut_qaoa.c`, Wagner graph, 3 layers | 72 | 297 | 199 | 186 | 138–210 | 171 |
-   | `spin_chain.c`, 4 Trotter steps | 106 | 106 | 106 | 106 | 106 | 98 |
+   | circuit | CX/CZ in the circuit | libqarm: line, qubits in order (before) | line, placed | lattice | + blocks resynthesized (now) | Qiskit, level 1 | level 3 |
+   |---|---|---|---|---|---|---|---|
+   | `ghz_dynamic.c`, 5 qubits (9 with ancillas) | 8 | 95 | 8 | 8 | 8 | 8 | 8 |
+   | `feedforward.c`, repetition code | 4 | 28 | 4 | 4 | 4 | 4 | 4 |
+   | Toffoli (`ghz.c`) | 6 | 15 | 9 | 9 | 7 | 9 | 7 |
+   | random U then U⁻¹, 7 qubits, any pairs | 44 | 215 | 114 | 100 | 86 | 102 | 82 |
+   | `maxcut_qaoa.c`, Wagner graph, 3 layers | 72 | 297 | 199 | 186 | 180 | 138–210 | 171 |
+   | `spin_chain.c`, 4 Trotter steps | 106 | 106 | 106 | 106 | 98 | 106 | 98 |
 
-   libqarm is now level with Qiskit's level 1. The rest of the gap to level 3 is mostly its
-   resynthesis of two-qubit blocks (the spin chain needs no routing at all, and level 3 still saves 8 CZ),
-   which libqarm does not do. More seeds (48) or passes (4) did not change the counts.
+   libqarm now matches Qiskit's level 3 on four of the six circuits and is within 6% on the other two;
+   level 3 also optimizes across more than two qubits and tries more routings. Resynthesis takes about
+   0.1 ms per circuit of this size; more seeds (48) or passes (4) did not change the counts.
 4. **Send one job per batch.** Each `QEXPECTN` batch is one Sampler job: OpenQASM 3 on physical qubits
    (`cz $12, $13;`), with every parameter vector and measurement basis, plus the two readout calibration
    circuits.
