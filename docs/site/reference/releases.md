@@ -7,11 +7,11 @@ Releases are tagged `v*` on github.com/quantag/cpu-qpu. Each has a tarball for L
 
 ## v1.4.1 (2026-12-02)
 
-A fix to the launcher only: `qarm-run --info` and `--version` reported "Q-ARM ISA 1.1" in every release since 1.2,
+A fix to the launcher only: `qarm-run --info` and `--version` reported "QISA 1.1" in every release since 1.2,
 because the version was written into the script by hand. `install.sh` now fills it in from `include/qarm_isa.h`,
 and the packaging test checks it. Programs, runtimes and the ISA (1.4) are as in v1.4.0.
 
-## v1.4.0 (2026-12-02), Q-ARM ISA 1.4
+## v1.4.0 (2026-12-02), QISA 1.4
 
 - **`PARITY` in dynamic circuits.** A `QDCIRC` table can set a classical bit to the XOR of other measured bits,
   inside the shot (gate kind 19, `QARM_F_PARITY`, `QARM_PARITY()`); no new opcode. It runs on every runtime, and on
@@ -41,7 +41,7 @@ and the packaging test checks it. Programs, runtimes and the ISA (1.4) are as in
 - **Benchmarks against CUDA-Q on a CPU** (`bench/`): five workloads, cross-checked; see
   [Benchmarks](benchmarks.md).
 
-## v1.3.0 (2026-11-29), Q-ARM ISA 1.3
+## v1.3.0 (2026-11-29), QISA 1.3
 
 - **`QDCIRC`**: dynamic circuits with mid-circuit `MEASURE`, `RESET` and gates conditioned on up to 8 classical bits
   (`QARM_IF`); the Dynamic profile. On IBM as OpenQASM 3 dynamic circuits; on simulators as trajectories.

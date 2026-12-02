@@ -21,9 +21,9 @@ Python runtime `qarm_exec.py`, libqarm and the QEMU plugin. Copy `config.example
 `config.json` holds a personal token: it is listed in `.gitignore`, and must never be committed. A token can also be
 read from the environment: `"ibm_token": "env:IBM_TOKEN"`.
 
-**When it is read.** The quantum-CPU tools read the repository's `config.json` by default. The Q-ARM runtimes read
+**When it is read.** The quantum-CPU tools read the repository's `config.json` by default. The QISA runtimes read
 a config only when one is given (`qarm_exec.py --qpu` or `--config`, `qarm-run -c`, `config=` for the plugin,
-`QARM_CONFIG` for libqarm), so no Q-ARM run spends QPU time unless asked.
+`QARM_CONFIG` for libqarm), so no QISA run spends QPU time unless asked.
 
 ### Common keys
 
@@ -43,7 +43,7 @@ a config only when one is given (`qarm_exec.py --qpu` or `--config`, `qarm-run -
 | | `device` | a device name, or `least_busy` |
 | | `channel` | default `ibm_quantum_platform` |
 | | `optimization_level` | Qiskit's transpiler level (default 1) |
-| | `readout_mitigation` | readout correction in the same job (default `true`; Q-ARM) |
+| | `readout_mitigation` | readout correction in the same job (default `true`; QISA) |
 | | `poll_seconds` | how often a job is polled (default 5; libqarm) |
 | `aer` | `method` | default `matrix_product_state` |
 | `preview` | `device` | `fez`, `torino`, ... |
@@ -79,7 +79,7 @@ a config only when one is given (`qarm_exec.py --qpu` or `--config`, `qarm-run -
 
 ## Environment variables
 
-### Q-ARM
+### QISA
 
 | Variable | Read by | Meaning |
 | --- | --- | --- |

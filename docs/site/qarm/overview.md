@@ -1,14 +1,15 @@
-# Q-ARM overview
+# QISA overview
 
-Q-ARM puts quantum instructions into ordinary AArch64 and x86-64 programs. A program compiled once runs
+QISA puts quantum instructions into ordinary AArch64 and x86-64 programs. A program compiled once runs
 everywhere:
 
 - on any AArch64 or x86-64 CPU, where every quantum instruction is skipped and the program computes the answer
   classically;
-- under a **Q-ARM runtime**, where the same instructions run on a simulator or a quantum computer.
+- under a **QISA runtime**, where the same instructions run on a simulator or a quantum computer.
 
 The program's own C functions and tables are the operands. No OpenQASM or other circuit language appears in the
-program. The instruction set is specified, vendor-neutrally, in the [Q-ARM ISA 1.4](../reference/isa.md);
+program. (QISA was called Q-ARM before; the C API, the tools and the packet's magic word keep their `qarm`
+names.) The instruction set is specified, vendor-neutrally, in the [QISA 1.4 reference](../reference/isa.md);
 this part of the documentation describes how to use it from C.
 
 ```c
@@ -17,7 +18,7 @@ this part of the documentation describes how to use it from C.
 static int consistent(int secret) { ... }        /* the predicate: ordinary C */
 
 int secret;
-if (qarm_search(consistent, 8, &secret))         /* QSEARCH under Q-ARM; a loop on a plain CPU */
+if (qarm_search(consistent, 8, &secret))         /* QSEARCH under a QISA runtime; a loop on a plain CPU */
     printf("the secret code: ...", ...);
 ```
 
@@ -26,7 +27,7 @@ $ clang -O1 -iquote include examples/qarm/codebreaker_search.c -o codebreaker_se
 $ ./codebreaker_search                       # a plain arm64 CPU
 searching classically on this CPU
 the secret code: BYRG
-$ python3 qarm_exec.py codebreaker_search    # the same file under the Q-ARM runtime
+$ python3 qarm_exec.py codebreaker_search    # the same file under the QISA runtime
 searching with Grover's search on the quantum coprocessor (Q-ARM)
 [qarm: QSEARCH consistent, 8 bits: Grover's search with a 1066-qubit, 4349-gate oracle from consistent's machine code: x = 78 after 31 oracle calls in 15 rounds, checked by running consistent]
 the secret code: BYRG
@@ -34,7 +35,7 @@ the secret code: BYRG
 
 ## The packet
 
-A Q-ARM instruction is a **packet** of eight 32-bit little-endian words inside executable code:
+A QISA instruction is a **packet** of eight 32-bit little-endian words inside executable code:
 
 | Word | Value | Meaning |
 | --- | --- | --- |
@@ -100,7 +101,7 @@ cc -O2 -DQARM_RUNTIME -iquote include -iquote runtime/libqarm/qdmi prog.c runtim
 | Build | Quantum calls | Where |
 | --- | --- | --- |
 | plain, any compiler | the classical paths in `qarm.h` | any CPU |
-| AArch64 or x86-64, GCC or clang | Q-ARM packets: classical on a CPU, quantum under a runtime | a CPU, `qarm-run`, `qarm_exec.py`, QEMU with the plugin |
+| AArch64 or x86-64, GCC or clang | QISA packets: classical on a CPU, quantum under a runtime | a CPU, `qarm-run`, `qarm_exec.py`, QEMU with the plugin |
 | `-DQARM_RUNTIME` + libqarm | direct calls into libqarm | any CPU, natively |
 
 Use `-iquote include`, not `-I include`: the repository's `include/stdio.h` is the quantum CPU's minimal stdio
@@ -114,7 +115,7 @@ and must not replace the system's.
 
 | Runtime | What it is | Use it for |
 | --- | --- | --- |
-| `qarm-run` | the installed launcher: QEMU with the Q-ARM plugin | everyday use |
+| `qarm-run` | the installed launcher: QEMU with the QISA plugin | everyday use |
 | QEMU plugin (`runtime/qemu`) | runs the ordinary binary under `qemu-aarch64` or `qemu-x86_64` with the real C library | real programs, x86-64, speed |
 | `qarm_exec.py` | Unicorn and Python, AArch64 Linux ELF and macOS Mach-O | development, macOS, IBM via Qiskit, CUDA-Q |
 | libqarm (`runtime/libqarm`) | a C library linked into a native build | no emulator, no Python, IBM over REST, QDMI |
@@ -130,4 +131,4 @@ computing to enter ordinary software, the way earlier processor features did: on
 coprocessor exists, a classical path elsewhere, and an oracle that is the program's own code, so that both paths
 compute the same function and each quantum answer can be checked against it.
 
-Q-ARM is not an official Arm extension.
+QISA is not an official Arm extension.

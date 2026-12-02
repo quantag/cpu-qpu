@@ -1,7 +1,7 @@
 # Examples
 
 Every example is ordinary C. The quantum-CPU examples run with `cpu_qpu.py`, `grover.py`, `shor.py` or `qcpucc`;
-the Q-ARM examples build with `qarm-cc` (or `clang -O1 -iquote include ... -lm`) and run natively, under
+the QISA examples build with `qarm-cc` (or `clang -O1 -iquote include ... -lm`) and run natively, under
 `qarm-run`, or under `qarm_exec.py`.
 
 ## Quantum CPU: `examples/`
@@ -20,7 +20,7 @@ the Q-ARM examples build with `qarm-cc` (or `clang -O1 -iquote include ... -lm`)
 
 `hello.main.report.md` and `.json` are the report `cpu_qpu.py -v` writes for `hello.c`.
 
-## Q-ARM: `examples/qarm/`
+## QISA: `examples/qarm/`
 
 ### Oracle instructions
 
@@ -41,7 +41,7 @@ the Q-ARM examples build with `qarm-cc` (or `clang -O1 -iquote include ... -lm`)
 | `auto.c` | QArmAuto (`qarm-cc --auto`) | a search and a minimum written as plain loops |
 | `estimate.c` | QArmAuto | a count and an average as plain loops, `QARM_ESTIMATE` |
 | `tables.c` | QArmAuto | loops that read arrays directly, all four kinds |
-| `legacy_search.c` | `tools/qarm_patch.py` | a program with no Q-ARM in it, patched after it was built |
+| `legacy_search.c` | `tools/qarm_patch.py` | a program with no QISA in it, patched after it was built |
 
 ### Circuits
 
@@ -63,7 +63,7 @@ the Q-ARM examples build with `qarm-cc` (or `clang -O1 -iquote include ... -lm`)
 | `quench.c` | `QEVOLVE` | the same quench with a proven error bound |
 | `decoherence.c` | `QLINDBLAD` | the quench with dephasing |
 
-### Q-ARM v1
+### QISA v1
 
 | File | What it shows |
 | --- | --- |

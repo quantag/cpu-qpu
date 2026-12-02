@@ -1,6 +1,6 @@
 # Patching built binaries: `tools/qarm_patch.py`
 
-A program does not need to be written for Q-ARM. Many programs already contain a brute-force search: a loop that
+A program does not need to be written for QISA. Many programs already contain a brute-force search: a loop that
 tries every candidate until a predicate accepts one, or keeps the cheapest. `tools/qarm_patch.py` rewrites such a
 binary after it was built. It handles:
 

@@ -3,25 +3,25 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Glossary · cpu-qpu documentation</title>
+<title>Glossary · QNative documentation</title>
 <meta name="description" content="Adjoint differentiation. A gradient of an energy from one forward and one backward pass over the state vector, whatever the number of parameters. QGRAD uses it on exact backends.">
 <link rel="stylesheet" href="../assets/style.css">
 </head>
 <body>
 <header class="top">
   <button class="menu" aria-label="Menu" aria-expanded="false">&#9776;</button>
-  <a class="brand" href="../index.html">cpu-qpu <span>docs</span></a>
+  <a class="brand" href="../index.html">QNative <span>docs</span></a>
   <div class="search"><input type="search" placeholder="Search the docs" aria-label="Search" autocomplete="off">
     <div class="results" hidden></div></div>
   <a class="gh" href="https://github.com/quantag/cpu-qpu" target="_blank" rel="noopener">GitHub</a>
 </header>
 <div class="layout">
-  <aside class="sidebar"><div class="nav-section"><div class="nav-title">Start</div><ul><li><a href="../index.html">Home</a></li><li><a href="../getting-started.html">Getting started</a></li><li><a href="../concepts.html">Concepts</a></li></ul></div><div class="nav-section"><div class="nav-title">Quantum CPU</div><ul><li><a href="../quantum-cpu/running-binaries.html">Running binaries on the quantum CPU</a></li><li><a href="../quantum-cpu/machine.html">The machine</a></li><li><a href="../quantum-cpu/grover-shor.html">Grover and Shor with compiled C</a></li><li><a href="../quantum-cpu/qcpucc.html">__qcpu__ functions and qcpucc</a></li><li><a href="../quantum-cpu/export-and-search.html">Oracles for quantum programs</a></li><li><a href="../quantum-cpu/qcpu-run.html">On a real quantum computer</a></li><li><a href="../quantum-cpu/dll.html">QPU libraries</a></li></ul></div><div class="nav-section"><div class="nav-title">Q-ARM</div><ul><li><a href="../qarm/overview.html">Q-ARM overview</a></li><li><a href="../qarm/oracles.html">Oracle instructions</a></li><li><a href="../qarm/circuits.html">Circuits, random bytes and capabilities</a></li><li><a href="../qarm/dynamic-circuits.html">Dynamic circuits</a></li><li><a href="../qarm/vqe.html">VQE, QAOA and molecules</a></li><li><a href="../qarm/evolution.html">Time evolution</a></li><li><a href="../qarm/async.html">Asynchronous execution</a></li><li><a href="../qarm/auto.html">QArmAuto</a></li><li><a href="../qarm/patch.html">Patching built binaries</a></li><li><a href="../qarm/x86-64.html">Q-ARM on x86-64</a></li><li><a href="../qarm/v1.html">Q-ARM v1</a></li></ul></div><div class="nav-section"><div class="nav-title">Runtimes</div><ul><li><a href="../runtimes/overview.html">Runtimes</a></li><li><a href="../runtimes/qarm-run.html">qarm-run and qarm-cc</a></li><li><a href="../runtimes/qarm-exec.html">qarm_exec.py</a></li><li><a href="../runtimes/qemu.html">The QEMU plugin</a></li><li><a href="../runtimes/libqarm.html">libqarm</a></li><li><a href="../runtimes/backends.html">Backends</a></li><li><a href="../runtimes/transpiler.html">The device compiler</a></li><li><a href="../runtimes/writing-a-runtime.html">Writing a Q-ARM runtime</a></li></ul></div><div class="nav-section"><div class="nav-title">Reference</div><ul><li><a href="../reference/isa.html">Q-ARM ISA 1.4 reference</a></li><li><a href="../reference/c-api.html">C API</a></li><li><a href="../reference/cli.html">Command-line tools</a></li><li><a href="../reference/configuration.html">Configuration</a></li><li><a href="../reference/examples.html">Examples</a></li><li><a href="../reference/testing.html">Testing</a></li><li><a href="../reference/benchmarks.html">Benchmarks</a></li><li><a href="../reference/status.html">Status and limits</a></li><li><a href="../reference/releases.html">Releases</a></li><li><a href="../reference/glossary.html" class="active" aria-current="page">Glossary</a></li></ul></div></aside>
+  <aside class="sidebar"><div class="nav-section"><div class="nav-title">Start</div><ul><li><a href="../index.html">Home</a></li><li><a href="../getting-started.html">Getting started</a></li><li><a href="../concepts.html">Concepts</a></li></ul></div><div class="nav-section"><div class="nav-title">Quantum CPU</div><ul><li><a href="../quantum-cpu/running-binaries.html">Running binaries on the quantum CPU</a></li><li><a href="../quantum-cpu/machine.html">The machine</a></li><li><a href="../quantum-cpu/grover-shor.html">Grover and Shor with compiled C</a></li><li><a href="../quantum-cpu/qcpucc.html">__qcpu__ functions and qcpucc</a></li><li><a href="../quantum-cpu/export-and-search.html">Oracles for quantum programs</a></li><li><a href="../quantum-cpu/qcpu-run.html">On a real quantum computer</a></li><li><a href="../quantum-cpu/dll.html">QPU libraries</a></li></ul></div><div class="nav-section"><div class="nav-title">QISA</div><ul><li><a href="../qarm/overview.html">QISA overview</a></li><li><a href="../qarm/oracles.html">Oracle instructions</a></li><li><a href="../qarm/circuits.html">Circuits, random bytes and capabilities</a></li><li><a href="../qarm/dynamic-circuits.html">Dynamic circuits</a></li><li><a href="../qarm/vqe.html">VQE, QAOA and molecules</a></li><li><a href="../qarm/evolution.html">Time evolution</a></li><li><a href="../qarm/async.html">Asynchronous execution</a></li><li><a href="../qarm/auto.html">QArmAuto</a></li><li><a href="../qarm/patch.html">Patching built binaries</a></li><li><a href="../qarm/x86-64.html">QISA on x86-64</a></li><li><a href="../qarm/v1.html">QISA v1</a></li></ul></div><div class="nav-section"><div class="nav-title">Runtimes</div><ul><li><a href="../runtimes/overview.html">Runtimes</a></li><li><a href="../runtimes/qarm-run.html">qarm-run and qarm-cc</a></li><li><a href="../runtimes/qarm-exec.html">qarm_exec.py</a></li><li><a href="../runtimes/qemu.html">The QEMU plugin</a></li><li><a href="../runtimes/libqarm.html">libqarm</a></li><li><a href="../runtimes/backends.html">Backends</a></li><li><a href="../runtimes/transpiler.html">The device compiler</a></li><li><a href="../runtimes/writing-a-runtime.html">Writing a QISA runtime</a></li></ul></div><div class="nav-section"><div class="nav-title">Reference</div><ul><li><a href="../reference/isa.html">QISA 1.4 reference</a></li><li><a href="../reference/c-api.html">C API</a></li><li><a href="../reference/cli.html">Command-line tools</a></li><li><a href="../reference/configuration.html">Configuration</a></li><li><a href="../reference/examples.html">Examples</a></li><li><a href="../reference/testing.html">Testing</a></li><li><a href="../reference/benchmarks.html">Benchmarks</a></li><li><a href="../reference/status.html">Status and limits</a></li><li><a href="../reference/releases.html">Releases</a></li><li><a href="../reference/glossary.html" class="active" aria-current="page">Glossary</a></li></ul></div></aside>
   <main>
     <article><h1 id="glossary">Glossary</h1>
 <p><strong>Adjoint differentiation.</strong> A gradient of an energy from one forward and one backward pass over the state vector,
 whatever the number of parameters. <code>QGRAD</code> uses it on exact backends.</p>
-<p><strong>Ansatz.</strong> A parameterized state preparation, |ψ(θ)⟩. In Q-ARM a table of <code>qarm_op</code> operations from a basis state.</p>
+<p><strong>Ansatz.</strong> A parameterized state preparation, |ψ(θ)⟩. In QISA a table of <code>qarm_op</code> operations from a basis state.</p>
 <p><strong>Backend.</strong> Where a runtime sends quantum work: <code>exact</code>, <code>simulator</code>, <code>aer</code>, <code>preview</code>, <code>ibm</code>, <code>qdmi</code>, <code>cudaq</code>.</p>
 <p><strong>BBHT.</strong> Boyer, Brassard, Høyer and Tapp's Grover search for an unknown number of solutions; <code>QSEARCH</code> on a simulator.</p>
 <p><strong>Bennett's trick, uncompute.</strong> Running a reversible computation backwards after copying its result, so that the work
@@ -52,9 +52,12 @@ Open, Dynamic, Parity.</p>
 <p><strong>qDRIFT.</strong> Campbell's randomized compiler: random Pauli terms sampled by weight; a <code>QEVOLVE</code> method.</p>
 <p><strong>QDMI.</strong> The Quantum Device Management Interface of the Munich Quantum Software Stack: a C interface between software
 and quantum devices.</p>
+<p><strong>QNative.</strong> The platform described here, formerly published as cpu-qpu: QISA, the quantum CPU, the toolchain, the
+runtimes and the backends.</p>
 <p><strong>qoracle.</strong> The tool (github.com/quantag/qoracle) that builds a reversible circuit from a function's AArch64 or x86-64
 machine code and verifies it on every input.</p>
-<p><strong>Q-ARM.</strong> The instruction set for quantum work inside ordinary ARM64 and x86-64 programs. Q-ARM v1 is the older
+<p><strong>QISA.</strong> Quantum Instruction Set Architecture: the QNative instruction set for quantum work inside ordinary ARM64 and
+x86-64 programs, formerly called Q-ARM. QISA v1 is the older
 gate-level packet format inside the quantum CPU.</p>
 <p><strong>Quantum CPU (qcpu).</strong> A whole von Neumann machine as a reversible circuit: program memory, PC, decoder, ALU and data
 memory as qubits, running a binary's machine code one instruction per cycle.</p>
@@ -71,7 +74,7 @@ applied with some probability (<code>QLINDBLAD</code>).</p>
 <p><strong>UCCSD.</strong> Unitary coupled cluster with singles and doubles: the chemistry ansatz from <code>tools/qarm_molecule.py</code>.</p>
 <p><strong>W-bit model.</strong> The quantum CPU's registers are W bits (8–16) standing for sign-extended 64-bit values. A run is exact
 when every value has that form.</p>
-<p><strong><code>W0</code>.</strong> The status of a Q-ARM instruction: 0 not executed, 1 done, 2 negative result or refused, 3 <code>QRAND</code> from a
+<p><strong><code>W0</code>.</strong> The status of a QISA instruction: 0 not executed, 1 done, 2 negative result or refused, 3 <code>QRAND</code> from a
 simulator.</p></article>
     <nav class="pager"><a class="prev" href="../reference/releases.html"><span class="lbl">Previous</span>Releases</a></nav>
     <footer>Copyright 2026 Quantag IT Solutions GmbH · Apache License 2.0 ·

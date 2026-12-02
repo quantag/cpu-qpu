@@ -1,6 +1,6 @@
-# Writing a Q-ARM runtime
+# Writing a QISA runtime
 
-A Q-ARM runtime is anything that executes Q-ARM packets while a program runs: an emulator, a binary translator, a
+A QISA runtime is anything that executes QISA packets while a program runs: an emulator, a binary translator, a
 hypervisor, an OS service, or a CPU with a quantum coprocessor. This guide builds one step by step, from nothing to a
 runtime that passes the conformance program. Each step corresponds to a section of `runtime/minimal/qarm_minimal.c`,
 a QEMU plugin of about 200 lines that implements the Core and Circuit profiles.
@@ -116,5 +116,5 @@ The full implementations to read: `runtime/qemu/qarm_qemu.c` (every profile, wit
 ## 7. Claiming conformance
 
 Run the conformance program on your runtime, on every architecture it supports. Then state the profiles it reports
-as passed and the specification's version, for example "Q-ARM ISA 1.4: Core, Circuit". The statistical tests assume
+as passed and the specification's version, for example "QISA 1.4: Core, Circuit". The statistical tests assume
 an ideal backend; on a noisy QPU they show the device's errors, so judge conformance on its simulator.

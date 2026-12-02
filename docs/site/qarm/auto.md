@@ -41,7 +41,7 @@ $ qarm-cc --auto --remarks examples/qarm/auto.c -o auto
 auto.c:47:5: remark: a search over consistent(x), x < 256: QSEARCH (any solution; ...)
 auto.c:62:5: remark: a minimum over imbalance(x), x < 256: QMIN (a minimizer with high probability; ...)
 $ ./auto                      # a plain CPU: the program as written
-$ qarm-run ./auto             # Q-ARM: [qarm: QSEARCH consistent ...], [qarm: QMIN imbalance ...]
+$ qarm-run ./auto             # QISA runtime: [qarm: QSEARCH consistent ...], [qarm: QMIN imbalance ...]
 ```
 
 ## Counts and sums: `QARM_ESTIMATE`
@@ -69,7 +69,7 @@ QARM_ESTIMATE double mean_imbalance(void)          /* imbalance() returns an uns
 $ qarm-cc --auto examples/qarm/estimate.c -o estimate
 $ ./estimate                  # a plain CPU: exact
 codes that fit RRGG -> black 1 white 1: 56 (bound 0.00)
-$ qarm-run ./estimate         # Q-ARM: [qarm: QCOUNT fits ...]
+$ qarm-run ./estimate         # QISA runtime: [qarm: QCOUNT fits ...]
 codes that fit RRGG -> black 1 white 1: 57 (bound 5.38)
 ```
 

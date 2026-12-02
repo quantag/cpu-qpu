@@ -3,32 +3,32 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Getting started · cpu-qpu documentation</title>
+<title>Getting started · QNative documentation</title>
 <meta name="description" content="There are two ways in:">
 <link rel="stylesheet" href="assets/style.css">
 </head>
 <body>
 <header class="top">
   <button class="menu" aria-label="Menu" aria-expanded="false">&#9776;</button>
-  <a class="brand" href="index.html">cpu-qpu <span>docs</span></a>
+  <a class="brand" href="index.html">QNative <span>docs</span></a>
   <div class="search"><input type="search" placeholder="Search the docs" aria-label="Search" autocomplete="off">
     <div class="results" hidden></div></div>
   <a class="gh" href="https://github.com/quantag/cpu-qpu" target="_blank" rel="noopener">GitHub</a>
 </header>
 <div class="layout">
-  <aside class="sidebar"><div class="nav-section"><div class="nav-title">Start</div><ul><li><a href="index.html">Home</a></li><li><a href="getting-started.html" class="active" aria-current="page">Getting started</a></li><li><a href="concepts.html">Concepts</a></li></ul></div><div class="nav-section"><div class="nav-title">Quantum CPU</div><ul><li><a href="quantum-cpu/running-binaries.html">Running binaries on the quantum CPU</a></li><li><a href="quantum-cpu/machine.html">The machine</a></li><li><a href="quantum-cpu/grover-shor.html">Grover and Shor with compiled C</a></li><li><a href="quantum-cpu/qcpucc.html">__qcpu__ functions and qcpucc</a></li><li><a href="quantum-cpu/export-and-search.html">Oracles for quantum programs</a></li><li><a href="quantum-cpu/qcpu-run.html">On a real quantum computer</a></li><li><a href="quantum-cpu/dll.html">QPU libraries</a></li></ul></div><div class="nav-section"><div class="nav-title">Q-ARM</div><ul><li><a href="qarm/overview.html">Q-ARM overview</a></li><li><a href="qarm/oracles.html">Oracle instructions</a></li><li><a href="qarm/circuits.html">Circuits, random bytes and capabilities</a></li><li><a href="qarm/dynamic-circuits.html">Dynamic circuits</a></li><li><a href="qarm/vqe.html">VQE, QAOA and molecules</a></li><li><a href="qarm/evolution.html">Time evolution</a></li><li><a href="qarm/async.html">Asynchronous execution</a></li><li><a href="qarm/auto.html">QArmAuto</a></li><li><a href="qarm/patch.html">Patching built binaries</a></li><li><a href="qarm/x86-64.html">Q-ARM on x86-64</a></li><li><a href="qarm/v1.html">Q-ARM v1</a></li></ul></div><div class="nav-section"><div class="nav-title">Runtimes</div><ul><li><a href="runtimes/overview.html">Runtimes</a></li><li><a href="runtimes/qarm-run.html">qarm-run and qarm-cc</a></li><li><a href="runtimes/qarm-exec.html">qarm_exec.py</a></li><li><a href="runtimes/qemu.html">The QEMU plugin</a></li><li><a href="runtimes/libqarm.html">libqarm</a></li><li><a href="runtimes/backends.html">Backends</a></li><li><a href="runtimes/transpiler.html">The device compiler</a></li><li><a href="runtimes/writing-a-runtime.html">Writing a Q-ARM runtime</a></li></ul></div><div class="nav-section"><div class="nav-title">Reference</div><ul><li><a href="reference/isa.html">Q-ARM ISA 1.4 reference</a></li><li><a href="reference/c-api.html">C API</a></li><li><a href="reference/cli.html">Command-line tools</a></li><li><a href="reference/configuration.html">Configuration</a></li><li><a href="reference/examples.html">Examples</a></li><li><a href="reference/testing.html">Testing</a></li><li><a href="reference/benchmarks.html">Benchmarks</a></li><li><a href="reference/status.html">Status and limits</a></li><li><a href="reference/releases.html">Releases</a></li><li><a href="reference/glossary.html">Glossary</a></li></ul></div></aside>
+  <aside class="sidebar"><div class="nav-section"><div class="nav-title">Start</div><ul><li><a href="index.html">Home</a></li><li><a href="getting-started.html" class="active" aria-current="page">Getting started</a></li><li><a href="concepts.html">Concepts</a></li></ul></div><div class="nav-section"><div class="nav-title">Quantum CPU</div><ul><li><a href="quantum-cpu/running-binaries.html">Running binaries on the quantum CPU</a></li><li><a href="quantum-cpu/machine.html">The machine</a></li><li><a href="quantum-cpu/grover-shor.html">Grover and Shor with compiled C</a></li><li><a href="quantum-cpu/qcpucc.html">__qcpu__ functions and qcpucc</a></li><li><a href="quantum-cpu/export-and-search.html">Oracles for quantum programs</a></li><li><a href="quantum-cpu/qcpu-run.html">On a real quantum computer</a></li><li><a href="quantum-cpu/dll.html">QPU libraries</a></li></ul></div><div class="nav-section"><div class="nav-title">QISA</div><ul><li><a href="qarm/overview.html">QISA overview</a></li><li><a href="qarm/oracles.html">Oracle instructions</a></li><li><a href="qarm/circuits.html">Circuits, random bytes and capabilities</a></li><li><a href="qarm/dynamic-circuits.html">Dynamic circuits</a></li><li><a href="qarm/vqe.html">VQE, QAOA and molecules</a></li><li><a href="qarm/evolution.html">Time evolution</a></li><li><a href="qarm/async.html">Asynchronous execution</a></li><li><a href="qarm/auto.html">QArmAuto</a></li><li><a href="qarm/patch.html">Patching built binaries</a></li><li><a href="qarm/x86-64.html">QISA on x86-64</a></li><li><a href="qarm/v1.html">QISA v1</a></li></ul></div><div class="nav-section"><div class="nav-title">Runtimes</div><ul><li><a href="runtimes/overview.html">Runtimes</a></li><li><a href="runtimes/qarm-run.html">qarm-run and qarm-cc</a></li><li><a href="runtimes/qarm-exec.html">qarm_exec.py</a></li><li><a href="runtimes/qemu.html">The QEMU plugin</a></li><li><a href="runtimes/libqarm.html">libqarm</a></li><li><a href="runtimes/backends.html">Backends</a></li><li><a href="runtimes/transpiler.html">The device compiler</a></li><li><a href="runtimes/writing-a-runtime.html">Writing a QISA runtime</a></li></ul></div><div class="nav-section"><div class="nav-title">Reference</div><ul><li><a href="reference/isa.html">QISA 1.4 reference</a></li><li><a href="reference/c-api.html">C API</a></li><li><a href="reference/cli.html">Command-line tools</a></li><li><a href="reference/configuration.html">Configuration</a></li><li><a href="reference/examples.html">Examples</a></li><li><a href="reference/testing.html">Testing</a></li><li><a href="reference/benchmarks.html">Benchmarks</a></li><li><a href="reference/status.html">Status and limits</a></li><li><a href="reference/releases.html">Releases</a></li><li><a href="reference/glossary.html">Glossary</a></li></ul></div></aside>
   <main>
     <article><h1 id="getting-started">Getting started</h1>
 <p>There are two ways in:</p>
 <ul>
-<li><strong>Q-ARM only:</strong> install the release tarball or the container image. You get <code>qarm-cc</code> and <code>qarm-run</code>, QEMU with
-  the Q-ARM plugin, and the examples. Nothing to build.</li>
+<li><strong>QISA only:</strong> install the release tarball or the container image. You get <code>qarm-cc</code> and <code>qarm-run</code>, QEMU with
+  the QISA plugin, and the examples. Nothing to build.</li>
 <li><strong>Everything:</strong> clone the repository. You get the quantum CPU (<code>cpu_qpu.py</code>, <code>qcpucc</code>, <code>grover.py</code>, <code>shor.py</code>,
-  ...) and every Q-ARM runtime, including <code>qarm_exec.py</code> and libqarm.</li>
+  ...) and every QISA runtime, including <code>qarm_exec.py</code> and libqarm.</li>
 </ul>
-<h2 id="install-q-arm-from-a-release">Install Q-ARM from a release</h2>
+<h2 id="install-qisa-from-a-release">Install QISA from a release</h2>
 <p>Each release (tag <code>v*</code>) has a tarball for Linux on x86-64 and ARM64, and a container image.</p>
-<p><strong>The tarball</strong> holds QEMU 10.2.4's user-mode emulators with plugins, the Q-ARM plugin with libqarm, the
+<p><strong>The tarball</strong> holds QEMU 10.2.4's user-mode emulators with plugins, the QISA plugin with libqarm, the
 headers, the tools and the examples. It runs on Ubuntu 22.04+ and Debian 12+, and needs <code>libglib2.0-0</code>,
 <code>libcurl4</code> and <code>libgomp1</code>.</p>
 <pre><code class="language-bash">curl -fsSL https://github.com/quantag/cpu-qpu/releases/download/v1.4.1/qarm-v1.4.1-linux-$(uname -m).tar.gz | tar xz
@@ -43,12 +43,12 @@ docker run --rm -v &quot;$PWD:/work&quot; ghcr.io/quantag/qarm qarm-run ./hello
 <p>The oracle instructions (<code>QSEARCH</code>, <code>QMIN</code> and the rest of the Oracle profile) build their oracles with
 qoracle, which is Python: <code>python3 -m pip install qoracle lief capstone numpy</code>. Without it, <code>qarm-run</code> does
 not claim those instructions, and programs take their classical paths. The image has it.</p>
-<h2 id="first-q-arm-program">First Q-ARM program</h2>
+<h2 id="first-qisa-program">First QISA program</h2>
 <p><code>examples/qarm/codebreaker_search.c</code> solves a Code Breaker game with <code>qarm_search()</code>: Grover's search where a
 runtime exists, a loop where it does not.</p>
 <pre><code class="language-bash">qarm-cc examples/qarm/codebreaker_search.c -o codebreaker_search   # -O1, qarm.h's headers, -lm; AArch64 by default
 qarm-run --cpu ./codebreaker_search     # QEMU alone, as a plain CPU: the classical loop
-qarm-run ./codebreaker_search           # with the Q-ARM plugin: QSEARCH on the exact simulator
+qarm-run ./codebreaker_search           # with the QISA plugin: QSEARCH on the exact simulator
 </code></pre>
 <pre><code>searching classically on this CPU
 the secret code: BYRG
@@ -128,16 +128,16 @@ report: hello.main.report.md
 <ul>
 <li>The quantum CPU in depth: <a href="quantum-cpu/running-binaries.html">Running binaries</a>, <a href="quantum-cpu/machine.html">The machine</a>.</li>
 <li>A program with some functions on the quantum CPU: <a href="quantum-cpu/qcpucc.html"><code>__qcpu__</code> and qcpucc</a>.</li>
-<li>Q-ARM in depth: <a href="qarm/overview.html">Overview</a>, then the instruction families.</li>
+<li>QISA in depth: <a href="qarm/overview.html">Overview</a>, then the instruction families.</li>
 <li>A real IBM device: copy <code>config.example.json</code> to <code>config.json</code>, add your API key
   (<a href="reference/configuration.html">Configuration</a>), then <code>qarm-run -c config.json ./h2_vqe</code> or
   <code>python3 qarm_exec.py --qpu tiny_search</code>.</li>
 </ul></article>
-    <nav class="pager"><a class="prev" href="index.html"><span class="lbl">Previous</span>cpu-qpu: ordinary software on quantum computers</a><a class="next" href="concepts.html"><span class="lbl">Next</span>Concepts</a></nav>
+    <nav class="pager"><a class="prev" href="index.html"><span class="lbl">Previous</span>QNative: ordinary software on quantum computers</a><a class="next" href="concepts.html"><span class="lbl">Next</span>Concepts</a></nav>
     <footer>Copyright 2026 Quantag IT Solutions GmbH · Apache License 2.0 ·
       <a href="https://github.com/quantag/cpu-qpu/blob/main/docs/site/getting-started.md" target="_blank" rel="noopener">Source of this page</a></footer>
   </main>
-  <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li><a href="#install-q-arm-from-a-release">Install Q-ARM from a release</a></li><li><a href="#first-q-arm-program">First Q-ARM program</a></li><li><a href="#install-from-source">Install from source</a></li><li><a href="#first-quantum-cpu-program">First quantum-CPU program</a></li><li><a href="#next-steps">Next steps</a></li></ul></nav>
+  <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li><a href="#install-qisa-from-a-release">Install QISA from a release</a></li><li><a href="#first-qisa-program">First QISA program</a></li><li><a href="#install-from-source">Install from source</a></li><li><a href="#first-quantum-cpu-program">First quantum-CPU program</a></li><li><a href="#next-steps">Next steps</a></li></ul></nav>
 </div>
 <script>window.QDOCS_ROOT = "";</script>
 <script src="assets/search-index.js"></script>

@@ -56,8 +56,8 @@ runs the Variational, Circuit and randomness instructions on NVIDIA CUDA-Q:
 - the Hamiltonian becomes a spin operator;
 - `QEXPECT`/`QEXPECTN` call `observe`; `QVSAMPLE`, `QCIRC` and `QRAND` call `sample`; `QGRAD` uses parameter shifts.
 
-The oracle instructions keep Q-ARM's own simulation, and `QDCIRC` is refused (the program simulates the table
-itself). [Benchmarks](../reference/benchmarks.md) compares Q-ARM with CUDA-Q.
+The oracle instructions keep QISA's own simulation, and `QDCIRC` is refused (the program simulates the table
+itself). [Benchmarks](../reference/benchmarks.md) compares QISA with CUDA-Q.
 
 ## What each backend reports
 

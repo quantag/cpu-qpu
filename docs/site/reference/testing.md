@@ -29,11 +29,11 @@ counts per outcome); it takes about an hour (`--quick` for less).
 | `python3 -m tests.test_qcpu_search` | `qcpu_search()` from C |
 | `python3 -m tests.test_qcpu_run` | `qcpu_run.py`: Bernstein–Vazirani and Grover on simulators and device models |
 
-## Q-ARM
+## QISA
 
 | Command | Covers |
 | --- | --- |
-| `python3 -m pytest -q tests/test_qarm.py` | Q-ARM v1: OpenQASM packets in AArch64 binaries |
+| `python3 -m pytest -q tests/test_qarm.py` | QISA v1: OpenQASM packets in AArch64 binaries |
 | `python3 -m tests.test_qarm_isa` | the specification, `qarm_isa.h` and the implementations agree; the conformance program on the runtimes |
 | `python3 -m tests.test_qarm_exec` | one arm64 binary on a CPU and under `qarm_exec.py` (and QPU backends) |
 | `python3 -m tests.test_qarm_vqe` | VQE: H₂ on a CPU, the runtime, Aer, IBM noise models |
@@ -44,7 +44,7 @@ counts per outcome); it takes about an hour (`--quick` for less).
 | `python3 -m tests.test_libqarm` | libqarm native: exact, simulator, ibm against `tests/ibm_mock.py` |
 | `python3 -m tests.test_qdmi` | the qdmi backend through QDMI's example driver (`QDMI_SRC`: a checkout) |
 | `QARM_QEMU=~/qemu/bin/qemu-aarch64 python3 -m tests.test_qarm_qemu` | the QEMU plugin (QEMU 10.1+) |
-| `python3 -m tests.test_qarm_x86` | Q-ARM on x86-64: packets, plugin, patching |
+| `python3 -m tests.test_qarm_x86` | QISA on x86-64: packets, plugin, patching |
 | `python3 -m tests.test_qarm_patch` | `tools/qarm_patch.py` on ELF and Mach-O |
 | `python3 -m tests.test_qarm_auto` | QArmAuto: every loop kind; byte-for-byte equal output without a coprocessor |
 | `python3 -m tests.test_qarm_oracle_bench` | the oracle study's benchmark harness |

@@ -3,36 +3,40 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>cpu-qpu: ordinary software on quantum computers · cpu-qpu documentation</title>
+<title>QNative: ordinary software on quantum computers · QNative documentation</title>
 <meta name="description" content="">
 <link rel="stylesheet" href="assets/style.css">
 </head>
 <body>
 <header class="top">
   <button class="menu" aria-label="Menu" aria-expanded="false">&#9776;</button>
-  <a class="brand" href="index.html">cpu-qpu <span>docs</span></a>
+  <a class="brand" href="index.html">QNative <span>docs</span></a>
   <div class="search"><input type="search" placeholder="Search the docs" aria-label="Search" autocomplete="off">
     <div class="results" hidden></div></div>
   <a class="gh" href="https://github.com/quantag/cpu-qpu" target="_blank" rel="noopener">GitHub</a>
 </header>
 <div class="layout">
-  <aside class="sidebar"><div class="nav-section"><div class="nav-title">Start</div><ul><li><a href="index.html" class="active" aria-current="page">Home</a></li><li><a href="getting-started.html">Getting started</a></li><li><a href="concepts.html">Concepts</a></li></ul></div><div class="nav-section"><div class="nav-title">Quantum CPU</div><ul><li><a href="quantum-cpu/running-binaries.html">Running binaries on the quantum CPU</a></li><li><a href="quantum-cpu/machine.html">The machine</a></li><li><a href="quantum-cpu/grover-shor.html">Grover and Shor with compiled C</a></li><li><a href="quantum-cpu/qcpucc.html">__qcpu__ functions and qcpucc</a></li><li><a href="quantum-cpu/export-and-search.html">Oracles for quantum programs</a></li><li><a href="quantum-cpu/qcpu-run.html">On a real quantum computer</a></li><li><a href="quantum-cpu/dll.html">QPU libraries</a></li></ul></div><div class="nav-section"><div class="nav-title">Q-ARM</div><ul><li><a href="qarm/overview.html">Q-ARM overview</a></li><li><a href="qarm/oracles.html">Oracle instructions</a></li><li><a href="qarm/circuits.html">Circuits, random bytes and capabilities</a></li><li><a href="qarm/dynamic-circuits.html">Dynamic circuits</a></li><li><a href="qarm/vqe.html">VQE, QAOA and molecules</a></li><li><a href="qarm/evolution.html">Time evolution</a></li><li><a href="qarm/async.html">Asynchronous execution</a></li><li><a href="qarm/auto.html">QArmAuto</a></li><li><a href="qarm/patch.html">Patching built binaries</a></li><li><a href="qarm/x86-64.html">Q-ARM on x86-64</a></li><li><a href="qarm/v1.html">Q-ARM v1</a></li></ul></div><div class="nav-section"><div class="nav-title">Runtimes</div><ul><li><a href="runtimes/overview.html">Runtimes</a></li><li><a href="runtimes/qarm-run.html">qarm-run and qarm-cc</a></li><li><a href="runtimes/qarm-exec.html">qarm_exec.py</a></li><li><a href="runtimes/qemu.html">The QEMU plugin</a></li><li><a href="runtimes/libqarm.html">libqarm</a></li><li><a href="runtimes/backends.html">Backends</a></li><li><a href="runtimes/transpiler.html">The device compiler</a></li><li><a href="runtimes/writing-a-runtime.html">Writing a Q-ARM runtime</a></li></ul></div><div class="nav-section"><div class="nav-title">Reference</div><ul><li><a href="reference/isa.html">Q-ARM ISA 1.4 reference</a></li><li><a href="reference/c-api.html">C API</a></li><li><a href="reference/cli.html">Command-line tools</a></li><li><a href="reference/configuration.html">Configuration</a></li><li><a href="reference/examples.html">Examples</a></li><li><a href="reference/testing.html">Testing</a></li><li><a href="reference/benchmarks.html">Benchmarks</a></li><li><a href="reference/status.html">Status and limits</a></li><li><a href="reference/releases.html">Releases</a></li><li><a href="reference/glossary.html">Glossary</a></li></ul></div></aside>
+  <aside class="sidebar"><div class="nav-section"><div class="nav-title">Start</div><ul><li><a href="index.html" class="active" aria-current="page">Home</a></li><li><a href="getting-started.html">Getting started</a></li><li><a href="concepts.html">Concepts</a></li></ul></div><div class="nav-section"><div class="nav-title">Quantum CPU</div><ul><li><a href="quantum-cpu/running-binaries.html">Running binaries on the quantum CPU</a></li><li><a href="quantum-cpu/machine.html">The machine</a></li><li><a href="quantum-cpu/grover-shor.html">Grover and Shor with compiled C</a></li><li><a href="quantum-cpu/qcpucc.html">__qcpu__ functions and qcpucc</a></li><li><a href="quantum-cpu/export-and-search.html">Oracles for quantum programs</a></li><li><a href="quantum-cpu/qcpu-run.html">On a real quantum computer</a></li><li><a href="quantum-cpu/dll.html">QPU libraries</a></li></ul></div><div class="nav-section"><div class="nav-title">QISA</div><ul><li><a href="qarm/overview.html">QISA overview</a></li><li><a href="qarm/oracles.html">Oracle instructions</a></li><li><a href="qarm/circuits.html">Circuits, random bytes and capabilities</a></li><li><a href="qarm/dynamic-circuits.html">Dynamic circuits</a></li><li><a href="qarm/vqe.html">VQE, QAOA and molecules</a></li><li><a href="qarm/evolution.html">Time evolution</a></li><li><a href="qarm/async.html">Asynchronous execution</a></li><li><a href="qarm/auto.html">QArmAuto</a></li><li><a href="qarm/patch.html">Patching built binaries</a></li><li><a href="qarm/x86-64.html">QISA on x86-64</a></li><li><a href="qarm/v1.html">QISA v1</a></li></ul></div><div class="nav-section"><div class="nav-title">Runtimes</div><ul><li><a href="runtimes/overview.html">Runtimes</a></li><li><a href="runtimes/qarm-run.html">qarm-run and qarm-cc</a></li><li><a href="runtimes/qarm-exec.html">qarm_exec.py</a></li><li><a href="runtimes/qemu.html">The QEMU plugin</a></li><li><a href="runtimes/libqarm.html">libqarm</a></li><li><a href="runtimes/backends.html">Backends</a></li><li><a href="runtimes/transpiler.html">The device compiler</a></li><li><a href="runtimes/writing-a-runtime.html">Writing a QISA runtime</a></li></ul></div><div class="nav-section"><div class="nav-title">Reference</div><ul><li><a href="reference/isa.html">QISA 1.4 reference</a></li><li><a href="reference/c-api.html">C API</a></li><li><a href="reference/cli.html">Command-line tools</a></li><li><a href="reference/configuration.html">Configuration</a></li><li><a href="reference/examples.html">Examples</a></li><li><a href="reference/testing.html">Testing</a></li><li><a href="reference/benchmarks.html">Benchmarks</a></li><li><a href="reference/status.html">Status and limits</a></li><li><a href="reference/releases.html">Releases</a></li><li><a href="reference/glossary.html">Glossary</a></li></ul></div></aside>
   <main>
-    <article><h1 id="cpu-qpu-ordinary-software-on-quantum-computers">cpu-qpu: ordinary software on quantum computers</h1>
+    <article><h1 id="qnative-ordinary-software-on-quantum-computers">QNative: ordinary software on quantum computers</h1>
 <div class="hero">
-<p class="lead">cpu-qpu is a platform that brings quantum computing into the software people already write: C and C++
+<p class="lead">QNative is a platform that brings quantum computing into the software people already write: C and C++
 programs, compiled with clang or gcc, for AArch64 and x86-64. The program stays one ordinary binary. Where a quantum
 runtime is present, its quantum instructions run on a simulator or a quantum computer; on every other CPU it computes
 the same answers classically.</p>
 <p class="cta"><a class="btn" href="getting-started.html">Get started</a>
 <a class="btn alt" href="https://github.com/quantag/cpu-qpu">GitHub</a>
-<span class="ver">Release v1.4.1 · Q-ARM ISA 1.4 · Apache-2.0 · Quantag IT Solutions GmbH</span></p>
+<span class="ver">Release v1.4.1 · QISA 1.4 · Apache-2.0 · Quantag IT Solutions GmbH · repository quantag/cpu-qpu</span></p>
 </div>
 
-<p><img alt="The cpu-qpu platform: your software, the toolchain, one binary, the runtimes and the quantum backends" src="images/platform.svg" /></p>
+<p><img alt="The QNative platform: your software, the toolchain, one binary, the runtimes and the quantum backends" src="images/platform.svg" /></p>
+<p><strong>Names.</strong> QNative is the platform, formerly published as cpu-qpu (the repository keeps that name). QISA, the
+Quantum Instruction Set Architecture, is its instruction set, formerly Q-ARM: it is not an Arm architecture extension
+and runs on x86-64 as well. The C API, the tools and the packet's magic word keep their <code>qarm</code> names
+(<code>qarm.h</code>, <code>qarm-run</code>, <code>"QARM"</code>), so existing programs and binaries are unchanged.</p>
 <h2 id="the-idea">The idea</h2>
 <p>Quantum computers are reached today through separate quantum programs: a circuit, a kernel or a quantum language,
-written by specialists and wired to the rest of the software by hand. cpu-qpu starts from the other end, from code
+written by specialists and wired to the rest of the software by hand. QNative starts from the other end, from code
 that already exists:</p>
 <ul>
 <li><strong>The quantum part comes from the program itself.</strong> An oracle for Grover's search, for minimum finding or for period
@@ -42,13 +46,13 @@ that already exists:</p>
   file runs on a laptop, in CI, under an emulator with a simulator, and on a runtime backed by a QPU.</li>
 <li><strong>Answers are checked by the program's own code.</strong> A search answer is confirmed by calling the original function;
   when a check fails, or no quantum runtime is there, the classical path answers.</li>
-<li><strong>An open, vendor-neutral standard.</strong> The Q-ARM instruction set is a published specification with a conformance
+<li><strong>An open, vendor-neutral standard.</strong> QISA, the QNative instruction set, is a published specification with a conformance
   program. Anyone can write a runtime for it: an emulator, an HPC service, a hypervisor, or a future CPU with a quantum
   coprocessor.</li>
 </ul>
 <h2 id="what-the-platform-consists-of">What the platform consists of</h2>
 <div class="cards">
-<a class="card" href="qarm/overview.html"><b>Q-ARM instruction set</b><span>25 quantum instructions in nine profiles: search, optimization, counting, period finding, circuits, dynamic circuits, VQE, time evolution, asynchronous jobs. ISA 1.4.</span></a>
+<a class="card" href="qarm/overview.html"><b>QISA, the instruction set</b><span>25 quantum instructions in nine profiles: search, optimization, counting, period finding, circuits, dynamic circuits, VQE, time evolution, asynchronous jobs. ISA 1.4.</span></a>
 <a class="card" href="quantum-cpu/running-binaries.html"><b>Quantum CPU</b><span>A complete von Neumann processor made of reversible gates. Runs compiled AArch64, RISC-V and x86-64 binaries in superposition, checked against a CPU.</span></a>
 <a class="card" href="quantum-cpu/qcpucc.html"><b>qcpucc and qoracle</b><span>Mark C functions <code>__qcpu__</code>; the compiler turns them into circuits and exports OpenQASM 3 and CUDA-Q kernels.</span></a>
 <a class="card" href="qarm/auto.html"><b>QArmAuto</b><span>An LLVM pass: search, minimum, count and sum loops in plain C become quantum instructions, with no quantum code.</span></a>
@@ -137,7 +141,7 @@ $ qarm-run -b ibm -c config.json ./game   # the same binary, sent to IBM Quantum
 <td><a href="quantum-cpu/dll.html">QPU libraries</a></td>
 </tr>
 <tr>
-<td>Implement Q-ARM in your own emulator, service or hardware</td>
+<td>Implement QISA in your own emulator, service or hardware</td>
 <td>the specification and conformance program</td>
 <td><a href="reference/isa.html">ISA</a>, <a href="runtimes/writing-a-runtime.html">Writing a runtime</a></td>
 </tr>
@@ -151,7 +155,7 @@ $ qarm-run -b ibm -c config.json ./game   # the same binary, sent to IBM Quantum
   fallback and checks built in.</li>
 <li><strong>HPC centres and platform providers</strong> who integrate quantum devices: a runtime and the device's QDMI or IBM
   interface are all the platform needs.</li>
-<li><strong>Hardware and system vendors</strong> who can implement the open Q-ARM ISA and prove conformance.</li>
+<li><strong>Hardware and system vendors</strong> who can implement the open QISA and prove conformance.</li>
 <li><strong>Researchers</strong> in reversible computing, oracle synthesis and resource estimation, with a verified path from
   binaries to circuits.</li>
 </ul>
@@ -166,7 +170,7 @@ $ qarm-run -b ibm -c config.json ./game   # the same binary, sent to IBM Quantum
 <tbody>
 <tr>
 <td>Program architectures</td>
-<td>AArch64 and x86-64 (Q-ARM); AArch64, RISC-V RV64IM/RV32IM and x86-64 (quantum CPU)</td>
+<td>AArch64 and x86-64 (QISA); AArch64, RISC-V RV64IM/RV32IM and x86-64 (quantum CPU)</td>
 </tr>
 <tr>
 <td>Host systems</td>
@@ -195,7 +199,7 @@ ordinary programs that are ready for quantum hardware, run correctly without it,
 <h2 id="documentation">Documentation</h2>
 <ul>
 <li><strong>Start:</strong> <a href="getting-started.html">Getting started</a> · <a href="concepts.html">Concepts</a></li>
-<li><strong>Q-ARM:</strong> <a href="qarm/overview.html">Overview</a> · <a href="qarm/oracles.html">Oracles</a> · <a href="qarm/circuits.html">Circuits</a> ·
+<li><strong>QISA:</strong> <a href="qarm/overview.html">Overview</a> · <a href="qarm/oracles.html">Oracles</a> · <a href="qarm/circuits.html">Circuits</a> ·
   <a href="qarm/dynamic-circuits.html">Dynamic circuits</a> · <a href="qarm/vqe.html">VQE and QAOA</a> · <a href="qarm/evolution.html">Time evolution</a> ·
   <a href="qarm/async.html">Async</a> · <a href="qarm/auto.html">QArmAuto</a> · <a href="qarm/patch.html">Patching</a> · <a href="qarm/x86-64.html">x86-64</a> ·
   <a href="qarm/v1.html">v1</a></li>

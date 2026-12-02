@@ -1,12 +1,12 @@
 # `qarm-run` and `qarm-cc`
 
-The release tools: one command to compile a Q-ARM program, one to run it.
+The release tools: one command to compile a QISA program, one to run it.
 
 ## Install
 
 Each release (tag `v*`) has a tarball for Linux on x86-64 and ARM64, and a container image.
 
-- **The tarball** holds QEMU 10.2.4's user-mode emulators with plugin support, the Q-ARM plugin with libqarm, the
+- **The tarball** holds QEMU 10.2.4's user-mode emulators with plugin support, the QISA plugin with libqarm, the
   minimal runtime, the headers, the tools and the examples. It runs on Ubuntu 22.04+ and Debian 12+, and needs
   `libglib2.0-0`, `libcurl4` and `libgomp1`.
 - **The image**, `ghcr.io/quantag/qarm`, adds both cross compilers, clang with the QArmAuto pass, and the oracle
@@ -38,7 +38,7 @@ qarm-run [options] program [arguments]
 ```
 
 It reads the program's architecture from its ELF header and runs it in the matching `qemu-aarch64` or
-`qemu-x86_64` with the Q-ARM plugin. A dynamically linked program of another architecture gets its libraries from
+`qemu-x86_64` with the QISA plugin. A dynamically linked program of another architecture gets its libraries from
 `QEMU_LD_PREFIX`, or from `/usr/aarch64-linux-gnu` or `/usr/x86_64-linux-gnu`. Where there is no QEMU (macOS), an
 AArch64 program runs under `qarm_exec.py` instead.
 

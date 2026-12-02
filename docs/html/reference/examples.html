@@ -3,24 +3,24 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Examples · cpu-qpu documentation</title>
-<meta name="description" content="Every example is ordinary C. The quantum-CPU examples run with cpu_qpu.py, grover.py, shor.py or qcpucc; the Q-ARM examples build with qarm-cc (or clang -O1 -iquote include ... -lm) and run natively, ">
+<title>Examples · QNative documentation</title>
+<meta name="description" content="Every example is ordinary C. The quantum-CPU examples run with cpu_qpu.py, grover.py, shor.py or qcpucc; the QISA examples build with qarm-cc (or clang -O1 -iquote include ... -lm) and run natively, u">
 <link rel="stylesheet" href="../assets/style.css">
 </head>
 <body>
 <header class="top">
   <button class="menu" aria-label="Menu" aria-expanded="false">&#9776;</button>
-  <a class="brand" href="../index.html">cpu-qpu <span>docs</span></a>
+  <a class="brand" href="../index.html">QNative <span>docs</span></a>
   <div class="search"><input type="search" placeholder="Search the docs" aria-label="Search" autocomplete="off">
     <div class="results" hidden></div></div>
   <a class="gh" href="https://github.com/quantag/cpu-qpu" target="_blank" rel="noopener">GitHub</a>
 </header>
 <div class="layout">
-  <aside class="sidebar"><div class="nav-section"><div class="nav-title">Start</div><ul><li><a href="../index.html">Home</a></li><li><a href="../getting-started.html">Getting started</a></li><li><a href="../concepts.html">Concepts</a></li></ul></div><div class="nav-section"><div class="nav-title">Quantum CPU</div><ul><li><a href="../quantum-cpu/running-binaries.html">Running binaries on the quantum CPU</a></li><li><a href="../quantum-cpu/machine.html">The machine</a></li><li><a href="../quantum-cpu/grover-shor.html">Grover and Shor with compiled C</a></li><li><a href="../quantum-cpu/qcpucc.html">__qcpu__ functions and qcpucc</a></li><li><a href="../quantum-cpu/export-and-search.html">Oracles for quantum programs</a></li><li><a href="../quantum-cpu/qcpu-run.html">On a real quantum computer</a></li><li><a href="../quantum-cpu/dll.html">QPU libraries</a></li></ul></div><div class="nav-section"><div class="nav-title">Q-ARM</div><ul><li><a href="../qarm/overview.html">Q-ARM overview</a></li><li><a href="../qarm/oracles.html">Oracle instructions</a></li><li><a href="../qarm/circuits.html">Circuits, random bytes and capabilities</a></li><li><a href="../qarm/dynamic-circuits.html">Dynamic circuits</a></li><li><a href="../qarm/vqe.html">VQE, QAOA and molecules</a></li><li><a href="../qarm/evolution.html">Time evolution</a></li><li><a href="../qarm/async.html">Asynchronous execution</a></li><li><a href="../qarm/auto.html">QArmAuto</a></li><li><a href="../qarm/patch.html">Patching built binaries</a></li><li><a href="../qarm/x86-64.html">Q-ARM on x86-64</a></li><li><a href="../qarm/v1.html">Q-ARM v1</a></li></ul></div><div class="nav-section"><div class="nav-title">Runtimes</div><ul><li><a href="../runtimes/overview.html">Runtimes</a></li><li><a href="../runtimes/qarm-run.html">qarm-run and qarm-cc</a></li><li><a href="../runtimes/qarm-exec.html">qarm_exec.py</a></li><li><a href="../runtimes/qemu.html">The QEMU plugin</a></li><li><a href="../runtimes/libqarm.html">libqarm</a></li><li><a href="../runtimes/backends.html">Backends</a></li><li><a href="../runtimes/transpiler.html">The device compiler</a></li><li><a href="../runtimes/writing-a-runtime.html">Writing a Q-ARM runtime</a></li></ul></div><div class="nav-section"><div class="nav-title">Reference</div><ul><li><a href="../reference/isa.html">Q-ARM ISA 1.4 reference</a></li><li><a href="../reference/c-api.html">C API</a></li><li><a href="../reference/cli.html">Command-line tools</a></li><li><a href="../reference/configuration.html">Configuration</a></li><li><a href="../reference/examples.html" class="active" aria-current="page">Examples</a></li><li><a href="../reference/testing.html">Testing</a></li><li><a href="../reference/benchmarks.html">Benchmarks</a></li><li><a href="../reference/status.html">Status and limits</a></li><li><a href="../reference/releases.html">Releases</a></li><li><a href="../reference/glossary.html">Glossary</a></li></ul></div></aside>
+  <aside class="sidebar"><div class="nav-section"><div class="nav-title">Start</div><ul><li><a href="../index.html">Home</a></li><li><a href="../getting-started.html">Getting started</a></li><li><a href="../concepts.html">Concepts</a></li></ul></div><div class="nav-section"><div class="nav-title">Quantum CPU</div><ul><li><a href="../quantum-cpu/running-binaries.html">Running binaries on the quantum CPU</a></li><li><a href="../quantum-cpu/machine.html">The machine</a></li><li><a href="../quantum-cpu/grover-shor.html">Grover and Shor with compiled C</a></li><li><a href="../quantum-cpu/qcpucc.html">__qcpu__ functions and qcpucc</a></li><li><a href="../quantum-cpu/export-and-search.html">Oracles for quantum programs</a></li><li><a href="../quantum-cpu/qcpu-run.html">On a real quantum computer</a></li><li><a href="../quantum-cpu/dll.html">QPU libraries</a></li></ul></div><div class="nav-section"><div class="nav-title">QISA</div><ul><li><a href="../qarm/overview.html">QISA overview</a></li><li><a href="../qarm/oracles.html">Oracle instructions</a></li><li><a href="../qarm/circuits.html">Circuits, random bytes and capabilities</a></li><li><a href="../qarm/dynamic-circuits.html">Dynamic circuits</a></li><li><a href="../qarm/vqe.html">VQE, QAOA and molecules</a></li><li><a href="../qarm/evolution.html">Time evolution</a></li><li><a href="../qarm/async.html">Asynchronous execution</a></li><li><a href="../qarm/auto.html">QArmAuto</a></li><li><a href="../qarm/patch.html">Patching built binaries</a></li><li><a href="../qarm/x86-64.html">QISA on x86-64</a></li><li><a href="../qarm/v1.html">QISA v1</a></li></ul></div><div class="nav-section"><div class="nav-title">Runtimes</div><ul><li><a href="../runtimes/overview.html">Runtimes</a></li><li><a href="../runtimes/qarm-run.html">qarm-run and qarm-cc</a></li><li><a href="../runtimes/qarm-exec.html">qarm_exec.py</a></li><li><a href="../runtimes/qemu.html">The QEMU plugin</a></li><li><a href="../runtimes/libqarm.html">libqarm</a></li><li><a href="../runtimes/backends.html">Backends</a></li><li><a href="../runtimes/transpiler.html">The device compiler</a></li><li><a href="../runtimes/writing-a-runtime.html">Writing a QISA runtime</a></li></ul></div><div class="nav-section"><div class="nav-title">Reference</div><ul><li><a href="../reference/isa.html">QISA 1.4 reference</a></li><li><a href="../reference/c-api.html">C API</a></li><li><a href="../reference/cli.html">Command-line tools</a></li><li><a href="../reference/configuration.html">Configuration</a></li><li><a href="../reference/examples.html" class="active" aria-current="page">Examples</a></li><li><a href="../reference/testing.html">Testing</a></li><li><a href="../reference/benchmarks.html">Benchmarks</a></li><li><a href="../reference/status.html">Status and limits</a></li><li><a href="../reference/releases.html">Releases</a></li><li><a href="../reference/glossary.html">Glossary</a></li></ul></div></aside>
   <main>
     <article><h1 id="examples">Examples</h1>
 <p>Every example is ordinary C. The quantum-CPU examples run with <code>cpu_qpu.py</code>, <code>grover.py</code>, <code>shor.py</code> or <code>qcpucc</code>;
-the Q-ARM examples build with <code>qarm-cc</code> (or <code>clang -O1 -iquote include ... -lm</code>) and run natively, under
+the QISA examples build with <code>qarm-cc</code> (or <code>clang -O1 -iquote include ... -lm</code>) and run natively, under
 <code>qarm-run</code>, or under <code>qarm_exec.py</code>.</p>
 <h2 id="quantum-cpu-examples">Quantum CPU: <code>examples/</code></h2>
 <div class="table"><table>
@@ -80,7 +80,7 @@ the Q-ARM examples build with <code>qarm-cc</code> (or <code>clang -O1 -iquote i
 </tbody>
 </table></div>
 <p><code>hello.main.report.md</code> and <code>.json</code> are the report <code>cpu_qpu.py -v</code> writes for <code>hello.c</code>.</p>
-<h2 id="q-arm-examplesqarm">Q-ARM: <code>examples/qarm/</code></h2>
+<h2 id="qisa-examplesqarm">QISA: <code>examples/qarm/</code></h2>
 <h3 id="oracle-instructions">Oracle instructions</h3>
 <div class="table"><table>
 <thead>
@@ -156,7 +156,7 @@ the Q-ARM examples build with <code>qarm-cc</code> (or <code>clang -O1 -iquote i
 <tr>
 <td><code>legacy_search.c</code></td>
 <td><code>tools/qarm_patch.py</code></td>
-<td>a program with no Q-ARM in it, patched after it was built</td>
+<td>a program with no QISA in it, patched after it was built</td>
 </tr>
 </tbody>
 </table></div>
@@ -234,7 +234,7 @@ the Q-ARM examples build with <code>qarm-cc</code> (or <code>clang -O1 -iquote i
 </tr>
 </tbody>
 </table></div>
-<h3 id="q-arm-v1">Q-ARM v1</h3>
+<h3 id="qisa-v1">QISA v1</h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -265,7 +265,7 @@ $ qarm-cc --x86-64 examples/qarm/ghz.c -o ghz_x86 &amp;&amp; qarm-run ./ghz_x86
     <footer>Copyright 2026 Quantag IT Solutions GmbH · Apache License 2.0 ·
       <a href="https://github.com/quantag/cpu-qpu/blob/main/docs/site/reference/examples.md" target="_blank" rel="noopener">Source of this page</a></footer>
   </main>
-  <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li><a href="#quantum-cpu-examples">Quantum CPU: examples/</a></li><li><a href="#q-arm-examplesqarm">Q-ARM: examples/qarm/</a></li><li class="h3"><a href="#oracle-instructions">Oracle instructions</a></li><li class="h3"><a href="#without-quantum-calls">Without quantum calls</a></li><li class="h3"><a href="#circuits">Circuits</a></li><li class="h3"><a href="#variational-and-dynamics">Variational and dynamics</a></li><li class="h3"><a href="#q-arm-v1">Q-ARM v1</a></li><li><a href="#running-one-example-everywhere">Running one example everywhere</a></li></ul></nav>
+  <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li><a href="#quantum-cpu-examples">Quantum CPU: examples/</a></li><li><a href="#qisa-examplesqarm">QISA: examples/qarm/</a></li><li class="h3"><a href="#oracle-instructions">Oracle instructions</a></li><li class="h3"><a href="#without-quantum-calls">Without quantum calls</a></li><li class="h3"><a href="#circuits">Circuits</a></li><li class="h3"><a href="#variational-and-dynamics">Variational and dynamics</a></li><li class="h3"><a href="#qisa-v1">QISA v1</a></li><li><a href="#running-one-example-everywhere">Running one example everywhere</a></li></ul></nav>
 </div>
 <script>window.QDOCS_ROOT = "../";</script>
 <script src="../assets/search-index.js"></script>

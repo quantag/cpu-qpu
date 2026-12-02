@@ -1,6 +1,6 @@
 # VQE, QAOA and molecules
 
-The variational quantum eigensolver finds the ground-state energy of a molecule, and it fits the Q-ARM split
+The variational quantum eigensolver finds the ground-state energy of a molecule, and it fits the QISA split
 directly:
 
 - **The optimizer** is ordinary C on the CPU.

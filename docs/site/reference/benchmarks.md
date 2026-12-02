@@ -1,11 +1,11 @@
 # Benchmarks
 
-## Q-ARM and CUDA-Q on a CPU
+## QISA and CUDA-Q on a CPU
 
-`bench/` holds five workloads written once as Q-ARM C programs (`bench/qarm/`) and once as CUDA-Q Python programs
+`bench/` holds five workloads written once as QISA C programs (`bench/qarm/`) and once as CUDA-Q Python programs
 (`bench/cudaq/`):
 
-| Program | What it does | Q-ARM | CUDA-Q |
+| Program | What it does | QISA | CUDA-Q |
 | --- | --- | --- | --- |
 | `ghz` | GHZ on n qubits, 1000 shots | `QCIRC` | `sample` |
 | `qaoa` | MaxCut, 3 layers, 20 energies | `QVLOAD`, 20 × `QEXPECT` | 20 × `observe` |
@@ -24,7 +24,7 @@ and writes `bench/results/results.md` and `.json`.
 
 **Warm times** (the second call in a process), 2-core Xeon at 2.1 GHz, gcc 13, CUDA-Q 0.17.0 on `qpp-cpu`:
 
-| Workload | Qubits | Q-ARM + libqarm | Q-ARM under QEMU | CUDA-Q | CUDA-Q slower by |
+| Workload | Qubits | QISA + libqarm | QISA under QEMU | CUDA-Q | CUDA-Q slower by |
 | --- | --- | --- | --- | --- | --- |
 | GHZ, 1000 shots | 12 | 0.074 ms | 0.197 ms | 8.78 ms | 119× |
 | GHZ, 1000 shots | 20 | 27.1 ms | 62.3 ms | 3.61 s | 133× |
@@ -43,7 +43,7 @@ What the numbers say:
 - **The gradient gap is mostly the algorithm:** `QGRAD` on a simulator uses adjoint differentiation; the CUDA-Q
   program uses parameter shifts. On hardware both need shifted circuits.
 - **Small programs pay CUDA-Q's fixed costs:** about 0.6 s for Python and the import, and 70–300 ms to compile a
-  kernel on its first call. A Q-ARM program starts in about 2 ms natively and 35 ms under QEMU.
+  kernel on its first call. A QISA program starts in about 2 ms natively and 35 ms under QEMU.
 - **QEMU costs 2–3×** over the native runtime on the same source.
 
 What they do not show: CUDA-Q on a GPU (where it is built to be fast and no CPU simulator competes at 30 qubits and
@@ -52,7 +52,7 @@ more), `nvq++`-compiled kernels, CUDA-Q's `stim` target for Clifford circuits, o
 
 ### Where each is ahead
 
-| Q-ARM | CUDA-Q |
+| QISA | CUDA-Q |
 | --- | --- |
 | the program barely changes: oracles come from the machine code, with QArmAuto no quantum code at all | GPU, multi-node and tensor-network simulation |
 | one binary for every machine: packets are no-ops on a plain CPU | many hardware vendors |

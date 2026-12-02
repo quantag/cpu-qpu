@@ -2,7 +2,7 @@
 
 ## Two ways to bring compiled code to a quantum computer
 
-| | The quantum CPU | Q-ARM |
+| | The quantum CPU | QISA |
 | --- | --- | --- |
 | What runs on the quantum side | every instruction of the program, on a processor made of gates | only the quantum instructions; the rest runs on an ordinary CPU |
 | Where the program's code goes | into program-memory qubits, as data | stays in the binary; oracles are built from functions' machine code |
@@ -11,7 +11,7 @@
 | Main tools | `cpu_qpu.py`, `qcpucc`, `grover.py`, `shor.py`, `qpu_dll.py` | `include/qarm.h`, `qarm-run`, `qarm_exec.py`, libqarm, the QEMU plugin |
 
 They share pieces. qoracle, which turns a function's machine code into a reversible circuit, is both
-`qcpucc`'s `qoracle` mode and the source of Q-ARM's oracles. Both halves check every quantum answer against the
+`qcpucc`'s `qoracle` mode and the source of QISA's oracles. Both halves check every quantum answer against the
 same function run classically.
 
 ## The quantum CPU
@@ -31,10 +31,10 @@ history returns to zero and branches can interfere.
 sign-extending them. When every value of a run fits, the quantum machine reproduces the CPU's result exactly.
 A CPU reference checks every value of every run and reports any that does not fit.
 
-## Q-ARM
+## QISA
 
 Processors gain new instructions with a fallback: a program asks whether the feature is there and otherwise
-takes a classical path. Q-ARM applies this to a quantum coprocessor.
+takes a classical path. QISA applies this to a quantum coprocessor.
 
 - **A packet** is a quantum instruction: eight 32-bit words starting with `B .+32` (on x86-64, `JMP .+32`), so a
   plain CPU jumps over it.
@@ -55,7 +55,7 @@ takes a classical path. Q-ARM applies this to a quantum coprocessor.
 | Build | Quantum calls | Where it runs |
 | --- | --- | --- |
 | plain, any C compiler, any CPU | the classical paths inside `qarm.h` (an exact state vector for VQE) | anywhere |
-| AArch64 or x86-64, GCC or clang | Q-ARM packets: classical on a CPU, quantum under a runtime | a plain CPU, `qarm-run`, `qarm_exec.py`, QEMU with the plugin |
+| AArch64 or x86-64, GCC or clang | QISA packets: classical on a CPU, quantum under a runtime | a plain CPU, `qarm-run`, `qarm_exec.py`, QEMU with the plugin |
 | `-DQARM_RUNTIME` linked with libqarm | direct calls into libqarm: exact, simulator, IBM, QDMI | any CPU, natively, no emulator, no Python at run time |
 
 ## Runtimes and backends

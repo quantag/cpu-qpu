@@ -1,6 +1,6 @@
-# Q-ARM ISA 1.4 reference
+# QISA 1.4 reference
 
-The compact reference of the Q-ARM instruction set, version 1.4 (2026-11-30). The normative text is
+The compact reference of QISA, the QNative instruction set, version 1.4 (2026-11-30). The normative text is
 `docs/qarm_isa.md`; the constants and layouts are `include/qarm_isa.h` (C99, self-contained). The specification is
 Apache-2.0.
 
@@ -8,7 +8,7 @@ Apache-2.0.
 
 | Role | What it is | In this repository |
 | --- | --- | --- |
-| program | an AArch64 or x86-64 executable or library that contains Q-ARM packets | `examples/qarm/*.c` |
+| program | an AArch64 or x86-64 executable or library that contains QISA packets | `examples/qarm/*.c` |
 | library | the code that emits packets and implements each instruction's classical path and checks | `include/qarm.h` |
 | runtime | anything that executes packets | `qarm_exec.py`, `runtime/qemu`, `runtime/minimal` |
 | backend | where a runtime sends quantum work | libqarm: exact, simulator, IBM, QDMI |
@@ -25,7 +25,7 @@ Eight 32-bit little-endian words inside executable code:
 | 3–7 | 0 | the same | reserved |
 
 - A runtime recognizes a packet only where word 0 executes and words 1 and 2 match. Packets with V ≠ 2 (format 1 is
-  [Q-ARM v1](../qarm/v1.md)) are left unexecuted.
+  [QISA v1](../qarm/v1.md)) are left unexecuted.
 - After a packet, execution continues after word 7, exactly as on a plain CPU.
 
 ## Registers

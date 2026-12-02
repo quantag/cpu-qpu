@@ -1,21 +1,26 @@
-# cpu-qpu: ordinary software on quantum computers
+# QNative: ordinary software on quantum computers
 
 <div class="hero">
-<p class="lead">cpu-qpu is a platform that brings quantum computing into the software people already write: C and C++
+<p class="lead">QNative is a platform that brings quantum computing into the software people already write: C and C++
 programs, compiled with clang or gcc, for AArch64 and x86-64. The program stays one ordinary binary. Where a quantum
 runtime is present, its quantum instructions run on a simulator or a quantum computer; on every other CPU it computes
 the same answers classically.</p>
 <p class="cta"><a class="btn" href="getting-started.md">Get started</a>
 <a class="btn alt" href="https://github.com/quantag/cpu-qpu">GitHub</a>
-<span class="ver">Release v1.4.1 · Q-ARM ISA 1.4 · Apache-2.0 · Quantag IT Solutions GmbH</span></p>
+<span class="ver">Release v1.4.1 · QISA 1.4 · Apache-2.0 · Quantag IT Solutions GmbH · repository quantag/cpu-qpu</span></p>
 </div>
 
-![The cpu-qpu platform: your software, the toolchain, one binary, the runtimes and the quantum backends](../images/platform.svg)
+![The QNative platform: your software, the toolchain, one binary, the runtimes and the quantum backends](../images/platform.svg)
+
+**Names.** QNative is the platform, formerly published as cpu-qpu (the repository keeps that name). QISA, the
+Quantum Instruction Set Architecture, is its instruction set, formerly Q-ARM: it is not an Arm architecture extension
+and runs on x86-64 as well. The C API, the tools and the packet's magic word keep their `qarm` names
+(`qarm.h`, `qarm-run`, `"QARM"`), so existing programs and binaries are unchanged.
 
 ## The idea
 
 Quantum computers are reached today through separate quantum programs: a circuit, a kernel or a quantum language,
-written by specialists and wired to the rest of the software by hand. cpu-qpu starts from the other end, from code
+written by specialists and wired to the rest of the software by hand. QNative starts from the other end, from code
 that already exists:
 
 - **The quantum part comes from the program itself.** An oracle for Grover's search, for minimum finding or for period
@@ -25,14 +30,14 @@ that already exists:
   file runs on a laptop, in CI, under an emulator with a simulator, and on a runtime backed by a QPU.
 - **Answers are checked by the program's own code.** A search answer is confirmed by calling the original function;
   when a check fails, or no quantum runtime is there, the classical path answers.
-- **An open, vendor-neutral standard.** The Q-ARM instruction set is a published specification with a conformance
+- **An open, vendor-neutral standard.** QISA, the QNative instruction set, is a published specification with a conformance
   program. Anyone can write a runtime for it: an emulator, an HPC service, a hypervisor, or a future CPU with a quantum
   coprocessor.
 
 ## What the platform consists of
 
 <div class="cards">
-<a class="card" href="qarm/overview.md"><b>Q-ARM instruction set</b><span>25 quantum instructions in nine profiles: search, optimization, counting, period finding, circuits, dynamic circuits, VQE, time evolution, asynchronous jobs. ISA 1.4.</span></a>
+<a class="card" href="qarm/overview.md"><b>QISA, the instruction set</b><span>25 quantum instructions in nine profiles: search, optimization, counting, period finding, circuits, dynamic circuits, VQE, time evolution, asynchronous jobs. ISA 1.4.</span></a>
 <a class="card" href="quantum-cpu/running-binaries.md"><b>Quantum CPU</b><span>A complete von Neumann processor made of reversible gates. Runs compiled AArch64, RISC-V and x86-64 binaries in superposition, checked against a CPU.</span></a>
 <a class="card" href="quantum-cpu/qcpucc.md"><b>qcpucc and qoracle</b><span>Mark C functions <code>__qcpu__</code>; the compiler turns them into circuits and exports OpenQASM 3 and CUDA-Q kernels.</span></a>
 <a class="card" href="qarm/auto.md"><b>QArmAuto</b><span>An LLVM pass: search, minimum, count and sum loops in plain C become quantum instructions, with no quantum code.</span></a>
@@ -86,7 +91,7 @@ $ qarm-run -b ibm -c config.json ./game   # the same binary, sent to IBM Quantum
 | Run whole compiled programs on a quantum processor; estimate resources | `cpu_qpu.py` | [Quantum CPU](quantum-cpu/running-binaries.md) |
 | Turn C functions into oracles for Grover and Shor, OpenQASM 3 and CUDA-Q | `grover.py`, `shor.py`, `qcpucc --qcpu-export` | [Grover and Shor](quantum-cpu/grover-shor.md), [Export](quantum-cpu/export-and-search.md) |
 | Ship quantum functions as a library that ordinary programs call | `qpu_dll.py` | [QPU libraries](quantum-cpu/dll.md) |
-| Implement Q-ARM in your own emulator, service or hardware | the specification and conformance program | [ISA](reference/isa.md), [Writing a runtime](runtimes/writing-a-runtime.md) |
+| Implement QISA in your own emulator, service or hardware | the specification and conformance program | [ISA](reference/isa.md), [Writing a runtime](runtimes/writing-a-runtime.md) |
 
 ## Who it is for
 
@@ -96,7 +101,7 @@ $ qarm-run -b ibm -c config.json ./game   # the same binary, sent to IBM Quantum
   fallback and checks built in.
 - **HPC centres and platform providers** who integrate quantum devices: a runtime and the device's QDMI or IBM
   interface are all the platform needs.
-- **Hardware and system vendors** who can implement the open Q-ARM ISA and prove conformance.
+- **Hardware and system vendors** who can implement the open QISA and prove conformance.
 - **Researchers** in reversible computing, oracle synthesis and resource estimation, with a verified path from
   binaries to circuits.
 
@@ -104,7 +109,7 @@ $ qarm-run -b ibm -c config.json ./game   # the same binary, sent to IBM Quantum
 
 | Area | Supported |
 | --- | --- |
-| Program architectures | AArch64 and x86-64 (Q-ARM); AArch64, RISC-V RV64IM/RV32IM and x86-64 (quantum CPU) |
+| Program architectures | AArch64 and x86-64 (QISA); AArch64, RISC-V RV64IM/RV32IM and x86-64 (quantum CPU) |
 | Host systems | Linux (x86-64, ARM64), macOS on Apple Silicon, Windows; a container image for any OS |
 | Compilers | clang and gcc; LLVM for QArmAuto |
 | Quantum targets | exact and sampled simulators, Qiskit Aer and IBM noise models, IBM Quantum, QDMI devices, CUDA-Q |
@@ -121,7 +126,7 @@ ordinary programs that are ready for quantum hardware, run correctly without it,
 ## Documentation
 
 - **Start:** [Getting started](getting-started.md) · [Concepts](concepts.md)
-- **Q-ARM:** [Overview](qarm/overview.md) · [Oracles](qarm/oracles.md) · [Circuits](qarm/circuits.md) ·
+- **QISA:** [Overview](qarm/overview.md) · [Oracles](qarm/oracles.md) · [Circuits](qarm/circuits.md) ·
   [Dynamic circuits](qarm/dynamic-circuits.md) · [VQE and QAOA](qarm/vqe.md) · [Time evolution](qarm/evolution.md) ·
   [Async](qarm/async.md) · [QArmAuto](qarm/auto.md) · [Patching](qarm/patch.md) · [x86-64](qarm/x86-64.md) ·
   [v1](qarm/v1.md)
