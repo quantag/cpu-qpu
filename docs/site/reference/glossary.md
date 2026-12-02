@@ -55,14 +55,14 @@ Open, Dynamic, Parity.
 **QDMI.** The Quantum Device Management Interface of the Munich Quantum Software Stack: a C interface between software
 and quantum devices.
 
-**QNative.** The platform described here, formerly published as cpu-qpu: QISA, the quantum CPU, the toolchain, the
+**QNative.** The platform described here: QISA, the quantum CPU, the toolchain, the
 runtimes and the backends.
 
 **qoracle.** The tool (github.com/quantag/qoracle) that builds a reversible circuit from a function's AArch64 or x86-64
 machine code and verifies it on every input.
 
 **QISA.** Quantum Instruction Set Architecture: the QNative instruction set for quantum work inside ordinary ARM64 and
-x86-64 programs, formerly called Q-ARM. QISA v1 is the older
+x86-64 programs. QISA v1 is the older
 gate-level packet format inside the quantum CPU.
 
 **Quantum CPU (qcpu).** A whole von Neumann machine as a reversible circuit: program memory, PC, decoder, ALU and data

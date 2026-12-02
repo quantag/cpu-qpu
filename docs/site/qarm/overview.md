@@ -8,8 +8,7 @@ everywhere:
 - under a **QISA runtime**, where the same instructions run on a simulator or a quantum computer.
 
 The program's own C functions and tables are the operands. No OpenQASM or other circuit language appears in the
-program. (QISA was called Q-ARM before; the C API, the tools and the packet's magic word keep their `qarm`
-names.) The instruction set is specified, vendor-neutrally, in the [QISA 1.4 reference](../reference/isa.md);
+program. The instruction set is specified, vendor-neutrally, in the [QISA 1.4 reference](../reference/isa.md);
 this part of the documentation describes how to use it from C.
 
 ```c
