@@ -80,6 +80,9 @@ def fix_links(body, page):
         attr, url = m.group(1), m.group(2)
         if re.match(r"^[a-z]+:", url) or url.startswith("#"):
             return m.group(0)
+        src = os.path.normpath(os.path.join(SRC, os.path.dirname(page), url))
+        if src.startswith(IMAGES + os.sep):           # docs/images is copied to docs/html/images
+            return f'{attr}="{rel(page, "images/" + os.path.relpath(src, IMAGES))}"'
         url = re.sub(r"\.md(#|$)", r".html\1", url)
         return f'{attr}="{url}"'
     body = re.sub(r'(href|src)="([^"]*)"', repl, body)
@@ -236,6 +239,16 @@ h2:hover .anchor,h3:hover .anchor{visibility:visible}
 .pager a{flex:1;border:1px solid var(--line);border-radius:8px;padding:12px 16px;color:var(--fg)}
 .pager a:hover{border-color:var(--accent);text-decoration:none}
 .pager .lbl{display:block;font-size:12px;color:var(--muted)}.pager .next{text-align:right}
+.hero{margin:0 0 22px}.lead{font-size:1.18rem;line-height:1.6;color:var(--fg);margin:0 0 18px}
+.cta{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.btn{display:inline-block;padding:8px 18px;border-radius:8px;background:var(--accent);color:#fff;font-weight:600}
+.btn:hover{text-decoration:none;filter:brightness(1.08)}.btn.alt{background:var(--soft);color:var(--fg);border:1px solid var(--line)}
+.ver{color:var(--muted);font-size:13.5px;margin-left:6px}
+article img[src$="platform.svg"]{display:block;margin:8px 0 10px;width:100%;background:none}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;margin:0 0 18px}
+.card{display:block;border:1px solid var(--line);border-radius:10px;padding:14px 16px;color:var(--fg);background:var(--bg)}
+.card:hover{border-color:var(--accent);text-decoration:none;box-shadow:0 2px 10px rgba(0,0,0,.06)}
+.card b{display:block;margin-bottom:4px;color:var(--accent)}.card span{font-size:14px;color:var(--muted);line-height:1.5}
 footer{max-width:900px;margin-top:32px;padding-top:16px;border-top:1px solid var(--line);color:var(--muted);font-size:13px}
 @media (max-width:1180px){.layout{grid-template-columns:250px minmax(0,1fr)}.toc{display:none}}
 @media (max-width:820px){.layout{display:block}.menu{display:block}
