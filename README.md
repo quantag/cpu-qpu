@@ -46,7 +46,7 @@ README uses AArch64 for its examples; see "RISC-V" and "x86-64" below for what d
 | **Q-ARM ISA 1.4**, the open specification: the normative header, a conformance program with per-profile results, a guide to writing a runtime and a 200-line one | [`docs/qarm_isa.md`](docs/qarm_isa.md), [`include/qarm_isa.h`](include/qarm_isa.h), `tests/conformance`, [`docs/qarm_runtime_guide.md`](docs/qarm_runtime_guide.md), `runtime/minimal` | [the spec](docs/qarm_isa.md) |
 | VQE: a molecule's ground-state energy, the optimizer in C; QAOA and its answer's bitstrings | `QVLOAD`, `QEXPECT`, `QEXPECTN`, `QGRAD`, `QVSAMPLE`, `QSESSION`; `tools/qarm_molecule.py` | [VQE](#vqe-the-molecules-energy-from-a-c-optimizer) |
 | A fast exact state vector on all cores (OpenMP), up to 24 qubits: an 18-qubit LiH gradient in 0.57 s | `include/qarm_sv.h`, `tools/qarm_sv_bench.c` | [speed](docs/qarm_v2.md#speed-of-the-state-vector-and-threads) |
-| The same source natively, on any CPU, with IBM over REST from C | `-DQARM_RUNTIME`, `runtime/libqarm` | [libqarm](#native-libqarm-the-q-arm-runtime-in-c) |
+| The same source natively, on any CPU, with IBM over REST from C, or any device behind QDMI (Munich Quantum Software Stack) | `-DQARM_RUNTIME`, `runtime/libqarm` | [libqarm](#native-libqarm-the-q-arm-runtime-in-c) |
 | The same arm64 binary under QEMU, with the real C library | `qemu-aarch64 -plugin libqarm-qemu.so` | [QEMU](#under-qemu-the-same-arm64-binary-with-the-real-c-library) |
 | **Quantum speedups for loops already written**: a compiler pass finds search and minimum loops in plain C and gives them to QSEARCH and QMIN, and count and sum loops to QCOUNT and QAMPEST as estimates; one mark (`QARM_AUTO`, `QARM_ESTIMATE`) on the function, no quantum calls | `qarm-cc --auto prog.c` | [docs/qarm_auto.md](docs/qarm_auto.md) |
 | **Install Q-ARM in one step**: a Linux tarball with QEMU 10.2.4 and the plugin bundled, or a container image for any OS; `qarm-cc` compiles, `qarm-run` runs | `qarm-cc hello.c -o hello && qarm-run ./hello` | [Install Q-ARM](#install-q-arm-qarm-run-and-qarm-cc) |
@@ -930,18 +930,22 @@ your machine with `tools/qarm_sv_bench.c`
 
 The same source also builds natively, on any CPU, with no emulator and no Python at run time. libqarm
 (`runtime/libqarm`) computes the energies exactly, samples them, or runs them on a real IBM device over
-IBM's REST API. To do that it transpiles the circuits in C to the device's gates and connected qubits,
-sends one asynchronous job per batch, and corrects the readout:
+IBM's REST API, or on any device behind QDMI, the device interface of the Munich Quantum Software Stack.
+To do that it transpiles the circuits in C to the device's gates and connected qubits, sends one
+asynchronous job per batch, and corrects the readout:
 
 ```
-$ cc -O2 -DQARM_RUNTIME -iquote include examples/qarm/h2_vqe.c runtime/libqarm/*.c -o h2_vqe -lcurl -lm
+$ cc -O2 -DQARM_RUNTIME -iquote include -iquote runtime/libqarm/qdmi examples/qarm/h2_vqe.c runtime/libqarm/*.c \
+     -o h2_vqe -lcurl -lm -ldl
 $ ./h2_vqe                                  # exact
-$ QARM_CONFIG=config.json ./h2_vqe          # config.json's IBM device
+$ QARM_CONFIG=config.json ./h2_vqe          # config.json's device: IBM, or QDMI's
 ```
 
 `qarm.h` also gains an asynchronous form, `qarm_expect_n_async`, `qarm_job_ready` and `qarm_job_wait`,
 so the CPU keeps working while a job is queued. The `ibm` backend is tested against a local mock of
-IBM's API that rejects any non-ISA circuit; it has not run on a real device yet
+IBM's API that rejects any non-ISA circuit. The `qdmi` backend is tested through QDMI's own example
+driver, on a test device that refuses what hardware would; an unmodified AArch64 binary reaches it
+under QEMU too. Neither has run on a real device yet
 ([`docs/qarm_v2.md`](docs/qarm_v2.md#7-the-native-runtime-libqarm)).
 
 ### Under QEMU: the same arm64 binary, with the real C library
@@ -1309,6 +1313,7 @@ python3 -m tests.test_qcpu_search                # qcpu_search(): Grover's searc
 python3 -m tests.test_qarm_exec                  # Q-ARM v2: one arm64 binary on a CPU and under qarm_exec.py (and on QPU backends)
 python3 -m tests.test_qarm_vqe                   # Q-ARM v2 VQE: H2 on a CPU, the runtime, Aer, IBM noise models
 python3 -m tests.test_libqarm                    # libqarm, native: exact, simulator, ibm against a mock of IBM's API
+python3 -m tests.test_qdmi                       # libqarm's qdmi backend through QDMI's example driver (QDMI_SRC: a checkout)
 QARM_QEMU=~/qemu/bin/qemu-aarch64 python3 -m tests.test_qarm_qemu   # Q-ARM in QEMU 10.1+ (the plugin of runtime/qemu)
 python3 -m tests.test_qarm_molecule              # molecules: the generator (PySCF), QGRAD, L-BFGS to LiH's exact energy
 python3 -m tests.test_qcpu_run                   # qcpu_run.py: Bernstein-Vazirani and Grover on simulators and IBM device models

@@ -30,6 +30,32 @@ void qarm_note(const char *fmt, ...);
 double qarm_now(void);
 void qarm_sleep(double seconds);
 
+/* a quantum device as a compilation target (qarm_target.c), for the ibm and qdmi backends */
+enum { QT_ZSX, QT_ZYZ, QT_ZXZ };                 /* one-qubit gates: rz with sx, ry or rx */
+typedef struct {
+    int nq, n;                                   /* the device's qubits; the circuits' qubits, for the chain */
+    int *deg, *cap, **adj;                       /* the coupling graph, without qubits and couplers that fail */
+    double *ro, **edge;                          /* readout error per qubit, two-qubit gate error per coupler */
+    unsigned char *dist;                         /* couplers between two qubits, nq x nq (255: not connected) */
+    int *chain;                                  /* n connected qubits with the lowest errors */
+    int *sig, nsig, cached[64];                  /* the two-qubit gates of the last circuit placed, and its placement */
+    int twoq;                                    /* the native two-qubit gate: G_CZ or G_CX */
+    int euler;                                   /* QT_ZSX, QT_ZYZ or QT_ZXZ */
+    int qasm2;                                   /* OpenQASM 2 on qreg q[nq] (no dynamic circuits); else 3 on $k */
+    int *label;                                  /* the physical qubit's number in OpenQASM 3 ($label[p]); NULL: p */
+} qtarget;
+int qt_alloc(qtarget *t, int nq, int n);         /* every qubit uncoupled, readout error 0.05 until known */
+void qt_couple(qtarget *t, int a, int b);        /* a coupler, error 0.01 until known */
+void qt_coupler_error(qtarget *t, int a, int b, double e);
+int qt_finish(qtarget *t, const char *dev, char *err, size_t errlen);   /* errors of 0.5 or more drop out; the chain */
+/* the circuit as an ISA program for the target; final[q] = the physical qubit measured into bit q at the end (the
+ * circuit is placed and routed: qubit q starts and ends wherever that is best); NULL when the target cannot run it
+ * (a dynamic circuit in OpenQASM 2) */
+char *qt_qasm(qtarget *t, const qcirc *c, int *final, int *twoq);
+/* readout calibration: physical qubits phys[0..count) prepared in 0 (ones = 0) or 1 and measured into bits 0.. */
+char *qt_cal_qasm(const qtarget *t, const int *phys, int count, int ones);
+void qt_free(qtarget *t);
+
 /* ibm: IBM Quantum's REST API (qarm_ibm.c) */
 typedef struct qibm qibm;
 qibm *qibm_open(const qj *opts, int qubits, char *err, size_t errlen);
@@ -45,4 +71,17 @@ int qibm_status(qibm *b, const char *job_id, char *err, size_t errlen);    /* 1 
 /* samples[i][s]: the bits of shot s of circuit i (bit q = classical bit q); returns shots, or -1 */
 int qibm_results(qibm *b, const char *job_id, int count, uint64_t **samples, char *err, size_t errlen);
 int qibm_session(qibm *b, int open, char *err, size_t errlen);              /* 1 open, 0 not available */
+
+/* qdmi: a device behind QDMI, the Quantum Device Management Interface (qarm_qdmi.c); the same calls as ibm's */
+typedef struct qqdmi qqdmi;
+qqdmi *qqdmi_open(const qj *opts, int qubits, char *err, size_t errlen);
+void qqdmi_close(qqdmi *b);
+const char *qqdmi_device(const qqdmi *b);
+int qqdmi_hardware(const qqdmi *b);                  /* config.json says it is quantum hardware */
+char *qqdmi_qasm(qqdmi *b, const qcirc *c, int *final, int *twoq);
+char *qqdmi_cal_qasm(const qqdmi *b, const int *phys, int count, int ones);
+int qqdmi_submit(qqdmi *b, char **qasm, int count, int shots, char *job_id, size_t idlen, char *err, size_t errlen);
+int qqdmi_status(qqdmi *b, const char *job_id, char *err, size_t errlen);
+int qqdmi_results(qqdmi *b, const char *job_id, int count, uint64_t **samples, char *err, size_t errlen);
+int qqdmi_session(qqdmi *b, int open, char *err, size_t errlen);
 #endif

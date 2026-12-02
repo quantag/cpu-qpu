@@ -7,3 +7,8 @@ Author: Sergii Salata <sergii.salata@quantag-it.com>
 Licensed under the Apache License, Version 2.0 (see LICENSE). Under section 4(d) of the
 license, any redistribution of this software or of a derivative work must include a readable
 copy of the attribution notices in this NOTICE file.
+
+This product includes the C headers of QDMI, the Quantum Device Management Interface
+(https://github.com/Munich-Quantum-Software-Stack/QDMI), Copyright (c) 2024 - 2026 QDMI Maintainers,
+unmodified in runtime/libqarm/qdmi/qdmi and licensed under the Apache License v2.0 with LLVM Exceptions
+(runtime/libqarm/qdmi/LICENSE).

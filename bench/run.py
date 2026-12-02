@@ -28,8 +28,9 @@ import time
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BENCH = os.path.join(ROOT, "bench")
 INC = os.path.join(ROOT, "include")
-LIB = [os.path.join(ROOT, "runtime", "libqarm", f) for f in ("qarm_rt.c", "qarm_sim.c", "qarm_json.c", "qarm_ibm.c",
-                                                              "qarm_resynth.c", "qarm_search.c")]
+LIB = [os.path.join(ROOT, "runtime", "libqarm", f) for f in ("qarm_rt.c", "qarm_sim.c", "qarm_json.c", "qarm_ibm.c", "qarm_qdmi.c",
+                                                              "qarm_target.c", "qarm_resynth.c", "qarm_search.c")]
+LIB += ["-iquote", os.path.join(ROOT, "runtime", "libqarm", "qdmi")]   # the qdmi backend's vendored QDMI headers
 WORKLOADS = [  # name, what, sizes (quick sizes), the size's meaning, CUDA-Q's largest size
     ("ghz", "GHZ state, 1000 shots", [8, 12, 16, 20], [8, 12], "qubits", 20),
     ("qaoa", "QAOA MaxCut, 3 layers, 20 energies", [8, 12, 16, 20], [8, 12], "qubits", 16),

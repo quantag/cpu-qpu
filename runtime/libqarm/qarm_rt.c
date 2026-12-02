@@ -17,7 +17,54 @@
 #include <stdlib.h>
 #include <string.h>
 
-enum { B_EXACT, B_SIMULATOR, B_IBM };
+enum { B_EXACT, B_SIMULATOR, B_IBM, B_QDMI };
+#define REMOTE(b) ((b) == B_IBM || (b) == B_QDMI)          /* a device that takes jobs: IBM over REST, or QDMI */
+
+/* a remote device: the same calls for both kinds */
+typedef struct { int kind; qibm *ibm; qqdmi *qdmi; } qremote;
+static const char *rq_kind(int kind) { return kind == B_QDMI ? "qdmi" : "ibm"; }
+static qremote *rq_open(int kind, const qj *opts, int qubits, char *err, size_t errlen)
+{
+    qremote *q = calloc(1, sizeof *q);
+    q->kind = kind;
+    if (kind == B_QDMI) q->qdmi = qqdmi_open(opts, qubits, err, errlen);
+    else q->ibm = qibm_open(opts, qubits, err, errlen);
+    if (!q->ibm && !q->qdmi) { free(q); return NULL; }
+    return q;
+}
+static void rq_close(qremote *q)
+{
+    if (!q) return;
+    if (q->qdmi) qqdmi_close(q->qdmi); else qibm_close(q->ibm);
+    free(q);
+}
+static const char *rq_device(const qremote *q) { return q->qdmi ? qqdmi_device(q->qdmi) : qibm_device(q->ibm); }
+static char *rq_qasm(qremote *q, const qcirc *c, int *final, int *twoq)
+{
+    return q->qdmi ? qqdmi_qasm(q->qdmi, c, final, twoq) : qibm_qasm(q->ibm, c, final, twoq);
+}
+static char *rq_cal_qasm(const qremote *q, const int *phys, int count, int ones)
+{
+    return q->qdmi ? qqdmi_cal_qasm(q->qdmi, phys, count, ones) : qibm_cal_qasm(q->ibm, phys, count, ones);
+}
+static int rq_submit(qremote *q, char **qasm, int count, int shots, char *id, size_t idlen, char *err, size_t errlen)
+{
+    return q->qdmi ? qqdmi_submit(q->qdmi, qasm, count, shots, id, idlen, err, errlen)
+                   : qibm_submit(q->ibm, qasm, count, shots, id, idlen, err, errlen);
+}
+static int rq_status(qremote *q, const char *id, char *err, size_t errlen)
+{
+    return q->qdmi ? qqdmi_status(q->qdmi, id, err, errlen) : qibm_status(q->ibm, id, err, errlen);
+}
+static int rq_results(qremote *q, const char *id, int count, uint64_t **samples, char *err, size_t errlen)
+{
+    return q->qdmi ? qqdmi_results(q->qdmi, id, count, samples, err, errlen)
+                   : qibm_results(q->ibm, id, count, samples, err, errlen);
+}
+static int rq_session(qremote *q, int open, char *err, size_t errlen)
+{
+    return q->qdmi ? qqdmi_session(q->qdmi, open, err, errlen) : qibm_session(q->ibm, open, err, errlen);
+}
 #define MAX_QUBITS 24                  /* 6 vectors of 2^24 doubles: 768 MB */
 
 typedef struct { uint64_t x, z; double c; } term;
@@ -34,7 +81,7 @@ struct qarm_rt {
     double *buf;                         /* exact, simulator: the state vector (qarm_sv.h) */
     qarm_sv sv;
     group *groups;
-    qibm *ibm;
+    qremote *rem;                        /* ibm or qdmi */
     char where[200];
     struct qarm_rt *next;
 };
@@ -100,20 +147,28 @@ static void config(void)
         if (!strcmp(backend, "exact")) cfg.backend = B_EXACT;
         else if (!strcmp(backend, "simulator")) cfg.backend = B_SIMULATOR;
         else if (!strcmp(backend, "ibm")) cfg.backend = B_IBM;
+        else if (!strcmp(backend, "qdmi")) cfg.backend = B_QDMI;
         else {
-            qarm_note("backend \"%s\" needs Python (qarm_exec.py); libqarm has exact, simulator and ibm. "
+            qarm_note("backend \"%s\" needs Python (qarm_exec.py); libqarm has exact, simulator, ibm and qdmi. "
                       "Using the exact simulator", backend);
             cfg.backend = B_EXACT;
         }
     }
     if (cfg.doc) {
-        const char *name = cfg.backend == B_IBM ? "ibm" : "simulator";
+        const char *name = REMOTE(cfg.backend) ? rq_kind(cfg.backend) : "simulator";
         cfg.opts = qj_get(cfg.doc, "options");
-        if (!cfg.opts || (qj_get(cfg.doc, name) && cfg.backend != B_IBM)) cfg.opts = qj_get(cfg.doc, name);
+        if (!cfg.opts || (qj_get(cfg.doc, name) && !REMOTE(cfg.backend))) cfg.opts = qj_get(cfg.doc, name);
         const qj *m = qj_get(cfg.opts, "readout_mitigation");
         if (m) cfg.mitigate = (int)qj_num(m, 1);
         cfg.poll = qj_num(qj_get(cfg.opts, "poll_seconds"), 5);
     }
+}
+
+/* is the configured remote device quantum hardware: IBM's always; a QDMI device when config.json says so */
+static int cfg_hardware(void)
+{
+    if (cfg.backend == B_IBM) return 1;
+    return cfg.backend == B_QDMI && qj_get(cfg.opts, "hardware") && qj_num(qj_get(cfg.opts, "hardware"), 0) != 0;
 }
 
 /* ---------------------------------------------------------------- problems */
@@ -256,7 +311,7 @@ int qarm_rt_load(const qarm_hamiltonian *h, const qarm_ansatz *a, qarm_rt **out)
     r->h = (qarm_hamiltonian){h->qubits, h->terms, h->constant, r->terms};
     r->a = (qarm_ansatz){a->qubits, a->params, a->ops, 0, a->init, r->ops};
     r->backend = cfg.backend;
-    if (r->backend != B_IBM) {
+    if (!REMOTE(r->backend)) {
         long N = 1L << r->n;
         r->buf = malloc(sizeof *r->buf * 6 * (size_t)N);
         if (!r->buf) { qarm_note("QVLOAD refused: no memory for %d qubits", r->n); qarm_rt_free(r); return -1; }
@@ -264,30 +319,30 @@ int qarm_rt_load(const qarm_hamiltonian *h, const qarm_ansatz *a, qarm_rt **out)
     }
     int twoq = 0, two_ansatz = 0;
     for (int i = 0; i < r->nops; i++) two_ansatz += r->ops[i].kind == QARM_CX || r->ops[i].kind == QARM_CZ;
-    if (r->backend == B_IBM) {
-        r->ibm = qibm_open(cfg.opts, r->n, err, sizeof err);
-        if (!r->ibm) { qarm_note("QVLOAD refused: ibm: %s", err); qarm_rt_free(r); return -1; }
+    if (REMOTE(r->backend)) {
+        r->rem = rq_open(cfg.backend, cfg.opts, r->n, err, sizeof err);
+        if (!r->rem) { qarm_note("QVLOAD refused: %s: %s", rq_kind(r->backend), err); qarm_rt_free(r); return -1; }
         r->mitigate = cfg.mitigate;
         double *zero = calloc((size_t)r->params + 1, sizeof *zero);
         for (int i = 0; i < r->ngroups; i++) {
             qcirc c = {0};
             int *final = malloc(sizeof *final * (size_t)r->n), t;
             circuit(r, zero, -1, 0, &r->groups[i], &c);
-            free(qibm_qasm(r->ibm, &c, final, &t));
+            free(rq_qasm(r->rem, &c, final, &t));
             if (t > twoq) twoq = t;
             free(final);
             qc_free(&c);
         }
         free(zero);
-        snprintf(r->where, sizeof r->where, "ibm: %s", qibm_device(r->ibm));
-        if (g_session) { qibm_session(r->ibm, 1, err, sizeof err); qarm_note("QSESSION: %s", err); }
+        snprintf(r->where, sizeof r->where, "%s: %s", rq_kind(r->backend), rq_device(r->rem));
+        if (g_session) { rq_session(r->rem, 1, err, sizeof err); qarm_note("QSESSION: %s", err); }
     } else
         snprintf(r->where, sizeof r->where, "%s", r->backend == B_EXACT ? "exact" : "simulator");
     r->next = g_live;
     g_live = r;
     *out = r;
     char extra[200] = "";
-    if (r->backend == B_IBM)
+    if (REMOTE(r->backend))
         snprintf(extra, sizeof extra, ", %s, up to %d two-qubit gates after transpiling",
                  r->mitigate ? "readout correction" : "no readout correction", twoq);
     qarm_note("QVLOAD: %d qubits, %u Pauli terms, an ansatz of %d operations (%d two-qubit) with %d parameter%s; "
@@ -301,7 +356,7 @@ void qarm_rt_free(qarm_rt *r)
     if (!r) return;
     for (qarm_rt **p = &g_live; *p; p = &(*p)->next)
         if (*p == r) { *p = r->next; break; }
-    if (r->ibm) { char e[200]; qibm_session(r->ibm, 0, e, sizeof e); qibm_close(r->ibm); }
+    if (r->rem) { char e[200]; rq_session(r->rem, 0, e, sizeof e); rq_close(r->rem); }
     for (int i = 0; i < r->ngroups; i++) free(r->groups[i].t);
     free(r->groups);
     free(r->ops);
@@ -318,8 +373,8 @@ int qarm_rt_session(int open)
     g_session = open != 0;
     char err[300];
     for (qarm_rt *r = g_live; r; r = r->next)
-        if (r->ibm) {
-            qibm_session(r->ibm, g_session, err, sizeof err);
+        if (r->rem) {
+            rq_session(r->rem, g_session, err, sizeof err);
             qarm_note("QSESSION: %s", err);
         }
     return 1;
@@ -403,7 +458,7 @@ static qarm_job *submit(qarm_rt *r, const double *thetas, int ntheta, int k, con
     memcpy(j->ent_op, ent_op, sizeof(int) * (size_t)k);
     memcpy(j->ent_delta, ent_delta, sizeof(double) * (size_t)k);
     j->t0 = qarm_now();
-    if (r->backend != B_IBM) { finish_local(j); return j; }
+    if (!REMOTE(r->backend)) { finish_local(j); return j; }
 
     int cal = r->mitigate ? 2 : 0;
     j->ncirc = k * r->ngroups + cal;
@@ -414,24 +469,24 @@ static qarm_job *submit(qarm_rt *r, const double *thetas, int ntheta, int k, con
         for (int g = 0; g < r->ngroups; g++, ci++) {
             qcirc c = {0};
             circuit(r, j->thetas + (long)ent_theta[i] * r->params, ent_op[i], ent_delta[i], &r->groups[g], &c);
-            qasm[ci] = qibm_qasm(r->ibm, &c, j->final + (long)ci * r->n, &t);
+            qasm[ci] = rq_qasm(r->rem, &c, j->final + (long)ci * r->n, &t);
             qc_free(&c);
         }
     j->ncal = 0;                                              /* every physical qubit the circuits are measured on */
     for (long i = 0; cal && i < (long)(j->ncirc - cal) * r->n; i++) {
         int p = j->final[i], seen = 0;
-        for (int k = 0; k < j->ncal; k++) seen |= j->cal_q[k] == p;
+        for (int c = 0; c < j->ncal; c++) seen |= j->cal_q[c] == p;
         if (!seen && j->ncal < 64) j->cal_q[j->ncal++] = p;
     }
     for (int ones = 0; ones < cal; ones++, ci++)              /* all 0 and all 1 on those qubits */
-        qasm[ci] = qibm_cal_qasm(r->ibm, j->cal_q, j->ncal, ones);
+        qasm[ci] = rq_cal_qasm(r->rem, j->cal_q, j->ncal, ones);
     char err[400];
-    int ok = qibm_submit(r->ibm, qasm, j->ncirc, j->shots, j->id, sizeof j->id, err, sizeof err);
+    int ok = rq_submit(r->rem, qasm, j->ncirc, j->shots, j->id, sizeof j->id, err, sizeof err);
     for (int i = 0; i < j->ncirc; i++) free(qasm[i]);
     free(qasm);
     if (!ok) { qarm_note("%s: the job was not accepted: %s", what, err); job_free(j); return NULL; }
     qarm_note("%s: job %s sent to %s (%d energies x %d measurement bases%s); asynchronous", what, j->id,
-              qibm_device(r->ibm), k, r->ngroups, cal ? " + 2 readout calibrations" : "");
+              rq_device(r->rem), k, r->ngroups, cal ? " + 2 readout calibrations" : "");
     return j;
 }
 
@@ -452,7 +507,7 @@ static int collect(qarm_job *j)
     qarm_rt *r = j->r;
     char err[400];
     uint64_t **samples = calloc((size_t)j->ncirc, sizeof *samples);
-    int shots = qibm_results(r->ibm, j->id, j->ncirc, samples, err, sizeof err);
+    int shots = rq_results(r->rem, j->id, j->ncirc, samples, err, sizeof err);
     if (shots <= 0) { qarm_note("%s: job %s: %s", j->what, j->id, shots == 0 ? "no shots" : err); goto fail; }
     int n = r->n, cal = r->mitigate ? 2 : 0;
     long N = 1L << n;
@@ -514,7 +569,7 @@ int qarm_rt_poll(qarm_job *j)
     if (!j) return -1;
     if (j->state) return j->state;
     char err[400];
-    int s = qibm_status(j->r->ibm, j->id, err, sizeof err);
+    int s = rq_status(j->r->rem, j->id, err, sizeof err);
     if (s < 0) { qarm_note("%s: job %s: %s", j->what, j->id, err); j->state = -1; return -1; }
     if (s == 0) return 0;
     return collect(j);
@@ -524,7 +579,7 @@ static int wait_job(qarm_job *j)
 {
     int s, waited = 0;
     while ((s = qarm_rt_poll(j)) == 0) {
-        if (!waited++) qarm_note("%s: waiting for job %s on %s (it may be queued)", j->what, j->id, qibm_device(j->r->ibm));
+        if (!waited++) qarm_note("%s: waiting for job %s on %s (it may be queued)", j->what, j->id, rq_device(j->r->rem));
         qarm_sleep(cfg.poll);
     }
     return s;
@@ -532,7 +587,7 @@ static int wait_job(qarm_job *j)
 
 static void how(const qarm_job *j, char *buf, size_t len)
 {
-    if (j->r->backend == B_IBM) snprintf(buf, len, "job %s, %.1f s", j->id, qarm_now() - j->t0);
+    if (REMOTE(j->r->backend)) snprintf(buf, len, "job %s, %.1f s", j->id, qarm_now() - j->t0);
     else snprintf(buf, len, "%s", j->r->where);
 }
 
@@ -654,37 +709,37 @@ static int sample_local(const qcirc *c, int shots, uint64_t *samples, char *err,
 }
 
 /* one circuit on the configured device, waited for; samples in logical bits */
-static int sample_ibm(qibm *open, const qcirc *c, int shots, uint64_t *samples, const char *what, char *where,
+static int sample_remote(qremote *open, const qcirc *c, int shots, uint64_t *samples, const char *what, char *where,
                       size_t wlen)
 {
     char err[400], id[128];
-    qibm *b = open ? open : qibm_open(cfg.opts, c->qubits, err, sizeof err);
-    if (!b) { qarm_note("%s refused: ibm: %s", what, err); return -1; }
+    qremote *b = open ? open : rq_open(cfg.backend, cfg.opts, c->qubits, err, sizeof err);
+    if (!b) { qarm_note("%s refused: %s: %s", what, rq_kind(cfg.backend), err); return -1; }
     int *final = malloc(sizeof *final * (size_t)c->qubits), twoq = 0, rc = -1;
-    char *qasm = qibm_qasm(b, c, final, &twoq);
+    char *qasm = rq_qasm(b, c, final, &twoq);
     double t0 = qarm_now();
-    if (!qibm_submit(b, &qasm, 1, shots, id, sizeof id, err, sizeof err)) {      /* 1 sent, 0 not */
-        qarm_note("%s: ibm: %s", what, err);
+    if (!rq_submit(b, &qasm, 1, shots, id, sizeof id, err, sizeof err)) {      /* 1 sent, 0 not */
+        qarm_note("%s: %s: %s", what, rq_kind(b->kind), err);
         goto done;
     }
     int s, waited = 0;
-    while ((s = qibm_status(b, id, err, sizeof err)) == 0) {
-        if (!waited++) qarm_note("%s: waiting for job %s on %s (it may be queued)", what, id, qibm_device(b));
+    while ((s = rq_status(b, id, err, sizeof err)) == 0) {
+        if (!waited++) qarm_note("%s: waiting for job %s on %s (it may be queued)", what, id, rq_device(b));
         qarm_sleep(cfg.poll);
     }
     if (s < 0) { qarm_note("%s: job %s: %s", what, id, err); goto done; }
     uint64_t *got = NULL;
-    int n = qibm_results(b, id, 1, &got, err, sizeof err);
+    int n = rq_results(b, id, 1, &got, err, sizeof err);
     if (n <= 0) { qarm_note("%s: job %s: %s", what, id, n == 0 ? "no shots" : err); free(got); goto done; }
     for (int i = 0; i < shots; i++) samples[i] = got[i % n];
     free(got);
-    snprintf(where, wlen, "%s (job %s, %d two-qubit gates after transpiling, %.1f s)", qibm_device(b), id, twoq,
+    snprintf(where, wlen, "%s (job %s, %d two-qubit gates after transpiling, %.1f s)", rq_device(b), id, twoq,
              qarm_now() - t0);
     rc = 1;
 done:
     free(qasm);
     free(final);
-    if (!open) qibm_close(b);
+    if (!open) rq_close(b);
     return rc;
 }
 
@@ -698,8 +753,8 @@ int qarm_rt_circuit(const qarm_circuit *c, int shots, uint64_t *samples)
     if (lower_circuit(c, &q, err, sizeof err) < 0) { qarm_note("QCIRC refused: %s", err); goto done; }
     int twoq = 0;
     for (uint32_t i = 0; i < c->gates; i++) twoq += c->g[i].kind >= QARM_G_CX;
-    if (cfg.backend == B_IBM) {
-        rc = sample_ibm(NULL, &q, shots, samples, "QCIRC", where, sizeof where);
+    if (REMOTE(cfg.backend)) {
+        rc = sample_remote(NULL, &q, shots, samples, "QCIRC", where, sizeof where);
     } else {
         if (sample_local(&q, shots, samples, err, sizeof err) < 0) { qarm_note("QCIRC refused: %s", err); goto done; }
         snprintf(where, sizeof where, "the state vector");
@@ -734,7 +789,7 @@ int qarm_rt_dcircuit(const qarm_dcircuit *c, int shots, uint64_t *out)
         conds += c->g[i].reserved != 0;
     }
     char where[300];
-    if (cfg.backend == B_IBM) {
+    if (REMOTE(cfg.backend)) {
         qcirc q = {0};
         q.qubits = (int)c->qubits;
         q.clbits = (int)c->clbits;
@@ -754,7 +809,7 @@ int qarm_rt_dcircuit(const qarm_dcircuit *c, int shots, uint64_t *out)
                 qc_add_if(&q, map[ops[j].kind], ops[j].q0, ops[j].q1, ops[j].scale, g->reserved);
             }
         }
-        rc = sample_ibm(NULL, &q, shots, out, "QDCIRC", where, sizeof where);
+        rc = sample_remote(NULL, &q, shots, out, "QDCIRC", where, sizeof where);
         qc_free(&q);
     } else {
         if (c->qubits > MAX_QUBITS || qarm_sv_dwork(c, shots) > QARM_SV_D_WORK) {
@@ -784,19 +839,21 @@ int qarm_rt_rand(void *buf, int n)
     config();
     if (n < 1 || !buf) return -1;
     uint8_t *out = buf;
-    if (cfg.backend == B_IBM) {
+    if (REMOTE(cfg.backend)) {
         qcirc q = {0};
         q.qubits = 8;
         for (int i = 0; i < 8; i++) qc_add(&q, G_H, i, 0, 0);
         uint64_t *s = malloc(sizeof *s * (size_t)n);
         char where[300];
-        int rc = sample_ibm(NULL, &q, n, s, "QRAND", where, sizeof where);
+        int rc = sample_remote(NULL, &q, n, s, "QRAND", where, sizeof where);
         qc_free(&q);
         if (rc > 0) {
             for (int i = 0; i < n; i++) out[i] = (uint8_t)s[i];
             free(s);
-            qarm_note("QRAND: %d bytes from H on 8 qubits, measured on %s", n, where);
-            return 1;
+            int hw = cfg_hardware();
+            qarm_note("QRAND: %d bytes from H on 8 qubits, measured on %s%s", n, where,
+                      hw ? "" : " (not declared quantum hardware: \"hardware\": true in config.json's options)");
+            return hw;
         }
         free(s);
         return -1;
@@ -816,12 +873,13 @@ int qarm_rt_caps(qarm_capabilities *caps)
     caps->features = QARM_F_VQE | QARM_F_CIRC | QARM_F_RAND | QARM_F_CAPS | QARM_F_VSAMPLE | QARM_F_ASYNC
                      | QARM_F_EVOLVE | QARM_F_LINDBLAD | QARM_F_DCIRC | QARM_F_PARITY;   /* natively */
     caps->qubits = MAX_QUBITS;
-    const char *name = cfg.backend == B_EXACT ? "exact" : cfg.backend == B_SIMULATOR ? "simulator" : "ibm";
-    if (cfg.backend == B_IBM) {
-        caps->flags = QARM_CAPS_HARDWARE | QARM_CAPS_MEASURED | QARM_CAPS_ASYNC;
+    const char *name = cfg.backend == B_EXACT ? "exact" : cfg.backend == B_SIMULATOR ? "simulator" : rq_kind(cfg.backend);
+    if (REMOTE(cfg.backend)) {
+        caps->flags = (cfg_hardware() ? QARM_CAPS_HARDWARE : 0) | QARM_CAPS_MEASURED | QARM_CAPS_ASYNC;
         const char *dev = qj_str(qj_get(cfg.opts, "device"), NULL);
         if (!dev) dev = qj_str(qj_get(cfg.opts, "backend"), NULL);
-        snprintf(caps->backend, sizeof caps->backend, "libqarm: ibm %s", dev ? dev : "(least busy)");
+        snprintf(caps->backend, sizeof caps->backend, "libqarm: %s %s", name,
+                 dev ? dev : cfg.backend == B_QDMI ? "(the session's device)" : "(least busy)");
     } else {
         caps->flags = cfg.backend == B_SIMULATOR ? QARM_CAPS_MEASURED : 0;
         snprintf(caps->backend, sizeof caps->backend, "libqarm: %s", name);
@@ -833,10 +891,10 @@ int qarm_rt_vsample(qarm_rt *r, const double *theta, int shots, uint64_t *sample
 {
     if (!r || shots < 1 || !samples) { qarm_note("QVSAMPLE refused: %d shots", shots); return -1; }
     char where[300];
-    if (r->backend == B_IBM) {
+    if (REMOTE(r->backend)) {
         qcirc c = {0};
         circuit(r, theta, -1, 0, NULL, &c);
-        int rc = sample_ibm(r->ibm, &c, shots, samples, "QVSAMPLE", where, sizeof where);
+        int rc = sample_remote(r->rem, &c, shots, samples, "QVSAMPLE", where, sizeof where);
         qc_free(&c);
         if (rc < 0) return -1;
     } else {

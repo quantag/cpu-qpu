@@ -27,8 +27,9 @@ from tests.test_qarm_vqe import ALL_OPS, EXACT, MAXCUT, VSAMPLE, SPIN, table, is
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 INC = os.path.join(ROOT, "include")
-LIB = [os.path.join(ROOT, "runtime", "libqarm", f) for f in ("qarm_rt.c", "qarm_sim.c", "qarm_json.c", "qarm_ibm.c",
-                                                                  "qarm_resynth.c", "qarm_search.c")]
+LIB = [os.path.join(ROOT, "runtime", "libqarm", f) for f in ("qarm_rt.c", "qarm_sim.c", "qarm_json.c", "qarm_ibm.c", "qarm_qdmi.c",
+                                                                  "qarm_target.c", "qarm_resynth.c", "qarm_search.c")]
+LIB += ["-iquote", os.path.join(ROOT, "runtime", "libqarm", "qdmi")]   # the qdmi backend's vendored QDMI headers
 H2 = os.path.join(ROOT, "examples", "qarm", "h2_vqe.c")
 GHZ = os.path.join(ROOT, "examples", "qarm", "ghz.c")
 BADCIRC = r"""

@@ -786,15 +786,16 @@ at full speed, on any CPU: Apple Silicon, x86-64, ARM Linux. Its VQE calls go to
 to the QPU itself, with no Python at run time.
 
 ```
-$ cc -O2 -DQARM_RUNTIME -iquote include examples/qarm/h2_vqe.c runtime/libqarm/*.c -o h2_vqe -lcurl -lm
+$ cc -O2 -DQARM_RUNTIME -iquote include -iquote runtime/libqarm/qdmi examples/qarm/h2_vqe.c runtime/libqarm/*.c \
+     -o h2_vqe -lcurl -lm -ldl
 $ ./h2_vqe                                              # exact, native
-$ QARM_CONFIG=config.json ./h2_vqe                      # config.json's backend: a real IBM device
+$ QARM_CONFIG=config.json ./h2_vqe                      # config.json's backend: an IBM device, or one behind QDMI
 $ QARM_CONFIG=config.json QARM_BACKEND=simulator ./h2_vqe
 ```
 
 With CMake: `cmake -S runtime/libqarm -B build/libqarm && cmake --build build/libqarm`, then link
 `qarm` (it defines `QARM_RUNTIME`). Without libcurl, add `-DQARM_NO_CURL`; the `ibm` backend is then
-absent. That is the default on Windows, where libcurl is not part of the system.
+absent, and `qdmi` still works: it needs nothing at build time (`-ldl` on Linux before glibc 2.34). That is the default on Windows, where libcurl is not part of the system.
 
 **Three builds of one source** (`include/qarm.h`):
 
@@ -802,7 +803,7 @@ absent. That is the default on Windows, where libcurl is not part of the system.
 |---|---|---|
 | plain, any compiler | the classical path: an exact state vector in the header | any CPU |
 | arm64, GCC or clang | Q-ARM packets: classical on a CPU, quantum under `qarm_exec.py` | ARM, or emulated |
-| `-DQARM_RUNTIME` + libqarm | libqarm: exact, simulator or ibm | any CPU, native |
+| `-DQARM_RUNTIME` + libqarm | libqarm: exact, simulator, ibm or qdmi | any CPU, native |
 
 **Backends.** libqarm reads a config file only when `QARM_CONFIG` names one, in `config.json`'s format,
 so no run spends QPU time unless asked. `QARM_BACKEND` overrides the file's `"backend"`.
@@ -810,6 +811,7 @@ so no run spends QPU time unless asked. `QARM_BACKEND` overrides the file's `"ba
 - `simulator`: the same state vector, with shots sampled in each measurement basis. `QARM_SEED` makes
   a run repeatable.
 - `ibm`: IBM Quantum's REST API, over libcurl.
+- `qdmi`: any device behind QDMI, the device interface of the Munich Quantum Software Stack (below).
 - `aer` and `preview` are Qiskit and need Python: use `qarm_exec.py`.
 
 **The `ibm` backend, step by step:**
@@ -872,6 +874,64 @@ so no run spends QPU time unless asked. `QARM_BACKEND` overrides the file's `"ba
    from `data.c.samples` and readout corrected as in section 6.
 6. **Sessions.** `qarm_session(1)` opens an IBM session. The Open Plan refuses sessions; then each job
    queues on its own, and the report says so.
+
+**The `qdmi` backend.** QDMI, the Quantum Device Management Interface
+([github.com/Munich-Quantum-Software-Stack/QDMI](https://github.com/Munich-Quantum-Software-Stack/QDMI)),
+is the C interface between quantum software and devices in the Munich Quantum Software Stack: a driver
+loads device libraries, and a client queries devices and submits jobs through one set of calls. libqarm
+is a QDMI client:
+
+1. **Load the driver.** The driver library named in `config.json` is loaded at run time (`dlopen`,
+   `LoadLibrary` on Windows) and its client ABI checked (1.x). libqarm vendors QDMI's headers
+   (`runtime/libqarm/qdmi`, Apache-2.0 with LLVM exception) and needs nothing else at build time.
+2. **Open a session.** Set the token, if one is given, and pick the device by name or ID. With one
+   device in the session, that one.
+3. **Read the device.** Its sites (zones of neutral-atom devices left out), the coupling map (none
+   means every pair), the operations, their fidelities per coupler and per site's measurement, and its
+   program formats.
+4. **Compile.** The same compiler as for IBM (`qarm_target.c`): placement, routing, two-qubit blocks
+   rewritten. It emits the device's native gates, CZ or CX with rz and one of sx, ry or rx. Output is
+   OpenQASM 3 on physical qubits (`$index`, the sites' QDMI indices), or OpenQASM 2 on `q[n]` when
+   the device takes only that. Dynamic circuits (`QDCIRC`, `PARITY`) need OpenQASM 3; on an
+   OpenQASM-2-only device they are refused with the reason.
+5. **Submit.** A `QEXPECTN` batch, with its two readout calibrations, is one job of several programs,
+   polled asynchronously as for IBM. Shots come back as strings.
+
+```json
+{ "backend": "qdmi",
+  "options": { "driver": "/opt/mqss/lib/libqdmi_driver.so", "device": "...", "token": "env:QDMI_TOKEN" } }
+```
+
+| option | |
+|---|---|
+| `driver` | the QDMI driver library (required) |
+| `device` | the device's name or ID; needed when the session has more than one |
+| `token` | `QDMI_SESSION_PARAMETER_TOKEN`, or `env:VAR` |
+| `format` | `qasm3` or `qasm2`, when the device takes both (default `qasm3`) |
+| `bit_order` | how a shot's string lists the classical bits: `msb_first` (the default: c[n-1] first, as OpenQASM and Qiskit print a register) or `lsb_first`. QDMI does not say. |
+| `hardware` | `true` when the device is quantum hardware; `QCAPS` reports it and `QRAND` vouches for its bytes. Default `false`. |
+| `poll_seconds`, `readout_mitigation` | as for `ibm` |
+
+**How it is tested.** `tests/test_qdmi.py` builds QDMI's own example driver from QDMI's source at the
+vendored commit. The driver loads `tests/qdmi_test_device.c`, an ideal simulator behind the QDMI device
+interface. Like a real device, it refuses operations it lacks, two-qubit gates on uncoupled sites, and
+its one broken coupler (fidelity 0.3). Its site indices start at 100 in steps of 3, so confusing
+positions with indices fails.
+
+The tests run five device variants:
+- a 4×4 grid in cz, rz and sx;
+- the same grid in cx and ry;
+- a line in cz and rx;
+- an OpenQASM-2-only grid;
+- every pair coupled.
+
+On every variant, all 400 shots of a 7-qubit U then U⁻¹ read back the input. On top of that:
+- `ghz.c` gives GHZ and Toffoli's table;
+- `feedforward.c` and `ghz_dynamic.c` are right in every shot;
+- `h2_vqe.c` comes within 1 mHa of the exact energy;
+- an unmodified AArch64 binary runs under `qemu-aarch64` with the plugin.
+
+It has not run on a production QDMI device yet.
 
 **Async in C.** `qarm.h` now has an asynchronous form of `QEXPECTN` in all three builds:
 
