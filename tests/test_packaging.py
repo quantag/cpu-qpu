@@ -10,7 +10,7 @@
      --print shows the plugin's options; through a symbolic link to qarm-run too; a file that is not a program, and
      an unknown option, exit 2 with the reason.
 Run: python3 -m tests.test_packaging"""
-import os, shutil, subprocess, sys, tempfile
+import os, re, shutil, subprocess, sys, tempfile
 from tests.test_qarm_exec import ROOT, sh, toolchain
 
 PK = os.path.join(ROOT, "packaging")
@@ -43,6 +43,9 @@ def main():
             os.path.dirname(os.path.dirname(os.path.realpath(q))), "--version", "test"])
         run = lambda *a, **kw: sh([os.path.join(prefix, "bin", a[0])] + list(a[1:]), cwd=work, **kw)
         info = run("qarm-run", "--info").stdout
+        hdr = open(os.path.join(ROOT, "include", "qarm_isa.h")).read()
+        isa = ".".join(re.search(rf"#define QARM_ISA_VERSION_{k} (\d+)", hdr).group(1) for k in ("MAJOR", "MINOR"))
+        assert f"Q-ARM ISA {isa}," in info, info              # the header's version, not a copy in the launcher
         assert os.path.join(prefix, "libexec", "qarm", "qemu-aarch64") in info and "libqarm-minimal.so" in info, info
         oracle = "oracle helper: off" not in info
         share = os.path.join(prefix, "share", "qarm")

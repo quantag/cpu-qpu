@@ -43,8 +43,10 @@ cmake --build "$build/minimal" --parallel >/dev/null
 
 mkdir -p "$prefix/bin" "$prefix/lib/qarm" "$prefix/include/qarm" "$prefix/share/qarm/tools" \
          "$prefix/share/qarm/examples" "$prefix/share/qarm/conformance" "$prefix/share/doc/qarm"
+isa=$(sed -n 's/^#define QARM_ISA_VERSION_MAJOR \([0-9]*\).*/\1/p' "$ROOT/include/qarm_isa.h").$(sed -n \
+      's/^#define QARM_ISA_VERSION_MINOR \([0-9]*\).*/\1/p' "$ROOT/include/qarm_isa.h")
 for f in qarm-run qarm-cc; do
-    sed "s/@QARM_VERSION@/$version/" "$ROOT/packaging/$f" > "$prefix/bin/$f"
+    sed -e "s/@QARM_VERSION@/$version/" -e "s/@QARM_ISA@/$isa/" "$ROOT/packaging/$f" > "$prefix/bin/$f"
     chmod 755 "$prefix/bin/$f"
 done
 cp "$build/qemu/libqarm-qemu.so" "$build/minimal/libqarm-minimal.so" "$prefix/lib/qarm/"
