@@ -10,13 +10,15 @@
 #   docker run --rm -v "$PWD:/work" qarm qarm-run ./hello
 # Published as ghcr.io/quantag/qarm (linux/amd64 and linux/arm64) by .github/workflows/release.yml.
 FROM ubuntu:24.04
+# qoracle at a fixed commit (0.3.0), so that an image is reproducible
+ARG QORACLE_REF=97d2b66fe0c068718889277fde279bc552992126
 RUN apt-get update -q && DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends \
         ca-certificates libglib2.0-0t64 libcurl4t64 libgomp1 python3 python3-pip gcc libc6-dev clang-18 \
         $(if [ "$(uname -m)" = x86_64 ]; then echo gcc-aarch64-linux-gnu libc6-dev-arm64-cross; \
           else echo gcc-x86-64-linux-gnu libc6-dev-amd64-cross; fi) \
     && rm -rf /var/lib/apt/lists/* \
     && python3 -m pip install -q --no-cache-dir --break-system-packages unicorn lief capstone numpy \
-        "qoracle @ https://github.com/quantag/qoracle/archive/refs/heads/main.tar.gz"
+        "qoracle @ https://github.com/quantag/qoracle/archive/${QORACLE_REF}.tar.gz"
 COPY dist/ /tmp/dist/
 RUN arch=$(uname -m) && mkdir /opt/qarm \
     && tar -C /opt/qarm --strip-components=1 -xzf /tmp/dist/qarm-*-linux-$arch.tar.gz && rm -rf /tmp/dist \

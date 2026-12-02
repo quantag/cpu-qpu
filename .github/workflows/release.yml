@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Quantag IT Solutions GmbH
 # A release, on pushing a tag v<version> (e.g. v1.1.0): the Linux tarballs for x86-64 and ARM64 with their
-# checksums and QEMU's source, on a GitHub release; the image ghcr.io/quantag/qarm:<version> and :latest.
+# checksums and QEMU's source, on a GitHub release (its notes: the ISA version from include/qarm_isa.h, then
+# docs/releases/<tag>.md when there is one); the image ghcr.io/quantag/qarm:<version> and :latest.
 name: release
 on:
   push:
@@ -19,6 +20,9 @@ jobs:
     needs: package
     runs-on: ubuntu-24.04
     steps:
+      - uses: actions/checkout@v5
+        with:
+          path: src
       - uses: actions/download-artifact@v7
         with:
           pattern: tarball-*
@@ -29,8 +33,9 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           v=${{ github.ref_name }}
+          isa=$(sed -n 's/^#define QARM_ISA_VERSION_MAJOR \([0-9]*\).*/\1/p' src/include/qarm_isa.h).$(sed -n 's/^#define QARM_ISA_VERSION_MINOR \([0-9]*\).*/\1/p' src/include/qarm_isa.h)
           cat > notes.md <<EOT
-          Q-ARM $v: run AArch64 and x86-64 programs with quantum instructions (Q-ARM ISA 1.3).
+          Q-ARM $v: run AArch64 and x86-64 programs with quantum instructions (Q-ARM ISA $isa).
 
           **Linux** (Ubuntu 22.04+, Debian 12+; needs libglib2.0-0, libcurl4, libgomp1):
           \`\`\`
@@ -45,5 +50,6 @@ jobs:
           The tarballs bundle QEMU 10.2.4's user-mode emulators, unmodified (GPL-2.0); their complete source is
           \`qemu-10.2.4.tar.xz\` below. The specification: docs/qarm_isa.md.
           EOT
+          if [ -f "src/docs/releases/$v.md" ]; then printf '\n' >> notes.md; cat "src/docs/releases/$v.md" >> notes.md; fi
           gh release create "$v" --repo "${{ github.repository }}" --title "Q-ARM $v" --notes-file notes.md \
             dist/qarm-* dist/qemu-10.2.4.tar.xz
