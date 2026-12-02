@@ -13,7 +13,7 @@
 //   python3 qarm_exec.py molecule_vqe           Q-ARM (arm64 build)
 //   qemu-aarch64 -plugin libqarm-qemu.so ./molecule_vqe        Q-ARM under QEMU (docs/qarm_v2.md, section 8)
 //   cc -O2 -DQARM_RUNTIME -iquote include -iquote examples/qarm examples/qarm/molecule_vqe.c
-//       runtime/libqarm/*.c -o molecule_vqe -lcurl -lm       native, with libqarm (section 7)
+//       -iquote runtime/libqarm/qdmi runtime/libqarm/*.c -o molecule_vqe -lcurl -lm -ldl   native, with libqarm (section 7)
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>

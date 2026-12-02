@@ -71,4 +71,17 @@ int qibm_status(qibm *b, const char *job_id, char *err, size_t errlen);    /* 1 
 /* samples[i][s]: the bits of shot s of circuit i (bit q = classical bit q); returns shots, or -1 */
 int qibm_results(qibm *b, const char *job_id, int count, uint64_t **samples, char *err, size_t errlen);
 int qibm_session(qibm *b, int open, char *err, size_t errlen);              /* 1 open, 0 not available */
+
+/* qdmi: a device behind QDMI, the Quantum Device Management Interface (qarm_qdmi.c); the same calls as ibm's */
+typedef struct qqdmi qqdmi;
+qqdmi *qqdmi_open(const qj *opts, int qubits, char *err, size_t errlen);
+void qqdmi_close(qqdmi *b);
+const char *qqdmi_device(const qqdmi *b);
+int qqdmi_hardware(const qqdmi *b);                  /* config.json says it is quantum hardware */
+char *qqdmi_qasm(qqdmi *b, const qcirc *c, int *final, int *twoq);
+char *qqdmi_cal_qasm(const qqdmi *b, const int *phys, int count, int ones);
+int qqdmi_submit(qqdmi *b, char **qasm, int count, int shots, char *job_id, size_t idlen, char *err, size_t errlen);
+int qqdmi_status(qqdmi *b, const char *job_id, char *err, size_t errlen);
+int qqdmi_results(qqdmi *b, const char *job_id, int count, uint64_t **samples, char *err, size_t errlen);
+int qqdmi_session(qqdmi *b, int open, char *err, size_t errlen);
 #endif
