@@ -27,7 +27,7 @@
 set -e
 
 VERSION=@QARM_VERSION@
-ISA=1.1
+ISA=@QARM_ISA@                 # from include/qarm_isa.h, by install.sh
 
 die() { printf 'qarm-run: %s\n' "$*" >&2; exit 2; }
 
