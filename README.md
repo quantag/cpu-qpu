@@ -813,8 +813,8 @@ Each release (tag `v*`) has a tarball for Linux on x86-64 and ARM64, and a conta
   Docker does, macOS and Windows included.
 
 ```
-$ curl -fsSL https://github.com/quantag/cpu-qpu/releases/download/v1.1.0/qarm-v1.1.0-linux-$(uname -m).tar.gz | tar xz
-$ export PATH=$PWD/qarm-v1.1.0-linux-$(uname -m)/bin:$PATH
+$ curl -fsSL https://github.com/quantag/cpu-qpu/releases/download/v1.4.0/qarm-v1.4.0-linux-$(uname -m).tar.gz | tar xz
+$ export PATH=$PWD/qarm-v1.4.0-linux-$(uname -m)/bin:$PATH
 $ qarm-cc hello.c -o hello          # qarm.h's headers, -O1, -lm; AArch64 by default, --x86-64 for x86-64
 $ qarm-run ./hello                  # the architecture from the ELF header, the matching QEMU, the plugin
 $ qarm-run --info                   # what it found
