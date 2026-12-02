@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Time evolution: QEVOLVE and QLINDBLAD · cpu-qpu documentation</title>
+<meta name="description" content="Two instructions simulate dynamics with an error bound that the runtime proves:">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="top">
+  <button class="menu" aria-label="Menu" aria-expanded="false">&#9776;</button>
+  <a class="brand" href="../index.html">cpu-qpu <span>docs</span></a>
+  <div class="search"><input type="search" placeholder="Search the docs" aria-label="Search" autocomplete="off">
+    <div class="results" hidden></div></div>
+  <a class="gh" href="https://github.com/quantag/cpu-qpu" target="_blank" rel="noopener">GitHub</a>
+</header>
+<div class="layout">
+  <aside class="sidebar"><div class="nav-section"><div class="nav-title">Start</div><ul><li><a href="../index.html">Home</a></li><li><a href="../getting-started.html">Getting started</a></li><li><a href="../concepts.html">Concepts</a></li></ul></div><div class="nav-section"><div class="nav-title">Quantum CPU</div><ul><li><a href="../quantum-cpu/running-binaries.html">Running binaries on the quantum CPU</a></li><li><a href="../quantum-cpu/machine.html">The machine</a></li><li><a href="../quantum-cpu/grover-shor.html">Grover and Shor with compiled C</a></li><li><a href="../quantum-cpu/qcpucc.html">__qcpu__ functions and qcpucc</a></li><li><a href="../quantum-cpu/export-and-search.html">Oracles for quantum programs</a></li><li><a href="../quantum-cpu/qcpu-run.html">On a real quantum computer</a></li><li><a href="../quantum-cpu/dll.html">QPU libraries</a></li></ul></div><div class="nav-section"><div class="nav-title">Q-ARM</div><ul><li><a href="../qarm/overview.html">Q-ARM overview</a></li><li><a href="../qarm/oracles.html">Oracle instructions</a></li><li><a href="../qarm/circuits.html">Circuits, random bytes and capabilities</a></li><li><a href="../qarm/dynamic-circuits.html">Dynamic circuits</a></li><li><a href="../qarm/vqe.html">VQE, QAOA and molecules</a></li><li><a href="../qarm/evolution.html" class="active" aria-current="page">Time evolution</a></li><li><a href="../qarm/async.html">Asynchronous execution</a></li><li><a href="../qarm/auto.html">QArmAuto</a></li><li><a href="../qarm/patch.html">Patching built binaries</a></li><li><a href="../qarm/x86-64.html">Q-ARM on x86-64</a></li><li><a href="../qarm/v1.html">Q-ARM v1</a></li></ul></div><div class="nav-section"><div class="nav-title">Runtimes</div><ul><li><a href="../runtimes/overview.html">Runtimes</a></li><li><a href="../runtimes/qarm-run.html">qarm-run and qarm-cc</a></li><li><a href="../runtimes/qarm-exec.html">qarm_exec.py</a></li><li><a href="../runtimes/qemu.html">The QEMU plugin</a></li><li><a href="../runtimes/libqarm.html">libqarm</a></li><li><a href="../runtimes/backends.html">Backends</a></li><li><a href="../runtimes/transpiler.html">The device compiler</a></li><li><a href="../runtimes/writing-a-runtime.html">Writing a Q-ARM runtime</a></li></ul></div><div class="nav-section"><div class="nav-title">Reference</div><ul><li><a href="../reference/isa.html">Q-ARM ISA 1.4 reference</a></li><li><a href="../reference/c-api.html">C API</a></li><li><a href="../reference/cli.html">Command-line tools</a></li><li><a href="../reference/configuration.html">Configuration</a></li><li><a href="../reference/examples.html">Examples</a></li><li><a href="../reference/testing.html">Testing</a></li><li><a href="../reference/benchmarks.html">Benchmarks</a></li><li><a href="../reference/status.html">Status and limits</a></li><li><a href="../reference/releases.html">Releases</a></li><li><a href="../reference/glossary.html">Glossary</a></li></ul></div></aside>
+  <main>
+    <article><h1 id="time-evolution-qevolve-and-qlindblad">Time evolution: <code>QEVOLVE</code> and <code>QLINDBLAD</code></h1>
+<p>Two instructions simulate dynamics with an error bound that the runtime proves:</p>
+<ul>
+<li><strong><code>QEVOLVE</code></strong> (ISA 1.1, the Dynamics profile): a closed system, ⟨init| e^{iHt} O e^{−iHt} |init⟩.</li>
+<li><strong><code>QLINDBLAD</code></strong> (ISA 1.2, the Open profile): an open system, Tr(O ρ(t)) under the Lindblad equation.</li>
+</ul>
+<p>The program says how accurate the answer must be (<code>eps</code>). The runtime chooses how to get there, or the program
+names the method and the steps itself.</p>
+<h2 id="qevolve"><code>QEVOLVE</code></h2>
+<pre><code class="language-c">enum { QARM_EV_AUTO = 0, QARM_EV_EXACT, QARM_EV_PRODUCT, QARM_EV_QDRIFT };
+typedef struct {
+    const qarm_hamiltonian *h, *o;   /* H, the generator; O, the observable */
+    const double *t;                 /* the k times */
+    uint32_t k, method;              /* 1 &lt;= k &lt;= 4096; QARM_EV_* */
+    uint32_t order, shots;
+    uint64_t init;                   /* the initial basis state */
+    double eps;                      /* the accuracy asked for; 0: 1e-3 */
+    uint32_t steps, reserved;
+} qarm_evolution;                                                                       /* 64 bytes */
+
+qarm_evolution e = {&amp;h, &amp;m, t, K, QARM_EV_AUTO, 0, 0, 0, 1e-6, 0, 0};
+qarm_evolve_info info;              /* bound, err, method, order, steps */
+int where = qarm_evolve(&amp;e, out, &amp;info);    /* 1 coprocessor, 0 this CPU, -1 refused */
+</code></pre>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>h</code>, <code>o</code></td>
+<td>Hamiltonian tables (<a href="vqe.html#the-tables">VQE tables</a>) with the same <code>qubits</code></td>
+</tr>
+<tr>
+<td><code>method</code></td>
+<td><code>AUTO</code>: the runtime's choice. <code>EXACT</code>: exact to double precision. <code>PRODUCT</code>: a product formula. <code>QDRIFT</code>: Campbell's randomized compiler</td>
+</tr>
+<tr>
+<td><code>order</code></td>
+<td><code>PRODUCT</code> only: 1 (Lie–Trotter), 2 (Strang), 4 or 6 (Suzuki), or 0 for the runtime's choice</td>
+</tr>
+<tr>
+<td><code>shots</code></td>
+<td>per time on a measured backend; for <code>QDRIFT</code>, the number of random sequences. 0: the runtime's default</td>
+</tr>
+<tr>
+<td><code>eps</code></td>
+<td>the accuracy asked for; 0 means 1e-3</td>
+</tr>
+<tr>
+<td><code>steps</code></td>
+<td>0: the fewest steps that meet <code>eps</code>. Otherwise exactly this many steps (<code>PRODUCT</code>) or samples per sequence (<code>QDRIFT</code>), and <code>eps</code> is not used</td>
+</tr>
+</tbody>
+</table></div>
+<p>The output: the k values, <code>D0</code> = the bound ε, <code>D1</code> = the standard error σ, <code>W3</code> = method | order &lt;&lt; 8, <code>X4</code> = steps
+(<code>qarm_evolve_info</code> holds them all).</p>
+<h3 id="the-methods-and-their-bounds">The methods and their bounds</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Method</th>
+<th>What the runtime runs</th>
+<th>The bound</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>EXACT</code></td>
+<td>the Taylor series of e^{−iHΔ}, 40 terms, λΔ ≤ 2</td>
+<td>about 10⁻³⁰ and below</td>
+</tr>
+<tr>
+<td><code>PRODUCT</code>, order 1, 2, 4, 6</td>
+<td>Lie–Trotter, Strang, Suzuki; r steps of t/r, as one table with dt as its parameter</td>
+<td>the smaller of a norm bound and, for orders 1 and 2, the commutator bound of Childs, Su, Tran, Wiebe and Zhu (2021)</td>
+</tr>
+<tr>
+<td><code>QDRIFT</code></td>
+<td>N random terms per sequence, <code>shots</code> sequences</td>
+<td>twice Campbell's diamond-norm bound, 2λ²t²/N·e^{2λ|t|/N}, times ‖O‖</td>
+</tr>
+<tr>
+<td><code>AUTO</code></td>
+<td>exact on a simulator; on a QPU, the product formula with the fewest rotations whose bound meets <code>eps</code></td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<p>λ = Σ|cⱼ| over the non-identity terms of H; the observable's norm is bounded by Σ|oⱼ|.</p>
+<h3 id="the-guarantee">The guarantee</h3>
+<ul>
+<li><code>EXACT</code> and <code>PRODUCT</code>: |vᵢ − v(tᵢ)| ≤ ε for every time, apart from rounding and, on a measured backend, shot
+  noise. <code>QDRIFT</code>: the mean over the random sequences is within ε.</li>
+<li><strong>With <code>steps = 0</code>, a runtime meets <code>eps</code> or refuses</strong> (<code>W0 = 2</code>). It never returns a weaker answer.</li>
+<li>With <code>steps ≠ 0</code>, it uses exactly those steps and reports the bound they give, however large.</li>
+<li>σ is the largest standard error of the k values: from shots on a measured backend, and from the random
+  sequences for <code>QDRIFT</code>. A device's own errors are not included.</li>
+</ul>
+<p><code>tests/test_qarm_evolve.py</code> checks the bounds against the exact e^{−iHt} on random Hamiltonians: in 540 plans the
+worst actual error is 0.84 of its bound, and no bound is exceeded.</p>
+<h3 id="where-it-runs">Where it runs</h3>
+<p>Every implementation plans with the same code: <code>include/qarm_sv.h</code> for C (libqarm and the classical path), and
+<code>qarm_evolve.py</code> for <code>qarm_exec.py</code>.</p>
+<ul>
+<li>On libqarm's <code>exact</code> backend, the plan runs on the state vector.</li>
+<li>On <code>simulator</code> and <code>ibm</code>, the product formula is one ansatz table and all k times are one <code>QEXPECTN</code> batch, so a
+  QPU queue is waited for once.</li>
+<li>qDRIFT on a QPU (since 1.2): each of the <code>shots</code> random sequences (16 by default) is one circuit with t/N as its
+  parameter, covering every time. The mean over the sequences is the value; their spread, shot noise included,
+  is <code>info.err</code>.</li>
+<li>A QPU backend refuses <code>EXACT</code>.</li>
+</ul>
+<h3 id="example-examplesqarmquenchc">Example: <code>examples/qarm/quench.c</code></h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Request</th>
+<th>Plan</th>
+<th>Bound</th>
+<th>Largest error, measured</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>the runtime's choice, eps 10⁻⁶</td>
+<td>exact</td>
+<td>1.3·10⁻³⁶</td>
+<td>—</td>
+</tr>
+<tr>
+<td>a product formula, eps 10⁻²</td>
+<td>Strang, 273 steps</td>
+<td>0.0099</td>
+<td>4.6·10⁻⁶</td>
+</tr>
+<tr>
+<td>Strang, 4 steps</td>
+<td>as asked</td>
+<td>2 (no useful bound)</td>
+<td>0.023</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="open-systems-qlindblad">Open systems: <code>QLINDBLAD</code></h2>
+<p><code>QLINDBLAD</code> evolves a density matrix under the Lindblad equation with Pauli jump operators:</p>
+<p>dρ/dt = −i[H, ρ] + Σₖ γₖ (Pₖ ρ Pₖ − ρ),  ρ(0) = |init⟩⟨init|.</p>
+<p>It returns Tr(O ρ(tᵢ)) for up to 4096 times, with a proven bound, as <code>QEVOLVE</code> does. Dephasing is Z jumps, bit
+flips are X jumps, and depolarizing noise is X, Y and Z at one rate.</p>
+<pre><code class="language-c">typedef struct {
+    qarm_evolution e;                /* as for QEVOLVE */
+    const qarm_hamiltonian *jumps;   /* the jump operators P_k, with c = the rate gamma_k */
+} qarm_lindblad;                                                                        /* 72 bytes */
+
+qarm_pauli dephase[N];                      /* Z on each spin, rate gamma */
+for (int i = 0; i &lt; N; i++) dephase[i] = (qarm_pauli){0, 1ULL &lt;&lt; i, 0.05};
+qarm_hamiltonian jumps = {N, N, 0, dephase};
+qarm_lindblad l = {{&amp;h, &amp;m, t, K, QARM_EV_AUTO, 0, 0, 0, 1e-6, 0, 0}, &amp;jumps};
+qarm_evolve_info info;
+qarm_evolve_open(&amp;l, out, &amp;info);           /* 1 coprocessor, 0 this CPU, -1 refused */
+</code></pre>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Method</th>
+<th>What runs</th>
+<th>The bound</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>exact</td>
+<td>the Taylor series of e^{ΔL} on the density matrix, up to 10 qubits</td>
+<td>about 10⁻³⁶</td>
+</tr>
+<tr>
+<td>Lie–Trotter, Strang</td>
+<td>the unitary factors, then the jump channels (1 − q)·ρ + q·PρP on the density matrix; above 10 qubits, trajectories that apply P with probability q (<code>shots</code> of them)</td>
+<td>2r·Σ_{n&gt;p}(Λt/r)ⁿ/n!, Λ = 2λ + 2Σγ (diamond norm); for Lie–Trotter also a commutator bound</td>
+</tr>
+</tbody>
+</table></div>
+<p>Refused, besides what <code>QEVOLVE</code> refuses:</p>
+<ul>
+<li>a null <code>jumps</code>, a qubit count different from H's, a negative or non-finite rate, a nonzero <code>constant</code> in <code>jumps</code>;</li>
+<li><code>QDRIFT</code>, and orders 4 and 6: their negative stages are not channels;</li>
+<li>negative times: an open system evolves forward only.</li>
+</ul>
+<p>The reference runtimes run <code>QLINDBLAD</code> on their exact simulators; on a QPU it is refused for now.</p>
+<p><code>tests/test_qarm_lindblad.py</code> checks every method against e^{tL} of the full Liouvillian on 30 random equations:
+no bound is exceeded. <code>examples/qarm/decoherence.c</code> runs the quench on 6 spins, closed and with dephasing at two
+rates:</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th></th>
+<th>Bound</th>
+<th>Largest error, measured</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>closed (<code>QEVOLVE</code>), γ = 0.05 and γ = 0.5 (<code>QLINDBLAD</code>), exact</td>
+<td>10⁻³⁶</td>
+<td>—</td>
+</tr>
+<tr>
+<td>γ = 0.5, Strang for eps 5·10⁻² (1090 steps)</td>
+<td>0.05</td>
+<td>4.8·10⁻⁷</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="without-the-11-instructions-qarm_evolve_n">Without the 1.1 instructions: <code>qarm_evolve_n</code></h2>
+<p>Hamiltonian simulation also works on the 1.0 Variational instructions. <code>qarm_trotter</code> writes exp(−iHt) as an
+ansatz table of second-order Trotter steps: each Pauli term of H becomes a <code>QARM_PAULI_ROT</code>, and adjacent equal
+terms are merged. The angles are scale × θ₀ with θ₀ = t / steps, so one table serves every t, and k times are k
+parameter vectors of one <code>QEXPECTN</code> batch: one job on a QPU.</p>
+<pre><code class="language-c">/* &lt;O(t)&gt; for k times from the basis state init; ops: room for about 2 * steps * terms operations */
+int qarm_evolve_n(const qarm_hamiltonian *h, const qarm_hamiltonian *o, uint64_t init, const double *t, int k,
+                  int steps, qarm_op *ops, uint32_t cap, double *out);
+</code></pre>
+<p><code>examples/qarm/spin_chain.c</code> quenches the transverse-field Ising chain at its critical point (8 spins,
+H = −Σ ZᵢZᵢ₊₁ − Σ Xᵢ, all spins up at t = 0) and prints the magnetization for 13 times:</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Backend</th>
+<th>M(0)</th>
+<th>M(1.0)</th>
+<th>Note</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>plain CPU, <code>qarm_exec.py</code>, libqarm, QEMU (exact), 32 steps</td>
+<td>1.0000</td>
+<td>0.2388</td>
+<td>≤ 3.4·10⁻⁴ from exp(−iHt)</td>
+</tr>
+<tr>
+<td>noise model of Fez, 4 steps (53 two-qubit rotations)</td>
+<td>0.8177</td>
+<td>0.1784</td>
+<td></td>
+</tr>
+<tr>
+<td>noise model of Fez, 32 steps (834 two-qubit gates)</td>
+<td>0.2647</td>
+<td>0.0437</td>
+<td>decoherence takes most of the signal</td>
+</tr>
+</tbody>
+</table></div>
+<p>Fewer, longer steps are the better trade on today's devices. <code>QEVOLVE</code> makes that trade with a bound attached.</p></article>
+    <nav class="pager"><a class="prev" href="../qarm/vqe.html"><span class="lbl">Previous</span>VQE, QAOA and molecules</a><a class="next" href="../qarm/async.html"><span class="lbl">Next</span>Asynchronous execution: QSUBMIT, QPOLL, QWAIT</a></nav>
+    <footer>Copyright 2026 Quantag IT Solutions GmbH · Apache License 2.0 ·
+      <a href="https://github.com/quantag/cpu-qpu/blob/main/docs/site/qarm/evolution.md" target="_blank" rel="noopener">Source of this page</a></footer>
+  </main>
+  <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li><a href="#qevolve">QEVOLVE</a></li><li class="h3"><a href="#the-methods-and-their-bounds">The methods and their bounds</a></li><li class="h3"><a href="#the-guarantee">The guarantee</a></li><li class="h3"><a href="#where-it-runs">Where it runs</a></li><li class="h3"><a href="#example-examplesqarmquenchc">Example: examples/qarm/quench.c</a></li><li><a href="#open-systems-qlindblad">Open systems: QLINDBLAD</a></li><li><a href="#without-the-11-instructions-qarm_evolve_n">Without the 1.1 instructions: qarm_evolve_n</a></li></ul></nav>
+</div>
+<script>window.QDOCS_ROOT = "../";</script>
+<script src="../assets/search-index.js"></script>
+<script src="../assets/site.js"></script>
+</body>
+</html>

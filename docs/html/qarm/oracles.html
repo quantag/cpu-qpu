@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Oracle instructions · cpu-qpu documentation</title>
+<meta name="description" content="Eight instructions take an ordinary C function of the program, int f(int x), and run a quantum algorithm on it. The runtime builds the oracle from the function&#x27;s machine code, with no source code and ">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="top">
+  <button class="menu" aria-label="Menu" aria-expanded="false">&#9776;</button>
+  <a class="brand" href="../index.html">cpu-qpu <span>docs</span></a>
+  <div class="search"><input type="search" placeholder="Search the docs" aria-label="Search" autocomplete="off">
+    <div class="results" hidden></div></div>
+  <a class="gh" href="https://github.com/quantag/cpu-qpu" target="_blank" rel="noopener">GitHub</a>
+</header>
+<div class="layout">
+  <aside class="sidebar"><div class="nav-section"><div class="nav-title">Start</div><ul><li><a href="../index.html">Home</a></li><li><a href="../getting-started.html">Getting started</a></li><li><a href="../concepts.html">Concepts</a></li></ul></div><div class="nav-section"><div class="nav-title">Quantum CPU</div><ul><li><a href="../quantum-cpu/running-binaries.html">Running binaries on the quantum CPU</a></li><li><a href="../quantum-cpu/machine.html">The machine</a></li><li><a href="../quantum-cpu/grover-shor.html">Grover and Shor with compiled C</a></li><li><a href="../quantum-cpu/qcpucc.html">__qcpu__ functions and qcpucc</a></li><li><a href="../quantum-cpu/export-and-search.html">Oracles for quantum programs</a></li><li><a href="../quantum-cpu/qcpu-run.html">On a real quantum computer</a></li><li><a href="../quantum-cpu/dll.html">QPU libraries</a></li></ul></div><div class="nav-section"><div class="nav-title">Q-ARM</div><ul><li><a href="../qarm/overview.html">Q-ARM overview</a></li><li><a href="../qarm/oracles.html" class="active" aria-current="page">Oracle instructions</a></li><li><a href="../qarm/circuits.html">Circuits, random bytes and capabilities</a></li><li><a href="../qarm/dynamic-circuits.html">Dynamic circuits</a></li><li><a href="../qarm/vqe.html">VQE, QAOA and molecules</a></li><li><a href="../qarm/evolution.html">Time evolution</a></li><li><a href="../qarm/async.html">Asynchronous execution</a></li><li><a href="../qarm/auto.html">QArmAuto</a></li><li><a href="../qarm/patch.html">Patching built binaries</a></li><li><a href="../qarm/x86-64.html">Q-ARM on x86-64</a></li><li><a href="../qarm/v1.html">Q-ARM v1</a></li></ul></div><div class="nav-section"><div class="nav-title">Runtimes</div><ul><li><a href="../runtimes/overview.html">Runtimes</a></li><li><a href="../runtimes/qarm-run.html">qarm-run and qarm-cc</a></li><li><a href="../runtimes/qarm-exec.html">qarm_exec.py</a></li><li><a href="../runtimes/qemu.html">The QEMU plugin</a></li><li><a href="../runtimes/libqarm.html">libqarm</a></li><li><a href="../runtimes/backends.html">Backends</a></li><li><a href="../runtimes/transpiler.html">The device compiler</a></li><li><a href="../runtimes/writing-a-runtime.html">Writing a Q-ARM runtime</a></li></ul></div><div class="nav-section"><div class="nav-title">Reference</div><ul><li><a href="../reference/isa.html">Q-ARM ISA 1.4 reference</a></li><li><a href="../reference/c-api.html">C API</a></li><li><a href="../reference/cli.html">Command-line tools</a></li><li><a href="../reference/configuration.html">Configuration</a></li><li><a href="../reference/examples.html">Examples</a></li><li><a href="../reference/testing.html">Testing</a></li><li><a href="../reference/benchmarks.html">Benchmarks</a></li><li><a href="../reference/status.html">Status and limits</a></li><li><a href="../reference/releases.html">Releases</a></li><li><a href="../reference/glossary.html">Glossary</a></li></ul></div></aside>
+  <main>
+    <article><h1 id="oracle-instructions">Oracle instructions</h1>
+<p>Eight instructions take an ordinary C function of the program, <code>int f(int x)</code>, and run a quantum algorithm on it.
+The runtime builds the oracle from the function's <strong>machine code</strong>, with no source code and no second program.
+Each instruction has a classical path in <code>qarm.h</code>, and a check of the answer where a cheap one exists.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Instruction</th>
+<th><code>qarm.h</code></th>
+<th>Algorithm</th>
+<th>Answer</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>QSEARCH</code></td>
+<td><code>qarm_search(f, bits, &amp;x)</code></td>
+<td>Grover's search, unknown number of solutions (BBHT 1998)</td>
+<td>an x with f(x) = 1</td>
+</tr>
+<tr>
+<td><code>QMIN</code></td>
+<td><code>qarm_min(cost, bits, &amp;x, &amp;v)</code></td>
+<td>Dürr–Høyer 1996</td>
+<td>an x with the least <code>cost(x)</code> (signed), and v</td>
+</tr>
+<tr>
+<td><code>QCOUNT</code></td>
+<td><code>qarm_count(f, bits, &amp;err)</code></td>
+<td>quantum counting (Brassard–Høyer–Tapp 1998)</td>
+<td>the number of x with f(x) = 1, and an error bound</td>
+</tr>
+<tr>
+<td><code>QAMPEST</code></td>
+<td><code>qarm_mean(g, bits, k, &amp;err)</code></td>
+<td>amplitude estimation (Brassard–Høyer–Mosca–Tapp)</td>
+<td>the mean of g(x) ∈ [0, 2ᵏ), and an error bound</td>
+</tr>
+<tr>
+<td><code>QPERIOD</code></td>
+<td><code>qarm_period(f, bits, &amp;r)</code></td>
+<td>Shor's period finding</td>
+<td>the least r &gt; 0 with f(x + r) = f(x)</td>
+</tr>
+<tr>
+<td><code>QSIMON</code></td>
+<td><code>qarm_simon(f, bits, &amp;s)</code></td>
+<td>Simon's algorithm</td>
+<td>s ≠ 0 with f(x) = f(x ⊕ s)</td>
+</tr>
+<tr>
+<td><code>QBV</code></td>
+<td><code>qarm_bv(f, bits, &amp;s)</code></td>
+<td>Bernstein–Vazirani</td>
+<td>s with f(x) = s·x mod 2 (+ a constant)</td>
+</tr>
+<tr>
+<td><code>QCOLLISION</code></td>
+<td><code>qarm_collision(f, bits, &amp;x, &amp;y)</code></td>
+<td>Brassard–Høyer–Tapp</td>
+<td>x ≠ y with f(x) = f(y)</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>bits</code> is the width of the input: x runs over 0 … 2^bits − 1 (1 to 31 bits in the ISA; the reference runtimes
+simulate up to about 16 to 24 bits).</p>
+<h2 id="what-the-function-may-contain">What the function may contain</h2>
+<p>The oracle is built by <a href="https://github.com/quantag/qoracle" target="_blank" rel="noopener">qoracle</a>, which executes <code>f</code>'s instructions
+symbolically for an argument of <code>bits</code> bits, at the program's own addresses, and checks the circuit against
+<code>f</code>'s machine code on every input. The function must be:</p>
+<ul>
+<li><strong>a leaf:</strong> no calls, no system calls. Mark helpers <code>static inline __attribute__((always_inline))</code>;</li>
+<li><strong>free of stores</strong> outside its own stack frame;</li>
+<li><strong>free of SIMD and floating point:</strong> build with <code>-O1</code>. At <code>-O2</code> GCC and clang vectorize such loops;</li>
+<li><strong>pure:</strong> its result depends only on x and on memory that does not change during the instruction. It may read
+  constant tables and global arrays the program set before the call; the oracle is built from memory as it is
+  when the instruction is issued.</li>
+</ul>
+<p>It may use its own stack frame (callee-saved registers, spills, locals at constant offsets) and local arrays
+read at an index computed from x. On x86-64 it must not use a jump table.</p>
+<p>A runtime that cannot build the oracle exactly <strong>declines</strong> (<code>W0 = 0</code>): the program takes its classical path, and
+the runtime names the first instruction it could not translate. <code>qarm_exec.py --strict</code> stops the program
+instead (exit code 70), for a developer who wants to know. A runtime never runs an approximate oracle.</p>
+<p>Two kinds of oracle are built:</p>
+<ul>
+<li><strong>phase oracles</strong>, f(x) ∈ {0, 1}, |x⟩ → (−1)^f(x) |x⟩: <code>QSEARCH</code>, <code>QCOUNT</code>, <code>QBV</code>;</li>
+<li><strong>compute oracles</strong>, |x⟩|0⟩ → |x⟩|f(x)⟩ on the low 32 bits of the result: <code>QMIN</code>, <code>QPERIOD</code>, <code>QSIMON</code>,
+  <code>QAMPEST</code>, <code>QCOLLISION</code>.</li>
+</ul>
+<h2 id="what-the-checks-establish">What the checks establish</h2>
+<p>Before returning a quantum answer, <code>qarm.h</code> checks it by calling the program's own function. When the check fails,
+the library takes the classical path. A check establishes only what it tests:</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Instruction</th>
+<th>The library's check</th>
+<th>Established by the check</th>
+<th>Left to the runtime's guarantee</th>
+<th><code>W0 = 2</code>, the library returns 0</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>QSEARCH</code></td>
+<td>f(x) = 1</td>
+<td>x is a solution</td>
+<td>—</td>
+<td>none found <strong>within the search budget</strong> (about 4.5·√N oracle calls); a solution may still exist</td>
+</tr>
+<tr>
+<td><code>QMIN</code></td>
+<td>cost(x) = the reported cost</td>
+<td>the cost is x's own</td>
+<td>that no x costs less: probability ≥ 1/2 per Dürr–Høyer run</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>QCOLLISION</code></td>
+<td>x ≠ y, f(x) = f(y)</td>
+<td>a collision</td>
+<td>—</td>
+<td>none found in three tries; likely f is one-to-one</td>
+</tr>
+<tr>
+<td><code>QPERIOD</code></td>
+<td>f(i) = f(i + r), i = 0…3</td>
+<td>r agrees with f on four inputs</td>
+<td>that r is a period everywhere, and the least</td>
+<td>none found</td>
+</tr>
+<tr>
+<td><code>QSIMON</code></td>
+<td>f(i) = f(i ⊕ s), i = 0…3</td>
+<td>s agrees on four inputs</td>
+<td>that f(x) = f(x ⊕ s) for every x (the reference runtimes verify every input)</td>
+<td>no shift found</td>
+</tr>
+<tr>
+<td><code>QBV</code></td>
+<td>f agrees with s·x ⊕ c at four inputs</td>
+<td>s agrees there</td>
+<td>that f has that form everywhere</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>QCOUNT</code>, <code>QAMPEST</code></td>
+<td>none</td>
+<td>—</td>
+<td>the error bound, with probability ≥ 8/π²</td>
+<td>—</td>
+</tr>
+</tbody>
+</table></div>
+<p>On a plain CPU, each classical path is exhaustive: a 0 from <code>qarm_search</code>, <code>qarm_collision</code>, <code>qarm_period</code> or
+<code>qarm_simon</code> means that no answer exists, and <code>qarm_min</code> returns the true minimum. Under a runtime, the same 0 means
+only that none was found. A program that needs a definite "none" searches classically itself;
+<code>qarm_features()</code> tells which instructions the runtime executes.</p>
+<h2 id="qsearch-grovers-search"><code>QSEARCH</code>: Grover's search</h2>
+<pre><code class="language-c">int x;
+if (qarm_search(is_key, 12, &amp;x)) use(x);        /* 1: x with is_key(x) = 1;  0: none */
+</code></pre>
+<p>The runtime:</p>
+<ol>
+<li><strong>builds the phase oracle</strong> from <code>f</code>'s machine code, checked on every input. That <code>f</code> returns only 0 or 1 is
+   proven, or checked on every input;</li>
+<li><strong>runs Grover's search</strong> for an unknown number of solutions: rounds of a random number of iterations, each
+   ending in a measurement;</li>
+<li><strong>checks each measured answer by running <code>f</code> itself.</strong> Only a checked answer is returned. After about 4.5·√N
+   oracle calls without one, <code>W0 = 2</code>.</li>
+</ol>
+<p><code>qarm_search_how(f, bits, &amp;x, &amp;how)</code> also says which path answered:</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th><code>how</code></th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>QARM_HOW_COPROCESSOR</code></td>
+<td>QSEARCH found x</td>
+</tr>
+<tr>
+<td><code>QARM_HOW_BUDGET</code></td>
+<td>QSEARCH found none within its budget</td>
+</tr>
+<tr>
+<td><code>QARM_HOW_CLASSICAL</code></td>
+<td>no runtime, or it declined: every x in turn</td>
+</tr>
+<tr>
+<td><code>QARM_HOW_RECHECKED</code></td>
+<td>the coprocessor's x failed the check, so every x in turn</td>
+</tr>
+</tbody>
+</table></div>
+<p>A classical answer is never reported as quantum.</p>
+<p><strong>Oracle cache.</strong> <code>qarm_exec.py</code> keeps every oracle it builds, keyed by a hash of everything the build reads
+(f's code, the code segment, every data segment, the width): a second <code>QSEARCH</code> on the same function and memory
+skips qoracle. With <code>QARM_ORACLE_CACHE=&lt;directory&gt;</code> the oracles persist across runs. The QEMU plugin caches per
+function and the hash of the data segments.</p>
+<p><strong>On a QPU</strong> <code>QSEARCH</code> sends one job holding Grover's circuit for every iteration count j = 0 … ⌊π/4·√(2^bits)⌋,
+because adaptive rounds would queue once per round. The measured answers of all circuits are pooled and checked,
+most frequent first. Noise changes which answers are measured, never what <code>QSEARCH</code> returns. An oracle larger
+than the device is refused before anything is submitted. See <a href="../runtimes/backends.html">Backends</a>.</p>
+<h2 id="qmin-and-qcount"><code>QMIN</code> and <code>QCOUNT</code></h2>
+<p><strong><code>QMIN</code></strong> takes <code>int cost(int x)</code> and returns an x with the least cost.</p>
+<ul>
+<li>qoracle builds a compute oracle |x⟩|0⟩ → |x⟩|cost(x)⟩. Its result register is 32 bits and signed; when the
+  top bits are always 0, they are dropped and the value is unsigned.</li>
+<li>From a random x, Grover searches (BBHT) look for an x cheaper than the best so far. This stops when a search
+  fails, or after 22.5·√N + 1.4·log₂²N oracle calls.</li>
+<li>On a QPU each search's oracle is "cost(x) &lt; t" for a threshold t: the compute oracle, a comparator with a
+  constant, and uncomputation. The runtimes simulate it today.</li>
+</ul>
+<p><strong><code>QCOUNT</code></strong> estimates the number of solutions M of a predicate:</p>
+<ul>
+<li>phase estimation of the Grover operator, whose eigenphases are ±2θ with sin²θ = M/N;</li>
+<li>t = ⌈bits/2⌉ + 3 precision qubits and 2ᵗ − 1 controlled Grover iterations per run;</li>
+<li>one run's error bound, 2π√(M(N−M))/2ᵗ + π²N/4ᵗ, holds with probability at least 8/π² ≈ 0.81. The runtimes return
+  the median of 5 runs, for which it holds with probability about 0.98.</li>
+</ul>
+<p><code>examples/qarm/partition.c</code> is number partitioning, a classic NP-hard QUBO, as ordinary C:</p>
+<pre><code>$ python3 qarm_exec.py partition
+[qarm: QMIN imbalance, 8 bits: Durr-Hoyer with a 997-qubit, 4589-gate compute oracle (31 result bits) from imbalance's machine code: x = 195, imbalance(x) = 1, ...]
+best split: {13 7 3 8} vs {9 4 11 6}: difference 1
+[qarm: QCOUNT nearly_balanced, 8 bits: quantum counting with 7 precision qubits, 127 controlled Grover iterations, ...]
+splits within 3 of balance: about 33 (+- 4.4; QCOUNT)
+</code></pre>
+<p>The plain CPU tries all 256 splits: difference 1, and 32 nearly balanced splits.</p>
+<h2 id="qampest-the-quantum-replacement-for-monte-carlo"><code>QAMPEST</code>: the quantum replacement for Monte Carlo</h2>
+<p><code>qarm_mean(g, bits, k, &amp;err)</code> takes <code>int g(int x)</code> with values in [0, 2ᵏ) and estimates their mean over all x.</p>
+<ul>
+<li>The mean a = E[g]/2ᵏ is the amplitude of a marked state, and phase estimation reads it with error about
+  π/2ᵗ, t = ⌈bits/2⌉ + 3, the median of 5 runs.</li>
+<li>Monte Carlo needs about a(1−a)/ε² samples for the same error; the report gives both numbers.</li>
+</ul>
+<p><code>examples/qarm/pi.c</code> estimates π from the share of a 64 × 64 grid inside a quarter circle: 3.17 ± 0.05 from 2,555
+queries, where Monte Carlo would need about 6,600 samples. The grid's exact value, which the plain CPU computes,
+is 3.1475.</p>
+<h2 id="qperiod-qsimon-and-qbv"><code>QPERIOD</code>, <code>QSIMON</code> and <code>QBV</code></h2>
+<p>These find hidden structure in a function of the program.</p>
+<ul>
+<li><strong><code>QPERIOD</code></strong> finds the least r &gt; 0 with f(x + r) = f(x): the core of Shor's factoring and of discrete
+  logarithms. Measuring f's register leaves the inputs with one value; their quantum Fourier transform is
+  measured; the continued fractions of y/2^bits give candidate periods (the convergents' denominators and small
+  multiples), each checked against the oracle's values and reduced to its least periodic divisor.</li>
+<li><strong><code>QSIMON</code></strong> finds s ≠ 0 with f(x) = f(x ⊕ s). Walsh–Hadamard samples y satisfy y·s = 0; when n − 1 of them are
+  independent over GF(2), s is in their null space. The result is <code>W0 = 2</code> when f is one-to-one.</li>
+<li><strong><code>QBV</code></strong> finds s with f(x) = s·x mod 2, with one query: H, the phase oracle, then H.</li>
+</ul>
+<p><code>examples/qarm/shor.c</code> factors 15 and 21. The period of x ↦ aˣ mod N comes from the oracle of an ordinary C
+<code>modexp</code>: 6,750 qubits for 15, and 16,626 qubits for 21 (9 bits). The factors follow from gcd(a^(r/2) − 1, N).</p>
+<pre><code>$ python3 qarm_exec.py shor
+[qarm: QPERIOD f21, 9 bits: the 16626-qubit, 59942-gate compute oracle from f21's machine code, 1 quantum query (simulated): period r = 6]
+N = 21, a = 2: the period of a^x mod N is 6 -&gt; 21 = 7 x 3
+</code></pre>
+<p><code>examples/qarm/hidden.c</code> finds the hidden shift 0x2d (<code>QSIMON</code>) and the hidden string 0x35 (<code>QBV</code>).</p>
+<h2 id="qcollision"><code>QCOLLISION</code></h2>
+<p><code>qarm_collision(f, bits, &amp;x, &amp;y)</code> finds x ≠ y with f(x) = f(y) (Brassard–Høyer–Tapp):</p>
+<ul>
+<li>f is evaluated classically on a random set K of N^1/3 inputs;</li>
+<li>Grover's search then looks for an x outside K whose f(x) is in f(K). For a two-to-one f that takes O(N^1/3)
+  oracle calls, where a classical birthday search needs O(√N);</li>
+<li>the classical path sorts f's values (up to 16 bits).</li>
+</ul>
+<p><code>examples/qarm/collision.c</code> finds two 14-bit messages with the same 10-bit tag (a truncated FNV-1a hash in C) in
+about 26 oracle calls, with a 413-qubit oracle. A classical birthday search would also find a pair after about 40
+tags: the example shows the instruction, not a speedup, which needs functions whose collisions are rare.</p>
+<h2 id="how-the-runtimes-simulate-them">How the runtimes simulate them</h2>
+<p>Between oracle calls only the argument register is in superposition, so the state is 2^bits amplitudes, however
+many qubits the oracle has. The oracle's phases (or values) come from running its gates on all basis inputs at
+once (bit planes), checking that every work qubit returns to 0. So a 1,120-qubit oracle costs no more than its
+2^bits inputs. <code>QCPU_SEED=n</code> makes the measurements repeatable under <code>qarm_exec.py</code>.</p>
+<p>Measured outcomes of <code>QCOUNT</code> and <code>QAMPEST</code> are drawn from their exact distributions.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Runtime</th>
+<th>Oracle instructions</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>qarm_exec.py</code></td>
+<td>all eight, oracles from qoracle in-process</td>
+</tr>
+<tr>
+<td>QEMU plugin with the oracle helper</td>
+<td>all eight; the plugin runs <code>tools/qarm_oracle.py</code> (qoracle) once per function, libqarm runs the search</td>
+</tr>
+<tr>
+<td>QEMU plugin without the helper</td>
+<td>declined: the classical paths run</td>
+</tr>
+<tr>
+<td>native libqarm build (<code>-DQARM_RUNTIME</code>)</td>
+<td>classical: the oracle builder, qoracle, is Python. A native <code>QSEARCH</code> would need the oracle compiled at build time into a file next to the binary</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="examples">Examples</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>File</th>
+<th>Instruction</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>examples/qarm/codebreaker_search.c</code></td>
+<td><code>QSEARCH</code>: the Code Breaker secret, 8 bits</td>
+</tr>
+<tr>
+<td><code>examples/qarm/tiny_search.c</code></td>
+<td><code>QSEARCH</code> for x = 3 in 2 bits: a 9-qubit oracle, small enough for a real QPU</td>
+</tr>
+<tr>
+<td><code>examples/qarm/partition.c</code></td>
+<td><code>QMIN</code> and <code>QCOUNT</code> on number partitioning</td>
+</tr>
+<tr>
+<td><code>examples/qarm/pi.c</code></td>
+<td><code>QAMPEST</code>: π by amplitude estimation</td>
+</tr>
+<tr>
+<td><code>examples/qarm/shor.c</code></td>
+<td><code>QPERIOD</code>: factoring 15 and 21</td>
+</tr>
+<tr>
+<td><code>examples/qarm/hidden.c</code></td>
+<td><code>QSIMON</code> and <code>QBV</code></td>
+</tr>
+<tr>
+<td><code>examples/qarm/collision.c</code></td>
+<td><code>QCOLLISION</code> on a truncated hash</td>
+</tr>
+</tbody>
+</table></div></article>
+    <nav class="pager"><a class="prev" href="../qarm/overview.html"><span class="lbl">Previous</span>Q-ARM overview</a><a class="next" href="../qarm/circuits.html"><span class="lbl">Next</span>Circuits, random bytes and capabilities</a></nav>
+    <footer>Copyright 2026 Quantag IT Solutions GmbH · Apache License 2.0 ·
+      <a href="https://github.com/quantag/cpu-qpu/blob/main/docs/site/qarm/oracles.md" target="_blank" rel="noopener">Source of this page</a></footer>
+  </main>
+  <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li><a href="#what-the-function-may-contain">What the function may contain</a></li><li><a href="#what-the-checks-establish">What the checks establish</a></li><li><a href="#qsearch-grovers-search">QSEARCH: Grover's search</a></li><li><a href="#qmin-and-qcount">QMIN and QCOUNT</a></li><li><a href="#qampest-the-quantum-replacement-for-monte-carlo">QAMPEST: the quantum replacement for Monte Carlo</a></li><li><a href="#qperiod-qsimon-and-qbv">QPERIOD, QSIMON and QBV</a></li><li><a href="#qcollision">QCOLLISION</a></li><li><a href="#how-the-runtimes-simulate-them">How the runtimes simulate them</a></li><li><a href="#examples">Examples</a></li></ul></nav>
+</div>
+<script>window.QDOCS_ROOT = "../";</script>
+<script src="../assets/search-index.js"></script>
+<script src="../assets/site.js"></script>
+</body>
+</html>

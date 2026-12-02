@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__qcpu__ functions and qcpucc · cpu-qpu documentation</title>
+<meta name="description" content="Mark a function with __qcpu__ and build with qcpucc (or CMake). The rest of the program stays on the CPU: input, output, the C library. Every call to a marked function runs on the quantum CPU (the cir">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="top">
+  <button class="menu" aria-label="Menu" aria-expanded="false">&#9776;</button>
+  <a class="brand" href="../index.html">cpu-qpu <span>docs</span></a>
+  <div class="search"><input type="search" placeholder="Search the docs" aria-label="Search" autocomplete="off">
+    <div class="results" hidden></div></div>
+  <a class="gh" href="https://github.com/quantag/cpu-qpu" target="_blank" rel="noopener">GitHub</a>
+</header>
+<div class="layout">
+  <aside class="sidebar"><div class="nav-section"><div class="nav-title">Start</div><ul><li><a href="../index.html">Home</a></li><li><a href="../getting-started.html">Getting started</a></li><li><a href="../concepts.html">Concepts</a></li></ul></div><div class="nav-section"><div class="nav-title">Quantum CPU</div><ul><li><a href="../quantum-cpu/running-binaries.html">Running binaries on the quantum CPU</a></li><li><a href="../quantum-cpu/machine.html">The machine</a></li><li><a href="../quantum-cpu/grover-shor.html">Grover and Shor with compiled C</a></li><li><a href="../quantum-cpu/qcpucc.html" class="active" aria-current="page">__qcpu__ functions and qcpucc</a></li><li><a href="../quantum-cpu/export-and-search.html">Oracles for quantum programs</a></li><li><a href="../quantum-cpu/qcpu-run.html">On a real quantum computer</a></li><li><a href="../quantum-cpu/dll.html">QPU libraries</a></li></ul></div><div class="nav-section"><div class="nav-title">Q-ARM</div><ul><li><a href="../qarm/overview.html">Q-ARM overview</a></li><li><a href="../qarm/oracles.html">Oracle instructions</a></li><li><a href="../qarm/circuits.html">Circuits, random bytes and capabilities</a></li><li><a href="../qarm/dynamic-circuits.html">Dynamic circuits</a></li><li><a href="../qarm/vqe.html">VQE, QAOA and molecules</a></li><li><a href="../qarm/evolution.html">Time evolution</a></li><li><a href="../qarm/async.html">Asynchronous execution</a></li><li><a href="../qarm/auto.html">QArmAuto</a></li><li><a href="../qarm/patch.html">Patching built binaries</a></li><li><a href="../qarm/x86-64.html">Q-ARM on x86-64</a></li><li><a href="../qarm/v1.html">Q-ARM v1</a></li></ul></div><div class="nav-section"><div class="nav-title">Runtimes</div><ul><li><a href="../runtimes/overview.html">Runtimes</a></li><li><a href="../runtimes/qarm-run.html">qarm-run and qarm-cc</a></li><li><a href="../runtimes/qarm-exec.html">qarm_exec.py</a></li><li><a href="../runtimes/qemu.html">The QEMU plugin</a></li><li><a href="../runtimes/libqarm.html">libqarm</a></li><li><a href="../runtimes/backends.html">Backends</a></li><li><a href="../runtimes/transpiler.html">The device compiler</a></li><li><a href="../runtimes/writing-a-runtime.html">Writing a Q-ARM runtime</a></li></ul></div><div class="nav-section"><div class="nav-title">Reference</div><ul><li><a href="../reference/isa.html">Q-ARM ISA 1.4 reference</a></li><li><a href="../reference/c-api.html">C API</a></li><li><a href="../reference/cli.html">Command-line tools</a></li><li><a href="../reference/configuration.html">Configuration</a></li><li><a href="../reference/examples.html">Examples</a></li><li><a href="../reference/testing.html">Testing</a></li><li><a href="../reference/benchmarks.html">Benchmarks</a></li><li><a href="../reference/status.html">Status and limits</a></li><li><a href="../reference/releases.html">Releases</a></li><li><a href="../reference/glossary.html">Glossary</a></li></ul></div></aside>
+  <main>
+    <article><h1 id="__qcpu__-functions-and-qcpucc"><code>__qcpu__</code> functions and qcpucc</h1>
+<p>Mark a function with <code>__qcpu__</code> and build with <code>qcpucc</code> (or CMake). The rest of the program stays on the CPU:
+input, output, the C library. Every call to a marked function runs on the quantum CPU (the circuit of a whole
+processor, simulated by a small C engine inside the executable), or as a small circuit of its own, and is
+checked against the same function compiled for this computer. The full design is <code>docs/qcpu_spec.md</code>.</p>
+<pre><code class="language-c">#include &lt;qcpu.h&gt;
+__qcpu__ int score(int guess, int secret) { ... }    /* pure: no I/O, no library calls */
+int main(void) { ... fgets(...); r = score(guess, secret); printf(...); }
+</code></pre>
+<pre><code>$ python3 qcpucc.py examples/codebreaker/codebreaker.c -o codebreaker
+qcpucc: codebreaker: qcpu: 1 __qcpu__ function(s) on the quantum CPU (AArch64, W = 16, 34 instructions, 23342 qubits, 143899 gates per cycle): score
+$ ./codebreaker
+Code Breaker: guess the 4-peg code, colours R G B Y (for example RGBY).
+turn 1&gt;   RRGG  black 2  white 0    [qcpu: 245 cycles, 35.3M gates on 565k qubits, checked]
+turn 2&gt;   RGBY  black 0  white 2    [qcpu: 245 cycles, 35.3M gates on 565k qubits, checked]
+turn 3&gt;   YYGG  black 4  white 0    [qcpu: 245 cycles, 35.3M gates on 565k qubits, checked]
+Cracked in 3 turns!
+</code></pre>
+<p>The program needs no Python at run time. <code>qcpucc</code> is optional: the same source builds with any C compiler
+(<code>clang -I runtime codebreaker.c</code>, gcc, MSVC). Then <code>__qcpu__</code> means nothing, everything runs on the CPU, and
+<code>qcpu_last_call()</code> reports backend <code>none</code>.</p>
+<h2 id="rules-for-__qcpu__-functions">Rules for <code>__qcpu__</code> functions</h2>
+<p>Checked by the build; each violation is an error naming the function and the reason.</p>
+<ol>
+<li><strong>External linkage</strong>, defined in a file passed to the build. A <code>static</code> marked function is an error.</li>
+<li><strong>Parameters:</strong> up to 8 integers (<code>int</code>, <code>long</code>, <code>unsigned</code>, fixed-width types), and pointers to <code>int</code> buffers
+   with their direction and length:
+   <code>c
+   __qcpu__ int  sum (const int *QCPU_IN(n) v, int n);
+   __qcpu__ void fill(int *QCPU_OUT(n) v, int n, int x);
+   __qcpu__ void sort(int *QCPU_INOUT(n) v, int n);</code></li>
+<li><strong>Result:</strong> one integer, or <code>void</code>.</li>
+<li><strong>Pure:</strong> no I/O and no system or library calls, in the function or anything it calls. Helpers it calls and
+   constants it reads are included automatically.</li>
+<li><strong>No state between calls:</strong> globals are read with their initial values; writes do not persist.</li>
+<li><strong>Machine limits:</strong> the supported instruction subset of the quantum CPU's ISA, and the W-bit model (W ≤ 16).</li>
+<li><strong>Semantics:</strong> a call returns what the function returns as C code, or fails. Undefined behaviour (signed
+   overflow, oversized shifts, out-of-bounds reads) has no defined result on any backend.</li>
+</ol>
+<p>Any number of files may contain <code>__qcpu__</code> functions, and marked functions may call each other.</p>
+<h2 id="how-it-works">How it works</h2>
+<p><img alt="Build time" src="../images/qcpu_build.svg" /></p>
+<p><strong>Build.</strong> <code>qcpucc</code> compiles the sources twice.</p>
+<ul>
+<li><strong>For the quantum CPU</strong> (AArch64 by default; <code>--qcpu-isa riscv64|riscv32|x86_64</code>): with
+  <code>-ffunction-sections -fdata-sections</code>, keeping only the marked functions and what they reach. Here that is 34
+  instructions; <code>main</code>, <code>fgets</code> and <code>printf</code> are left out. Then it builds the circuit for that code.</li>
+<li><strong>For the host:</strong> each marked body is renamed <code>qpu__native_&lt;name&gt;</code> (renamed in the source, so a compiler cannot
+  bind a call past it; <code>#line</code> directives keep messages pointing at your file), and calls go to a generated
+  wrapper. Host and quantum-CPU data models (<code>sizeof(long)</code>, the sign of <code>char</code>) are compared, and
+  <code>-fsigned-char</code> / <code>-funsigned-char</code> is added to match the host.</li>
+<li><strong>Link:</strong> the host objects, the wrapper and the C engine (<code>runtime/qpu_engine.c</code>) become one executable or
+  library.</li>
+</ul>
+<p><img alt="Run time" src="../images/qcpu_run.svg" /></p>
+<p><strong>Run.</strong> A call goes to the wrapper. It builds the initial state (program bits, arguments in the argument
+registers, input buffers in data memory, the return address at the halt slot), runs the circuit until the
+machine halts or the cycle limit is reached, reads the return register, output buffers and guard flags, compares
+with the native body, sets the call status and returns the value, or fails.</p>
+<h2 id="two-modes-qcpu-or-qoracle">Two modes: <code>qcpu</code> or <code>qoracle</code></h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th><code>--qcpu-mode</code></th>
+<th>What runs each <code>__qcpu__</code> function</th>
+<th><code>score()</code> per call</th>
+<th>Runs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>qcpu</code> (default)</td>
+<td>a quantum CPU executing the function's machine code, one instruction per cycle</td>
+<td>35.3 million gates on 565,000 qubits (245 cycles)</td>
+<td>any supported code, on AArch64, RISC-V or x86-64</td>
+</tr>
+<tr>
+<td><code>qoracle</code></td>
+<td>a circuit of the function alone, built by <a href="https://github.com/quantag/qoracle" target="_blank" rel="noopener">qoracle</a>: no processor, just its logic as reversible X, CNOT and Toffoli gates whose work qubits return to 0</td>
+<td>1,844 gates on 544 qubits (614 Toffoli)</td>
+<td>functions that qualify (below); one that does not is a build error</td>
+</tr>
+</tbody>
+</table></div>
+<p>qoracle reads the function's AArch64 machine code (the same object file the <code>qcpu</code> mode uses), executes it
+symbolically on all paths, reduces it to logic, and maps the logic to gates.</p>
+<p>A program contains only the circuits of the modes it was built with: a <code>qoracle</code> build of Code Breaker is 50 KB,
+a <code>qcpu</code> build 1.8 MB. <code>--qcpu-mode qcpu,qoracle</code> embeds both. At run time:</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th><code>QCPU_MODE</code></th>
+<th>Runs</th>
+<th>Available</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>qcpu</code></td>
+<td>the quantum CPU</td>
+<td>when built with <code>qcpu</code></td>
+</tr>
+<tr>
+<td><code>qoracle</code></td>
+<td>the function's own circuit</td>
+<td>when built with <code>qoracle</code></td>
+</tr>
+<tr>
+<td><code>native</code></td>
+<td>the function on the CPU, no circuit</td>
+<td>always</td>
+</tr>
+<tr>
+<td>(not set)</td>
+<td>the mode it was built with (the first if both)</td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<p>A mode the program was not built with stops with a message naming the build option.</p>
+<pre><code class="language-bash">python3 -m pip install &quot;qoracle @ git+https://github.com/quantag/qoracle.git&quot;   # also in requirements.txt
+python3 qcpucc.py --qcpu-mode qoracle examples/codebreaker/codebreaker.c -o codebreaker
+</code></pre>
+<pre><code>qcpucc: codebreaker: qoracle: 1 __qcpu__ function(s) as circuits of their own: score
+qcpucc:   score: qoracle circuit, 544 qubits (16 in, 6 out), 1844 gates (614 Toffoli); checked on all 65536 inputs
+</code></pre>
+<p>The build takes longer than <code>qcpu</code>: qoracle checks each circuit, about 20 s for <code>score()</code>.</p>
+<h3 id="telling-qoracle-the-widths">Telling qoracle the widths</h3>
+<p>A qoracle circuit has one qubit per input bit and per result bit, so it is smaller when it knows how many bits a
+value really uses. A plain compiler and the <code>qcpu</code> mode ignore these annotations.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Annotation</th>
+<th>Meaning</th>
+<th>Without it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>QCPU_BITS(n)</code> on a parameter</td>
+<td>the argument is 0 .. 2^n − 1</td>
+<td>the C type: <code>int</code> is 32 bits, signed</td>
+</tr>
+<tr>
+<td><code>QCPU_SBITS(n)</code> on a parameter</td>
+<td>the argument is −2^(n−1) .. 2^(n−1) − 1</td>
+<td></td>
+</tr>
+<tr>
+<td><code>QCPU_RESULT_BITS(n)</code> before the name</td>
+<td>the result is always 0 .. 2^n − 1</td>
+<td>the C type</td>
+</tr>
+</tbody>
+</table></div>
+<pre><code class="language-c">/* Code Breaker: codes are 8 bits, the answer is at most 4 * 8 = 32 */
+__qcpu__ int QCPU_RESULT_BITS(6) score(int QCPU_BITS(8) guess, int QCPU_BITS(8) secret) { ... }
+</code></pre>
+<p>Each one is enforced:</p>
+<ul>
+<li><strong>An argument outside its bits</strong> is refused at the call, before the circuit runs: <code>QCPU_BAD_ARGS</code> ("argument 1
+  = 200 is outside its declared signed 8 bits (-128 .. 127)").</li>
+<li><strong><code>QCPU_RESULT_BITS</code></strong> is a claim, so the build proves it or fails. When every input is tested, the machine code
+  runs on all of them; otherwise the higher result bits must be constant 0 in the logic. A false claim gives a
+  counterexample: "<code>f</code>: QCPU_RESULT_BITS(4) is wrong: for a = 15 the result is 16".</li>
+</ul>
+<h3 id="which-functions-qualify-for-qoracle">Which functions qualify for qoracle</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th></th>
+<th>qoracle circuit</th>
+<th>Build error: use <code>qcpu</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>arguments and result</td>
+<td>integers</td>
+<td>buffers (<code>QCPU_IN/OUT/INOUT</code>), a <code>void</code> result, no arguments</td>
+</tr>
+<tr>
+<td>code</td>
+<td>arithmetic, branches, loops, read-only tables; the stack frame (callee-saved registers, spills, <code>-O0</code> code) and local arrays read at an index from x</td>
+<td>writing memory at an index from x, calls the compiler does not inline, floating point and SIMD</td>
+</tr>
+<tr>
+<td>checked on</td>
+<td>every input, when the inputs total at most 16 bits</td>
+<td></td>
+</tr>
+<tr>
+<td>or</td>
+<td>no tables, and no loops or only loops whose bound is derived for every input (then the translation is exact; qoracle tests 4,096 inputs)</td>
+<td>tables, or loops whose exit depends on the input, with more than 16 input bits: needs run-time guards, not implemented yet</td>
+</tr>
+<tr>
+<td>quantum-CPU ISA</td>
+<td>AArch64 (the default)</td>
+<td>RISC-V, x86-64</td>
+</tr>
+</tbody>
+</table></div>
+<pre><code class="language-c">__qcpu__ unsigned QCPU_RESULT_BITS(4) popcount(unsigned QCPU_BITS(12) x) {
+    unsigned n = 0;
+    while (x) { n += x &amp; 1; x &gt;&gt;= 1; }
+    return n;
+}
+__qcpu__ int triple(int QCPU_SBITS(8) a) { return 3 * a; }
+</code></pre>
+<pre><code>qcpucc:   popcount: qoracle circuit, 479 qubits (12 in, 4 out), 1760 gates (578 Toffoli); checked on all 4096 inputs
+qcpucc:   triple: qoracle circuit, 72 qubits (8 in, 32 out), 134 gates (26 Toffoli); checked on all 256 inputs
+</code></pre>
+<p>A function that writes a buffer fails with: "<code>bump</code>: no qoracle circuit: it takes buffers (qoracle circuits
+cannot write memory yet). Build with --qcpu-mode qcpu".</p>
+<h2 id="what-a-call-guarantees">What a call guarantees</h2>
+<p>By default a call returns exactly the value the function returns as C code on the host, with the same output
+buffers, or it fails with a status. It never returns an approximate value silently. A reduced-width machine can
+be wrong even when input and result fit (<code>(x &lt;&lt; 8) &gt;&gt; 8</code> at a narrow width), so every call needs one guarantee:</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Guarantee</th>
+<th>How</th>
+<th>Available for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>E1, per-call check</td>
+<td>the native body is run and the results compared</td>
+<td>every backend (<code>QCPU_VERIFY=1</code>, the default)</td>
+</tr>
+<tr>
+<td>E2, per-call model check</td>
+<td>every executed instruction checked against the W-bit model</td>
+<td>specified, <code>qcpu</code> mode on the simulator</td>
+</tr>
+<tr>
+<td>E3, build-time proof</td>
+<td>the circuit equals the machine code on the whole declared domain</td>
+<td>specified, <code>qoracle</code> mode</td>
+</tr>
+</tbody>
+</table></div>
+<p>E1 is what the current runtime implements; E2 and E3 are part of the design (<code>docs/qcpu_spec.md</code>, 5.6).</p>
+<p><strong>Data models.</strong> E2 and E3 compare with the <em>target</em> machine code, while the contract promises the <em>host</em>
+result. <code>long</code> is 4 bytes on Windows and 8 on the quantum CPU; <code>char</code> is signed on x86-64 and unsigned on
+AArch64 Linux. The build compiles the quantum side for the closest target (AArch64 macOS for a macOS host,
+AArch64 Linux elsewhere), matches <code>char</code> with a flag, and compares the remaining facts. A function whose result
+depends on a differing fact is stopped by E1 with <code>QCPU_MISMATCH</code>, never returned wrong.</p>
+<p><strong>Buffers under verification.</strong> E1 runs the function twice. Each run gets its own snapshot of the caller's
+buffers; on success the outputs are copied back exactly once; on failure the caller's buffers are left untouched
+(with <code>QCPU_ON_FAIL=native</code>, the native snapshot is copied back). Two buffer parameters may overlap only if they
+are the same buffer with the same length; any other overlap is <code>QCPU_BAD_ARGS</code>.</p>
+<p><strong>A qoracle call is checked twice:</strong> the circuit against the machine code at build time, and the result against
+the native function at every call.</p>
+<h3 id="call-status">Call status</h3>
+<p><code>qcpu_last_call(&amp;info)</code> describes the last call: <code>info.status</code>, <code>function</code>, <code>backend</code>, <code>guarantee</code>, <code>mode</code>
+(<code>"qcpu"</code>, <code>"qoracle"</code>, <code>"none"</code>, or for <code>qcpu_search</code> <code>"grover"</code>/<code>"classical"</code>), <code>cycles</code>, <code>qubits</code>, <code>gates</code> and a
+message. <code>qcpu_status_name()</code> gives the name.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Status</th>
+<th>Meaning</th>
+<th>The call</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>QCPU_OK</code></td>
+<td>exact result</td>
+<td>returns the value</td>
+</tr>
+<tr>
+<td><code>QCPU_MISMATCH</code></td>
+<td>E1 found a difference</td>
+<td>fails</td>
+</tr>
+<tr>
+<td><code>QCPU_INEXACT</code></td>
+<td>E2 found a value outside the W-bit model</td>
+<td>fails</td>
+</tr>
+<tr>
+<td><code>QCPU_INCOMPLETE</code></td>
+<td>a guard flag was set (loop bound, table range), or the cycle limit was reached</td>
+<td>fails</td>
+</tr>
+<tr>
+<td><code>QCPU_TRAP</code></td>
+<td>the machine reached an instruction it does not implement</td>
+<td>fails</td>
+</tr>
+<tr>
+<td><code>QCPU_TIE</code>, <code>QCPU_INSUFFICIENT</code></td>
+<td>a hardware call without enough evidence</td>
+<td>fails</td>
+</tr>
+<tr>
+<td><code>QCPU_UNVERIFIED</code></td>
+<td><code>QCPU_EXACT=1</code> and no guarantee applies, for example a hardware result with <code>QCPU_VERIFY=0</code></td>
+<td>fails</td>
+</tr>
+<tr>
+<td><code>QCPU_BAD_ARGS</code></td>
+<td>an argument outside its <code>QCPU_BITS</code>, or overlapping buffers</td>
+<td>fails</td>
+</tr>
+<tr>
+<td><code>QCPU_PROBABLE</code></td>
+<td>only with <code>QCPU_EXACT=0</code>: a hardware result meeting the evidence thresholds</td>
+<td>returns the value</td>
+</tr>
+<tr>
+<td><code>QCPU_UNCHECKED</code></td>
+<td><code>QCPU_EXACT=0</code> and no guarantee applied</td>
+<td>returns the value</td>
+</tr>
+</tbody>
+</table></div>
+<p>"Fails" depends on <code>QCPU_ON_FAIL</code>: <code>abort</code> (default) stops the program with a message and exit code 70;
+<code>native</code> returns the native result and keeps the status; <code>status</code> returns 0 and lets the program decide.</p>
+<h2 id="settings">Settings</h2>
+<p>Environment variables read at every call:</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Values</th>
+<th>Default</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>QCPU_MODE</code></td>
+<td><code>qcpu</code>, <code>qoracle</code>, <code>native</code></td>
+<td>the built mode (the first if both)</td>
+</tr>
+<tr>
+<td><code>QCPU_VERIFY</code></td>
+<td><code>0</code>, <code>1</code>: compare every call with the native body (E1)</td>
+<td><code>1</code></td>
+</tr>
+<tr>
+<td><code>QCPU_EXACT</code></td>
+<td><code>1</code>: a call needs a guarantee; <code>0</code>: unchecked results allowed</td>
+<td><code>1</code></td>
+</tr>
+<tr>
+<td><code>QCPU_ON_FAIL</code></td>
+<td><code>abort</code>, <code>native</code>, <code>status</code></td>
+<td><code>abort</code></td>
+</tr>
+<tr>
+<td><code>QCPU_MAX_STEPS</code></td>
+<td>cycles per call</td>
+<td>the build value</td>
+</tr>
+<tr>
+<td><code>QCPU_SEED</code></td>
+<td>an integer: the measurements of <code>qcpu_search</code></td>
+<td>from the clock</td>
+</tr>
+<tr>
+<td><code>QCPU_QUIET</code></td>
+<td><code>0</code>, <code>1</code></td>
+<td><code>0</code></td>
+</tr>
+<tr>
+<td><code>QCPU_BACKEND</code></td>
+<td><code>sim</code>; <code>native</code> is the older name of <code>QCPU_MODE=native</code></td>
+<td><code>sim</code></td>
+</tr>
+</tbody>
+</table></div>
+<p><code>QPU_*</code> names (from the earlier <code>qpu-dll</code> tool) still work as aliases. Hardware drivers (<code>QCPU_SHOTS</code>,
+<code>QCPU_MIN_ACCEPTED</code>, <code>QCPU_MIN_MARGIN</code>, <code>QCPU_MIN_SHARE</code>, <code>QCPU_DRIVER_PATH</code>) are specified but not implemented
+yet.</p>
+<h2 id="qcpucc-options"><code>qcpucc</code> options</h2>
+<pre><code>qcpucc game.c -o game                         an executable for this computer
+qcpucc lib.c --shared -o libgame.dylib        a library (.dylib / .so)
+qcpucc --qcpu-mode qoracle game.c -o game     each function as a small circuit of its own
+</code></pre>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>-o OUTPUT</code></td>
+<td>output file</td>
+</tr>
+<tr>
+<td><code>--shared</code></td>
+<td>a shared library</td>
+</tr>
+<tr>
+<td><code>--qcpu-isa</code></td>
+<td><code>arm64</code> (default), <code>riscv64</code>, <code>riscv32</code>, <code>x86_64</code></td>
+</tr>
+<tr>
+<td><code>--qcpu-width</code></td>
+<td>register width, 8..16 (default 16)</td>
+</tr>
+<tr>
+<td><code>--qcpu-memory</code></td>
+<td>data memory in ints, a power of two (default 512)</td>
+</tr>
+<tr>
+<td><code>--qcpu-max-steps</code></td>
+<td>the default cycle limit per call</td>
+</tr>
+<tr>
+<td><code>--qcpu-opt</code></td>
+<td>optimisation level of the quantum-CPU code (default 1)</td>
+</tr>
+<tr>
+<td><code>--qcpu-mode</code></td>
+<td><code>qcpu</code>, <code>qoracle</code> or <code>qcpu,qoracle</code></td>
+</tr>
+<tr>
+<td><code>--qcpu-export DIR</code></td>
+<td>with qoracle: write each circuit for other toolkits (<a href="export-and-search.html">export</a>)</td>
+</tr>
+<tr>
+<td><code>--cc CC</code></td>
+<td>the host compiler (default <code>$CC</code>, else <code>cc</code>)</td>
+</tr>
+<tr>
+<td><code>--keep</code></td>
+<td>keep the generated wrapper source</td>
+</tr>
+</tbody>
+</table></div>
+<p>Other options go to the host compiler (<code>-I</code>, <code>-D</code>, <code>-O</code>, <code>-W...</code>, <code>-std=...</code>) or linker (<code>-l</code>, <code>-L</code>, <code>-Wl,...</code>,
+<code>-framework</code>).</p>
+<h2 id="cmake">CMake</h2>
+<pre><code class="language-cmake">include(cmake/QCPU.cmake)
+add_qcpu_executable(codebreaker SOURCES codebreaker.c
+                    [QCPU_ISA arm64] [QCPU_WIDTH 16] [QCPU_MEMORY 512] [QCPU_MAX_STEPS 1000000]
+                    [QCPU_MODE qcpu|qoracle] [QCPU_EXPORT dir])
+add_qcpu_library(mylib SOURCES lib.c ...)
+</code></pre>
+<p>See <code>examples/codebreaker/CMakeLists.txt</code>: <code>cmake -B build -DQCPU=OFF</code> builds the plain program,
+<code>-DQCPU_MODE=qoracle</code> the qoracle one.</p>
+<h2 id="platforms">Platforms</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Host</th>
+<th>Output</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Linux x86-64, ARM64</td>
+<td>executable, <code>.so</code></td>
+<td>tested in CI</td>
+</tr>
+<tr>
+<td>macOS (Apple Silicon)</td>
+<td>executable, <code>.dylib</code></td>
+<td>tested in CI (Apple clang does both sides)</td>
+</tr>
+<tr>
+<td>Windows x86-64</td>
+<td>executable, <code>.dll</code> (clang with MSVC, MinGW)</td>
+<td>tested in CI (clang, MSVC linker); MinGW cross-built</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>tests/test_qcpucc.py</code> runs on all four in GitHub Actions (<code>.github/workflows/qcpucc.yml</code>).</p>
+<h2 id="not-yet">Not yet</h2>
+<ul>
+<li>run-time guards for loop bounds measured on samples (a loop whose exit depends on the input needs inputs of at
+  most 16 bits; a loop whose bound qoracle derives takes any width);</li>
+<li>qoracle circuits that write memory;</li>
+<li>hardware drivers, and the E2 and E3 guarantees.</li>
+</ul></article>
+    <nav class="pager"><a class="prev" href="../quantum-cpu/grover-shor.html"><span class="lbl">Previous</span>Grover and Shor with compiled C</a><a class="next" href="../quantum-cpu/export-and-search.html"><span class="lbl">Next</span>Oracles for quantum programs: --qcpu-export and qcpu_search()</a></nav>
+    <footer>Copyright 2026 Quantag IT Solutions GmbH · Apache License 2.0 ·
+      <a href="https://github.com/quantag/cpu-qpu/blob/main/docs/site/quantum-cpu/qcpucc.md" target="_blank" rel="noopener">Source of this page</a></footer>
+  </main>
+  <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li><a href="#rules-for-__qcpu__-functions">Rules for __qcpu__ functions</a></li><li><a href="#how-it-works">How it works</a></li><li><a href="#two-modes-qcpu-or-qoracle">Two modes: qcpu or qoracle</a></li><li class="h3"><a href="#telling-qoracle-the-widths">Telling qoracle the widths</a></li><li class="h3"><a href="#which-functions-qualify-for-qoracle">Which functions qualify for qoracle</a></li><li><a href="#what-a-call-guarantees">What a call guarantees</a></li><li class="h3"><a href="#call-status">Call status</a></li><li><a href="#settings">Settings</a></li><li><a href="#qcpucc-options">qcpucc options</a></li><li><a href="#cmake">CMake</a></li><li><a href="#platforms">Platforms</a></li><li><a href="#not-yet">Not yet</a></li></ul></nav>
+</div>
+<script>window.QDOCS_ROOT = "../";</script>
+<script src="../assets/search-index.js"></script>
+<script src="../assets/site.js"></script>
+</body>
+</html>

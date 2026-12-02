@@ -1,0 +1,43 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Quantag IT Solutions GmbH
+#
+# Publishes the documentation site (docs/html, built by tools/build_docs_site.py) to GitHub Pages.
+name: Docs Pages
+
+on:
+  push:
+    branches: [main]
+    paths: ["docs/html/**", ".github/workflows/docs-pages.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check that docs/html matches docs/site
+        run: |
+          pip install markdown
+          python3 tools/build_docs_site.py --check
+          git diff --exit-code --stat -- docs/html || { echo "docs/html is out of date: run python3 tools/build_docs_site.py"; exit 1; }
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs/html
+      - id: deployment
+        uses: actions/deploy-pages@v4

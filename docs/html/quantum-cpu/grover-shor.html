@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grover and Shor with compiled C · cpu-qpu documentation</title>
+<meta name="description" content="The quantum CPU can run a C function with its input in superposition. Run forwards, then backwards, it is a clean oracle: the classical part of a quantum algorithm comes straight from compiled code.">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="top">
+  <button class="menu" aria-label="Menu" aria-expanded="false">&#9776;</button>
+  <a class="brand" href="../index.html">cpu-qpu <span>docs</span></a>
+  <div class="search"><input type="search" placeholder="Search the docs" aria-label="Search" autocomplete="off">
+    <div class="results" hidden></div></div>
+  <a class="gh" href="https://github.com/quantag/cpu-qpu" target="_blank" rel="noopener">GitHub</a>
+</header>
+<div class="layout">
+  <aside class="sidebar"><div class="nav-section"><div class="nav-title">Start</div><ul><li><a href="../index.html">Home</a></li><li><a href="../getting-started.html">Getting started</a></li><li><a href="../concepts.html">Concepts</a></li></ul></div><div class="nav-section"><div class="nav-title">Quantum CPU</div><ul><li><a href="../quantum-cpu/running-binaries.html">Running binaries on the quantum CPU</a></li><li><a href="../quantum-cpu/machine.html">The machine</a></li><li><a href="../quantum-cpu/grover-shor.html" class="active" aria-current="page">Grover and Shor with compiled C</a></li><li><a href="../quantum-cpu/qcpucc.html">__qcpu__ functions and qcpucc</a></li><li><a href="../quantum-cpu/export-and-search.html">Oracles for quantum programs</a></li><li><a href="../quantum-cpu/qcpu-run.html">On a real quantum computer</a></li><li><a href="../quantum-cpu/dll.html">QPU libraries</a></li></ul></div><div class="nav-section"><div class="nav-title">Q-ARM</div><ul><li><a href="../qarm/overview.html">Q-ARM overview</a></li><li><a href="../qarm/oracles.html">Oracle instructions</a></li><li><a href="../qarm/circuits.html">Circuits, random bytes and capabilities</a></li><li><a href="../qarm/dynamic-circuits.html">Dynamic circuits</a></li><li><a href="../qarm/vqe.html">VQE, QAOA and molecules</a></li><li><a href="../qarm/evolution.html">Time evolution</a></li><li><a href="../qarm/async.html">Asynchronous execution</a></li><li><a href="../qarm/auto.html">QArmAuto</a></li><li><a href="../qarm/patch.html">Patching built binaries</a></li><li><a href="../qarm/x86-64.html">Q-ARM on x86-64</a></li><li><a href="../qarm/v1.html">Q-ARM v1</a></li></ul></div><div class="nav-section"><div class="nav-title">Runtimes</div><ul><li><a href="../runtimes/overview.html">Runtimes</a></li><li><a href="../runtimes/qarm-run.html">qarm-run and qarm-cc</a></li><li><a href="../runtimes/qarm-exec.html">qarm_exec.py</a></li><li><a href="../runtimes/qemu.html">The QEMU plugin</a></li><li><a href="../runtimes/libqarm.html">libqarm</a></li><li><a href="../runtimes/backends.html">Backends</a></li><li><a href="../runtimes/transpiler.html">The device compiler</a></li><li><a href="../runtimes/writing-a-runtime.html">Writing a Q-ARM runtime</a></li></ul></div><div class="nav-section"><div class="nav-title">Reference</div><ul><li><a href="../reference/isa.html">Q-ARM ISA 1.4 reference</a></li><li><a href="../reference/c-api.html">C API</a></li><li><a href="../reference/cli.html">Command-line tools</a></li><li><a href="../reference/configuration.html">Configuration</a></li><li><a href="../reference/examples.html">Examples</a></li><li><a href="../reference/testing.html">Testing</a></li><li><a href="../reference/benchmarks.html">Benchmarks</a></li><li><a href="../reference/status.html">Status and limits</a></li><li><a href="../reference/releases.html">Releases</a></li><li><a href="../reference/glossary.html">Glossary</a></li></ul></div></aside>
+  <main>
+    <article><h1 id="grover-and-shor-with-compiled-c">Grover and Shor with compiled C</h1>
+<p>The quantum CPU can run a C function with its input in superposition. Run forwards, then backwards, it is a
+clean oracle: the classical part of a quantum algorithm comes straight from compiled code.</p>
+<h2 id="grovers-search-groverpy">Grover's search: <code>grover.py</code></h2>
+<p>The predicate is ordinary C, <code>int f(int x)</code> returning 0 or 1, run as machine code on the quantum CPU:</p>
+<pre><code class="language-c">/* examples/grover_divisor.c */
+int divides91(int x)
+{
+    return x &gt; 1 &amp;&amp; 91 % x == 0;
+}
+</code></pre>
+<pre><code class="language-bash">python3 grover.py examples/grover_divisor.c --entry divides91 --bits 4 --iterations 0,1,2,3
+</code></pre>
+<pre><code>predicate divides91: 10 instructions, solutions over 0..15: [7, 13] (M = 2 of N = 16); cycles per input 5..9, common bound T = 9
+machine: W = 8, 9 instruction classes, 16 program slots, 9 cycles: 1792 qubits, 81000 gates (47052 Toffoli) per run of U
+basis check: the quantum machine computes f(x) correctly for all 16 inputs
+simulator: exact sparse state vector; optimal number of iterations for M/N = 2/16: 2
+k = 0: P(solution) exact 0.1250, theory 0.1250; measured 142/1000 = 0.142 [95% CI 0.122..0.165]; workspace restored with probability 1.0000
+k = 1: P(solution) exact 0.7812, theory 0.7813; measured 796/1000 = 0.796 [95% CI 0.770..0.820]; workspace restored with probability 1.0000
+k = 2: P(solution) exact 0.9453, theory 0.9453; measured 950/1000 = 0.950 [95% CI 0.935..0.962]; workspace restored with probability 1.0000
+k = 3: P(solution) exact 0.3301, theory 0.3301; measured 344/1000 = 0.344 [95% CI 0.315..0.374]; workspace restored with probability 1.0000
+PASS: amplitudes amplified as Grover's algorithm predicts, workspace restored in every shot
+</code></pre>
+<p><code>x</code> is the low <code>--bits</code> bits of X0, put into superposition with Hadamard gates. One iteration is:</p>
+<ol>
+<li><strong>U</strong>: run the machine for T cycles. X0 becomes f(x); the history stays in per-cycle registers.</li>
+<li><strong>Z</strong> on bit 0 of X0: phase −1 where f(x) = 1.</li>
+<li><strong>U⁻¹</strong>: run the machine backwards. X0 is x again; every work register and the history are back to 0.</li>
+<li><strong>Diffusion</strong> on the input qubits.</li>
+</ol>
+<p>Different inputs take different paths through the code (5 to 9 cycles here); T is the largest cycle count over
+the whole domain, so every branch halts.</p>
+<p><strong>Checks before the quantum run.</strong> Every input runs on the CPU (it must halt, return 0 or 1, and stay inside the
+W-bit model) and on the quantum machine gate by gate. <code>--no-uncompute</code> drops step 3: the input then stays
+entangled with the result and the history, and the success probability falls from 95% to 5%.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--entry ENTRY</code></td>
+<td>the predicate (required)</td>
+</tr>
+<tr>
+<td><code>--bits N</code></td>
+<td>search over x = 0 .. 2^N − 1 (default 4)</td>
+</tr>
+<tr>
+<td><code>--iterations</code></td>
+<td>a count, a list such as <code>0,1,2</code>, or <code>auto</code> (optimal)</td>
+</tr>
+<tr>
+<td><code>--shots</code>, <code>--seed</code></td>
+<td>sampling</td>
+</tr>
+<tr>
+<td><code>--backend exact|aer</code></td>
+<td>exact sparse state vector (default), or Qiskit Aer MPS (slow; tiny examples only)</td>
+</tr>
+<tr>
+<td><code>--no-uncompute</code></td>
+<td>omit U⁻¹</td>
+</tr>
+<tr>
+<td><code>--cc</code>, <code>-O</code>, <code>--config</code>, <code>--json FILE</code></td>
+<td>compiler, level, configuration, a JSON result file</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>The simulator.</strong> The machine is a permutation circuit, so with k input qubits in superposition the state has at
+most 2^k nonzero amplitudes, however many qubits the machine has. <code>qcpu/sparsesim.py</code> stores exactly those.
+It is an exact simulation including the interference, and runs in about a second. <code>tests/test_grover.py</code> checks
+it against Qiskit's dense state vector on random circuits, and against Aer on the interpreter.</p>
+<p>More: <code>examples/grover_square.c</code> (x² ≡ 9 mod 16: 4 solutions of 16, found with certainty in one iteration), and
+<code>--bits 6</code> with <code>divides91</code> (2 of 64, P = 0.999 after 4 iterations). <code>examples/grover_tiny.c</code> is small enough for
+Aer.</p>
+<h2 id="shors-algorithm-shorpy">Shor's algorithm: <code>shor.py</code></h2>
+<p>The classical core of Shor's algorithm, <code>a^x mod N</code>, is an ordinary C function, run with the exponent in
+superposition:</p>
+<pre><code class="language-c">/* examples/shor_modexp.c */
+unsigned modexp(unsigned a, unsigned x, unsigned n)
+{
+    unsigned r = 1;
+    while (x) {
+        if (x &amp; 1)
+            r = r * a % n;
+        a = a * a % n;
+        x &gt;&gt;= 1;
+    }
+    return r;
+}
+</code></pre>
+<pre><code class="language-bash">python3 shor.py --N 15 --a 7
+</code></pre>
+<pre><code>modexp: 18 instructions; a = 7, N = 15; exponent register: t = 8 qubits (x = 0..255)
+CPU check: a^x mod N correct for all 256 exponents, 4..101 machine cycles, all inside the 9-bit model
+machine: W = 9, 12 instruction classes, 32 program slots, 101 cycles: 6588 qubits, 2445210 gates (1145340 Toffoli) per run of U
+circuit: H on x, U, copy, U^-1, inverse QFT: 6592 qubits, 4890480 gates
+after U: X0 = a^x mod N in all 256 branches, every branch halted, no trap
+after U^-1: exponent register restored: True; all 6580 work and history qubits back in their initial state: True
+measurement of x, exact probabilities (textbook value in brackets):
+    y =     0  P = 0.2500 (0.2500)  y/2^t = 0.0000  no order found
+    y =    64  P = 0.2500 (0.2500)  y/2^t = 0.2500  r = 4 -&gt; 15 = 3 x 5
+    y =   128  P = 0.2500 (0.2500)  y/2^t = 0.5000  r = 4 -&gt; 15 = 3 x 5
+    y =   192  P = 0.2500 (0.2500)  y/2^t = 0.7500  r = 4 -&gt; 15 = 3 x 5
+largest difference from the textbook distribution: 6.1e-16
+RESULT: 15 = 3 x 5   (order of 7 modulo 15: r = 4)
+</code></pre>
+<p>One run is:</p>
+<ol>
+<li><strong>H</strong> on the exponent qubits: all 2^t exponents at once.</li>
+<li><strong>U</strong>: the machine runs <code>modexp</code>. The loop runs once per bit of x, so the branches take different numbers of
+   cycles (4 to 101 here); the machine runs for the largest.</li>
+<li><strong>Copy</strong> the result into a fresh register (CNOT gates).</li>
+<li><strong>U⁻¹</strong>: the machine runs backwards; the exponent and every work and history qubit are restored.</li>
+<li><strong>Inverse QFT</strong> on the exponent qubits, then measure.</li>
+<li><strong>Classical:</strong> continued fractions turn y into the order r; gcd(a^(r/2) ± 1, N) gives the factors.</li>
+</ol>
+<div class="table"><table>
+<thead>
+<tr>
+<th>N</th>
+<th>a</th>
+<th>exponent qubits</th>
+<th>cycles</th>
+<th>qubits</th>
+<th>gates</th>
+<th>P(factors) per shot</th>
+<th>for a random y</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>15 = 3 × 5</td>
+<td>7</td>
+<td>8</td>
+<td>4–101</td>
+<td>6,592</td>
+<td>4.9 million</td>
+<td>0.750</td>
+<td>0.059</td>
+</tr>
+<tr>
+<td>21 = 3 × 7</td>
+<td>2</td>
+<td>9</td>
+<td>4–113</td>
+<td>7,496</td>
+<td>6.0 million</td>
+<td>0.623</td>
+<td>0.045</td>
+</tr>
+<tr>
+<td>33 = 3 × 11</td>
+<td>5</td>
+<td>11</td>
+<td>4–137</td>
+<td>9,480</td>
+<td>8.6 million</td>
+<td>0.679</td>
+<td>0.018</td>
+</tr>
+<tr>
+<td>35 = 5 × 7</td>
+<td>2</td>
+<td>11</td>
+<td>4–137</td>
+<td>9,480</td>
+<td>8.6 million</td>
+<td>0.706</td>
+<td>0.011</td>
+</tr>
+</tbody>
+</table></div>
+<p>Without <code>--a</code> the tool tries bases 2, 3, 4, ... as Shor's algorithm does: for N = 33, bases 2 and 4 find the order
+but no factor, and base 5 gives 3 × 11. <code>--cc gcc</code> and <code>-O 2</code> work; <code>-O0</code> does not, because it keeps locals in
+memory.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>binary</code></td>
+<td>a C file or object with <code>unsigned modexp(unsigned a, unsigned x, unsigned n)</code> (default: <code>examples/shor_modexp.c</code>)</td>
+</tr>
+<tr>
+<td><code>--N</code>, <code>--a</code></td>
+<td>the number (odd, composite, not a prime power) and the base</td>
+</tr>
+<tr>
+<td><code>--bits</code></td>
+<td>exponent qubits t (default: the smallest t with 2^t ≥ N²)</td>
+</tr>
+<tr>
+<td><code>--shots</code>, <code>--seed</code></td>
+<td>sampling</td>
+</tr>
+<tr>
+<td><code>--no-uncompute</code></td>
+<td>omit U⁻¹: the outcome becomes uniform, and the success rate drops to the last column above</td>
+</tr>
+<tr>
+<td><code>--full-state</code></td>
+<td>apply the inverse QFT to the whole state (slow; a cross-check)</td>
+</tr>
+<tr>
+<td><code>--entry</code>, <code>--cc</code>, <code>-O</code>, <code>--config</code>, <code>--json</code></td>
+<td>as for <code>grover.py</code></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Checked on every run:</strong> the CPU runs <code>modexp</code> for every exponent (correct, halts, inside the W-bit model);
+after U every branch holds the right value and has halted; after U⁻¹ every work qubit is back in its initial
+state; the exact outcome distribution equals the textbook distribution of order finding, computed independently
+with a classical FFT (<code>tests/test_shor.py</code>).</p>
+<h2 id="what-this-shows-and-what-it-does-not">What this shows, and what it does not</h2>
+<ul>
+<li>The oracle is the general square-and-multiply routine, compiled by an ordinary C compiler. Nothing in it uses
+  the order or the factors; the same binary serves every a and N that fit the register width.</li>
+<li>The numbers are tiny and everything is simulated exactly (<code>qcpu/sparsesim.py</code>); the circuits are far too large
+  for Qiskit Aer.</li>
+<li>It is not an efficient way to factor. A hand-built modular exponentiation for N = 15 needs about a dozen qubits;
+  the interpreter needs 6,592, almost all of them history. The speedup belongs to Shor's algorithm. What the
+  machine adds is that the classical part comes straight from compiled code.</li>
+<li>For circuits thousands of times smaller, build the function as its own circuit with qoracle:
+  <a href="qcpucc.html#two-modes-qcpu-or-qoracle"><code>__qcpu__</code> in qoracle mode</a>, and Q-ARM's <code>QPERIOD</code>
+  (<a href="../qarm/oracles.html#qperiod-qsimon-and-qbv">Oracle instructions</a>).</li>
+</ul></article>
+    <nav class="pager"><a class="prev" href="../quantum-cpu/machine.html"><span class="lbl">Previous</span>The machine</a><a class="next" href="../quantum-cpu/qcpucc.html"><span class="lbl">Next</span>__qcpu__ functions and qcpucc</a></nav>
+    <footer>Copyright 2026 Quantag IT Solutions GmbH · Apache License 2.0 ·
+      <a href="https://github.com/quantag/cpu-qpu/blob/main/docs/site/quantum-cpu/grover-shor.md" target="_blank" rel="noopener">Source of this page</a></footer>
+  </main>
+  <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li><a href="#grovers-search-groverpy">Grover's search: grover.py</a></li><li><a href="#shors-algorithm-shorpy">Shor's algorithm: shor.py</a></li><li><a href="#what-this-shows-and-what-it-does-not">What this shows, and what it does not</a></li></ul></nav>
+</div>
+<script>window.QDOCS_ROOT = "../";</script>
+<script src="../assets/search-index.js"></script>
+<script src="../assets/site.js"></script>
+</body>
+</html>

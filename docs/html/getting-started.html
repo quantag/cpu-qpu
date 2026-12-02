@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Getting started · cpu-qpu documentation</title>
+<meta name="description" content="There are two ways in:">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="top">
+  <button class="menu" aria-label="Menu" aria-expanded="false">&#9776;</button>
+  <a class="brand" href="index.html">cpu-qpu <span>docs</span></a>
+  <div class="search"><input type="search" placeholder="Search the docs" aria-label="Search" autocomplete="off">
+    <div class="results" hidden></div></div>
+  <a class="gh" href="https://github.com/quantag/cpu-qpu" target="_blank" rel="noopener">GitHub</a>
+</header>
+<div class="layout">
+  <aside class="sidebar"><div class="nav-section"><div class="nav-title">Start</div><ul><li><a href="index.html">Home</a></li><li><a href="getting-started.html" class="active" aria-current="page">Getting started</a></li><li><a href="concepts.html">Concepts</a></li></ul></div><div class="nav-section"><div class="nav-title">Quantum CPU</div><ul><li><a href="quantum-cpu/running-binaries.html">Running binaries on the quantum CPU</a></li><li><a href="quantum-cpu/machine.html">The machine</a></li><li><a href="quantum-cpu/grover-shor.html">Grover and Shor with compiled C</a></li><li><a href="quantum-cpu/qcpucc.html">__qcpu__ functions and qcpucc</a></li><li><a href="quantum-cpu/export-and-search.html">Oracles for quantum programs</a></li><li><a href="quantum-cpu/qcpu-run.html">On a real quantum computer</a></li><li><a href="quantum-cpu/dll.html">QPU libraries</a></li></ul></div><div class="nav-section"><div class="nav-title">Q-ARM</div><ul><li><a href="qarm/overview.html">Q-ARM overview</a></li><li><a href="qarm/oracles.html">Oracle instructions</a></li><li><a href="qarm/circuits.html">Circuits, random bytes and capabilities</a></li><li><a href="qarm/dynamic-circuits.html">Dynamic circuits</a></li><li><a href="qarm/vqe.html">VQE, QAOA and molecules</a></li><li><a href="qarm/evolution.html">Time evolution</a></li><li><a href="qarm/async.html">Asynchronous execution</a></li><li><a href="qarm/auto.html">QArmAuto</a></li><li><a href="qarm/patch.html">Patching built binaries</a></li><li><a href="qarm/x86-64.html">Q-ARM on x86-64</a></li><li><a href="qarm/v1.html">Q-ARM v1</a></li></ul></div><div class="nav-section"><div class="nav-title">Runtimes</div><ul><li><a href="runtimes/overview.html">Runtimes</a></li><li><a href="runtimes/qarm-run.html">qarm-run and qarm-cc</a></li><li><a href="runtimes/qarm-exec.html">qarm_exec.py</a></li><li><a href="runtimes/qemu.html">The QEMU plugin</a></li><li><a href="runtimes/libqarm.html">libqarm</a></li><li><a href="runtimes/backends.html">Backends</a></li><li><a href="runtimes/transpiler.html">The device compiler</a></li><li><a href="runtimes/writing-a-runtime.html">Writing a Q-ARM runtime</a></li></ul></div><div class="nav-section"><div class="nav-title">Reference</div><ul><li><a href="reference/isa.html">Q-ARM ISA 1.4 reference</a></li><li><a href="reference/c-api.html">C API</a></li><li><a href="reference/cli.html">Command-line tools</a></li><li><a href="reference/configuration.html">Configuration</a></li><li><a href="reference/examples.html">Examples</a></li><li><a href="reference/testing.html">Testing</a></li><li><a href="reference/benchmarks.html">Benchmarks</a></li><li><a href="reference/status.html">Status and limits</a></li><li><a href="reference/releases.html">Releases</a></li><li><a href="reference/glossary.html">Glossary</a></li></ul></div></aside>
+  <main>
+    <article><h1 id="getting-started">Getting started</h1>
+<p>There are two ways in:</p>
+<ul>
+<li><strong>Q-ARM only:</strong> install the release tarball or the container image. You get <code>qarm-cc</code> and <code>qarm-run</code>, QEMU with
+  the Q-ARM plugin, and the examples. Nothing to build.</li>
+<li><strong>Everything:</strong> clone the repository. You get the quantum CPU (<code>cpu_qpu.py</code>, <code>qcpucc</code>, <code>grover.py</code>, <code>shor.py</code>,
+  ...) and every Q-ARM runtime, including <code>qarm_exec.py</code> and libqarm.</li>
+</ul>
+<h2 id="install-q-arm-from-a-release">Install Q-ARM from a release</h2>
+<p>Each release (tag <code>v*</code>) has a tarball for Linux on x86-64 and ARM64, and a container image.</p>
+<p><strong>The tarball</strong> holds QEMU 10.2.4's user-mode emulators with plugins, the Q-ARM plugin with libqarm, the
+headers, the tools and the examples. It runs on Ubuntu 22.04+ and Debian 12+, and needs <code>libglib2.0-0</code>,
+<code>libcurl4</code> and <code>libgomp1</code>.</p>
+<pre><code class="language-bash">curl -fsSL https://github.com/quantag/cpu-qpu/releases/download/v1.4.1/qarm-v1.4.1-linux-$(uname -m).tar.gz | tar xz
+export PATH=$PWD/qarm-v1.4.1-linux-$(uname -m)/bin:$PATH
+qarm-run --info          # what it found: QEMU, the plugins, the oracle helper, the ISA version
+</code></pre>
+<p><strong>The image</strong>, <code>ghcr.io/quantag/qarm</code>, adds both cross compilers (AArch64 and x86-64), clang with the
+QArmAuto pass, and the oracle helper (qoracle). It runs wherever Docker does, macOS and Windows included.</p>
+<pre><code class="language-bash">docker run --rm -v &quot;$PWD:/work&quot; ghcr.io/quantag/qarm qarm-cc hello.c -o hello
+docker run --rm -v &quot;$PWD:/work&quot; ghcr.io/quantag/qarm qarm-run ./hello
+</code></pre>
+<p>The oracle instructions (<code>QSEARCH</code>, <code>QMIN</code> and the rest of the Oracle profile) build their oracles with
+qoracle, which is Python: <code>python3 -m pip install qoracle lief capstone numpy</code>. Without it, <code>qarm-run</code> does
+not claim those instructions, and programs take their classical paths. The image has it.</p>
+<h2 id="first-q-arm-program">First Q-ARM program</h2>
+<p><code>examples/qarm/codebreaker_search.c</code> solves a Code Breaker game with <code>qarm_search()</code>: Grover's search where a
+runtime exists, a loop where it does not.</p>
+<pre><code class="language-bash">qarm-cc examples/qarm/codebreaker_search.c -o codebreaker_search   # -O1, qarm.h's headers, -lm; AArch64 by default
+qarm-run --cpu ./codebreaker_search     # QEMU alone, as a plain CPU: the classical loop
+qarm-run ./codebreaker_search           # with the Q-ARM plugin: QSEARCH on the exact simulator
+</code></pre>
+<pre><code>searching classically on this CPU
+the secret code: BYRG
+...
+searching with Grover's search on the quantum coprocessor (Q-ARM)
+[qarm: QSEARCH consistent, 8 bits: Grover's search with a ...-qubit oracle from consistent's machine code ...]
+the secret code: BYRG
+</code></pre>
+<p>On an arm64 Mac or Linux machine the same file also runs directly: <code>./codebreaker_search</code>.</p>
+<p>More to try, all in <code>examples/qarm/</code>:</p>
+<pre><code class="language-bash">qarm-cc examples/qarm/h2_vqe.c -o h2_vqe &amp;&amp; qarm-run ./h2_vqe       # VQE: the H2 ground state, -1.137306 Ha
+qarm-cc examples/qarm/shor.c -o shor &amp;&amp; qarm-run ./shor             # QPERIOD: 15 and 21 factored
+qarm-cc examples/qarm/ghz.c -o ghz &amp;&amp; qarm-run ./ghz                # QCIRC, QRAND, QCAPS
+qarm-cc --auto examples/qarm/auto.c -o auto &amp;&amp; qarm-run ./auto      # QArmAuto: plain loops become QSEARCH and QMIN
+</code></pre>
+<h2 id="install-from-source">Install from source</h2>
+<p>Requirements: Python 3.10+, git, and a C compiler (clang, or gcc for AArch64, or both).</p>
+<p><strong>Linux (Ubuntu / Debian)</strong></p>
+<pre><code class="language-bash">sudo apt update
+sudo apt install -y python3 python3-venv git clang llvm gcc-aarch64-linux-gnu
+git clone https://github.com/quantag/cpu-qpu.git &amp;&amp; cd cpu-qpu
+python3 -m venv .venv &amp;&amp; source .venv/bin/activate
+pip install -r requirements.txt
+</code></pre>
+<p>On Fedora: <code>sudo dnf install clang llvm gcc-aarch64-linux-gnu python3 git</code>. On Arch Linux:
+<code>sudo pacman -S clang llvm aarch64-linux-gnu-gcc python git</code>.</p>
+<p><strong>macOS (Apple Silicon)</strong></p>
+<pre><code class="language-bash">xcode-select --install                                   # Apple clang compiles natively for arm64
+git clone https://github.com/quantag/cpu-qpu.git &amp;&amp; cd cpu-qpu
+python3 -m venv .venv &amp;&amp; source .venv/bin/activate &amp;&amp; pip install -r requirements.txt
+</code></pre>
+<p>For gcc: <code>brew install aarch64-elf-gcc</code>.</p>
+<p><strong>Windows (PowerShell)</strong></p>
+<pre><code class="language-powershell">winget install -e --id Python.Python.3.12
+winget install -e --id Git.Git
+winget install -e --id LLVM.LLVM
+$env:Path += &quot;;C:\Program Files\LLVM\bin&quot;                # the LLVM installer does not add itself to PATH
+[Environment]::SetEnvironmentVariable(&quot;Path&quot;, [Environment]::GetEnvironmentVariable(&quot;Path&quot;, &quot;User&quot;) + &quot;;C:\Program Files\LLVM\bin&quot;, &quot;User&quot;)
+git clone https://github.com/quantag/cpu-qpu.git; cd cpu-qpu
+py -m venv .venv; .venv\Scripts\Activate.ps1             # if blocked: Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
+pip install -r requirements.txt
+</code></pre>
+<p>For gcc on Windows, use the Arm GNU Toolchain, "AArch64 bare-metal (aarch64-none-elf)", from
+developer.arm.com, and add its <code>bin</code> folder to <code>PATH</code>. Alternatively, <code>wsl --install -d Ubuntu</code> and follow the
+Linux steps. In PowerShell, quote a pointer argument as <code>'&amp;0'</code>; in <code>cmd.exe</code> as <code>"&amp;0"</code>.</p>
+<p><code>requirements.txt</code> installs Qiskit 2, Qiskit Aer, qiskit-ibm-runtime, Unicorn (the CPU reference and
+<code>qarm_exec.py</code>'s emulator), LIEF, Capstone, and qoracle from GitHub. Optional extras: PySCF for
+<code>tools/qarm_molecule.py</code>, CUDA-Q for the <code>cudaq</code> backend.</p>
+<h2 id="first-quantum-cpu-program">First quantum-CPU program</h2>
+<p><code>examples/hello.c</code> is plain C: it prints a greeting and the prime factors of 84.</p>
+<p><strong>1. Compile it to an ARM64 object file.</strong></p>
+<pre><code class="language-bash">clang --target=aarch64-linux-gnu -O1 -fno-stack-protector -Iinclude -c examples/hello.c -o hello.o
+# or: aarch64-linux-gnu-gcc -O1 -fno-stack-protector -Iinclude -c examples/hello.c -o hello.o
+</code></pre>
+<p><code>-Iinclude</code> picks up the repository's small <code>include/stdio.h</code>: no system headers or libc are needed. Look at
+the machine code with <code>llvm-objdump -d hello.o</code>.</p>
+<p><strong>2. Run the binary on the quantum CPU.</strong></p>
+<pre><code class="language-bash">python3 cpu_qpu.py hello.o
+</code></pre>
+<pre><code>Hello from the QPU!
+84 = 2 2 3 7
+</code></pre>
+<p><strong>3. See what happened.</strong></p>
+<pre><code class="language-bash">python3 cpu_qpu.py hello.o -v
+</code></pre>
+<pre><code>Hello from the QPU!
+84 = 2 2 3 7
+------------------------------------------------------------
+MATCH: the QPU produced the same result as the CPU
+return value X0: CPU = 0, QPU = 0
+program output: CPU and QPU identical
+quantum machine: 525162 qubits, 28273824 gates (13643064 Toffoli), 228 steps, W = 12
+report: hello.main.report.md
+</code></pre>
+<p><code>cpu_qpu.py</code> also takes a <code>.c</code> file and compiles it itself: <code>python3 cpu_qpu.py examples/hello.c --arch riscv64</code>.</p>
+<h2 id="next-steps">Next steps</h2>
+<ul>
+<li>The quantum CPU in depth: <a href="quantum-cpu/running-binaries.html">Running binaries</a>, <a href="quantum-cpu/machine.html">The machine</a>.</li>
+<li>A program with some functions on the quantum CPU: <a href="quantum-cpu/qcpucc.html"><code>__qcpu__</code> and qcpucc</a>.</li>
+<li>Q-ARM in depth: <a href="qarm/overview.html">Overview</a>, then the instruction families.</li>
+<li>A real IBM device: copy <code>config.example.json</code> to <code>config.json</code>, add your API key
+  (<a href="reference/configuration.html">Configuration</a>), then <code>qarm-run -c config.json ./h2_vqe</code> or
+  <code>python3 qarm_exec.py --qpu tiny_search</code>.</li>
+</ul></article>
+    <nav class="pager"><a class="prev" href="index.html"><span class="lbl">Previous</span>cpu-qpu documentation</a><a class="next" href="concepts.html"><span class="lbl">Next</span>Concepts</a></nav>
+    <footer>Copyright 2026 Quantag IT Solutions GmbH · Apache License 2.0 ·
+      <a href="https://github.com/quantag/cpu-qpu/blob/main/docs/site/getting-started.md" target="_blank" rel="noopener">Source of this page</a></footer>
+  </main>
+  <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li><a href="#install-q-arm-from-a-release">Install Q-ARM from a release</a></li><li><a href="#first-q-arm-program">First Q-ARM program</a></li><li><a href="#install-from-source">Install from source</a></li><li><a href="#first-quantum-cpu-program">First quantum-CPU program</a></li><li><a href="#next-steps">Next steps</a></li></ul></nav>
+</div>
+<script>window.QDOCS_ROOT = "";</script>
+<script src="assets/search-index.js"></script>
+<script src="assets/site.js"></script>
+</body>
+</html>

@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Q-ARM ISA 1.4 reference · cpu-qpu documentation</title>
+<meta name="description" content="The compact reference of the Q-ARM instruction set, version 1.4 (2026-11-30). The normative text is docs/qarm_isa.md; the constants and layouts are include/qarm_isa.h (C99, self-contained). The specif">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="top">
+  <button class="menu" aria-label="Menu" aria-expanded="false">&#9776;</button>
+  <a class="brand" href="../index.html">cpu-qpu <span>docs</span></a>
+  <div class="search"><input type="search" placeholder="Search the docs" aria-label="Search" autocomplete="off">
+    <div class="results" hidden></div></div>
+  <a class="gh" href="https://github.com/quantag/cpu-qpu" target="_blank" rel="noopener">GitHub</a>
+</header>
+<div class="layout">
+  <aside class="sidebar"><div class="nav-section"><div class="nav-title">Start</div><ul><li><a href="../index.html">Home</a></li><li><a href="../getting-started.html">Getting started</a></li><li><a href="../concepts.html">Concepts</a></li></ul></div><div class="nav-section"><div class="nav-title">Quantum CPU</div><ul><li><a href="../quantum-cpu/running-binaries.html">Running binaries on the quantum CPU</a></li><li><a href="../quantum-cpu/machine.html">The machine</a></li><li><a href="../quantum-cpu/grover-shor.html">Grover and Shor with compiled C</a></li><li><a href="../quantum-cpu/qcpucc.html">__qcpu__ functions and qcpucc</a></li><li><a href="../quantum-cpu/export-and-search.html">Oracles for quantum programs</a></li><li><a href="../quantum-cpu/qcpu-run.html">On a real quantum computer</a></li><li><a href="../quantum-cpu/dll.html">QPU libraries</a></li></ul></div><div class="nav-section"><div class="nav-title">Q-ARM</div><ul><li><a href="../qarm/overview.html">Q-ARM overview</a></li><li><a href="../qarm/oracles.html">Oracle instructions</a></li><li><a href="../qarm/circuits.html">Circuits, random bytes and capabilities</a></li><li><a href="../qarm/dynamic-circuits.html">Dynamic circuits</a></li><li><a href="../qarm/vqe.html">VQE, QAOA and molecules</a></li><li><a href="../qarm/evolution.html">Time evolution</a></li><li><a href="../qarm/async.html">Asynchronous execution</a></li><li><a href="../qarm/auto.html">QArmAuto</a></li><li><a href="../qarm/patch.html">Patching built binaries</a></li><li><a href="../qarm/x86-64.html">Q-ARM on x86-64</a></li><li><a href="../qarm/v1.html">Q-ARM v1</a></li></ul></div><div class="nav-section"><div class="nav-title">Runtimes</div><ul><li><a href="../runtimes/overview.html">Runtimes</a></li><li><a href="../runtimes/qarm-run.html">qarm-run and qarm-cc</a></li><li><a href="../runtimes/qarm-exec.html">qarm_exec.py</a></li><li><a href="../runtimes/qemu.html">The QEMU plugin</a></li><li><a href="../runtimes/libqarm.html">libqarm</a></li><li><a href="../runtimes/backends.html">Backends</a></li><li><a href="../runtimes/transpiler.html">The device compiler</a></li><li><a href="../runtimes/writing-a-runtime.html">Writing a Q-ARM runtime</a></li></ul></div><div class="nav-section"><div class="nav-title">Reference</div><ul><li><a href="../reference/isa.html" class="active" aria-current="page">Q-ARM ISA 1.4 reference</a></li><li><a href="../reference/c-api.html">C API</a></li><li><a href="../reference/cli.html">Command-line tools</a></li><li><a href="../reference/configuration.html">Configuration</a></li><li><a href="../reference/examples.html">Examples</a></li><li><a href="../reference/testing.html">Testing</a></li><li><a href="../reference/benchmarks.html">Benchmarks</a></li><li><a href="../reference/status.html">Status and limits</a></li><li><a href="../reference/releases.html">Releases</a></li><li><a href="../reference/glossary.html">Glossary</a></li></ul></div></aside>
+  <main>
+    <article><h1 id="q-arm-isa-14-reference">Q-ARM ISA 1.4 reference</h1>
+<p>The compact reference of the Q-ARM instruction set, version 1.4 (2026-11-30). The normative text is
+<code>docs/qarm_isa.md</code>; the constants and layouts are <code>include/qarm_isa.h</code> (C99, self-contained). The specification is
+Apache-2.0.</p>
+<h2 id="roles">Roles</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Role</th>
+<th>What it is</th>
+<th>In this repository</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>program</td>
+<td>an AArch64 or x86-64 executable or library that contains Q-ARM packets</td>
+<td><code>examples/qarm/*.c</code></td>
+</tr>
+<tr>
+<td>library</td>
+<td>the code that emits packets and implements each instruction's classical path and checks</td>
+<td><code>include/qarm.h</code></td>
+</tr>
+<tr>
+<td>runtime</td>
+<td>anything that executes packets</td>
+<td><code>qarm_exec.py</code>, <code>runtime/qemu</code>, <code>runtime/minimal</code></td>
+</tr>
+<tr>
+<td>backend</td>
+<td>where a runtime sends quantum work</td>
+<td>libqarm: exact, simulator, IBM, QDMI</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="the-packet">The packet</h2>
+<p>Eight 32-bit little-endian words inside executable code:</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Word</th>
+<th>AArch64</th>
+<th>x86-64</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td><code>0x14000008</code> (<code>B .+32</code>), 4-byte aligned</td>
+<td>bytes <code>eb 1e 00 00</code> (<code>JMP .+32</code>), no alignment</td>
+<td>jump over the packet</td>
+</tr>
+<tr>
+<td>1</td>
+<td><code>0x4d524151</code></td>
+<td>the same</td>
+<td>the magic, "QARM"</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>V &lt;&lt; 24 | OP &lt;&lt; 16</code></td>
+<td>the same</td>
+<td>V = 2 (packet format), OP = opcode; bits 15..0 are 0</td>
+</tr>
+<tr>
+<td>3–7</td>
+<td>0</td>
+<td>the same</td>
+<td>reserved</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>A runtime recognizes a packet only where word 0 executes and words 1 and 2 match. Packets with V ≠ 2 (format 1 is
+  <a href="../qarm/v1.html">Q-ARM v1</a>) are left unexecuted.</li>
+<li>After a packet, execution continues after word 7, exactly as on a plain CPU.</li>
+</ul>
+<h2 id="registers">Registers</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>ISA</th>
+<th>AArch64</th>
+<th>x86-64</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>X0 (W0)</td>
+<td>x0</td>
+<td>RAX (EAX)</td>
+</tr>
+<tr>
+<td>X1, X2</td>
+<td>x1, x2</td>
+<td>RDI, RSI</td>
+</tr>
+<tr>
+<td>X3 (W3), X4 (W4)</td>
+<td>x3, x4</td>
+<td>RDX (EDX), RCX (ECX)</td>
+</tr>
+<tr>
+<td>X5</td>
+<td>x5</td>
+<td>R8</td>
+</tr>
+<tr>
+<td>D0, D1</td>
+<td>low 64 bits of v0, v1 (z0, z1 with SVE)</td>
+<td>low 64 bits of XMM0, XMM1</td>
+</tr>
+</tbody>
+</table></div>
+<p>Data is little-endian, LP64. Memory operands are virtual addresses in the program.</p>
+<h2 id="status-w0">Status: <code>W0</code></h2>
+<p>The library sets <code>X0 = 0</code> before every packet.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>W0</th>
+<th>Meaning</th>
+<th>The library</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>not executed: no runtime, an unassigned opcode, or a runtime that declines</td>
+<td>takes the classical path</td>
+</tr>
+<tr>
+<td>1</td>
+<td>executed; the outputs are valid</td>
+<td>runs the instruction's check, then returns the answer</td>
+</tr>
+<tr>
+<td>2</td>
+<td>the defined negative result ("none found") or a refusal</td>
+<td>returns the negative result or reports the refusal</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>QRAND</code> only: bytes from a simulator</td>
+<td>returns the bytes, marked pseudo-random</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>A runtime must not</strong> change any register but <code>X0</code> and the listed outputs, write memory outside the output buffers,
+or change the flags, <code>SP</code> or the control flow. An unknown opcode leaves <code>W0 = 0</code>, so a program always runs on an
+older runtime.</p>
+<h2 id="feature-bits">Feature bits</h2>
+<p><code>QAVAIL</code> returns them in <code>W1</code> (<code>qarm_features()</code>); <code>QCAPS</code> repeats them.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Bit</th>
+<th>Value</th>
+<th>Instructions</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>QARM_F_SEARCH</code></td>
+<td>1</td>
+<td><code>QSEARCH</code></td>
+</tr>
+<tr>
+<td><code>QARM_F_VQE</code></td>
+<td>2</td>
+<td><code>QVLOAD</code>, <code>QEXPECT</code>, <code>QEXPECTN</code>, <code>QGRAD</code>, <code>QSESSION</code>, <code>QVFREE</code></td>
+</tr>
+<tr>
+<td><code>QARM_F_MIN</code></td>
+<td>4</td>
+<td><code>QMIN</code></td>
+</tr>
+<tr>
+<td><code>QARM_F_COUNT</code></td>
+<td>8</td>
+<td><code>QCOUNT</code></td>
+</tr>
+<tr>
+<td><code>QARM_F_PERIOD</code></td>
+<td>16</td>
+<td><code>QPERIOD</code></td>
+</tr>
+<tr>
+<td><code>QARM_F_SIMON</code></td>
+<td>32</td>
+<td><code>QSIMON</code></td>
+</tr>
+<tr>
+<td><code>QARM_F_BV</code></td>
+<td>64</td>
+<td><code>QBV</code></td>
+</tr>
+<tr>
+<td><code>QARM_F_AMPEST</code></td>
+<td>128</td>
+<td><code>QAMPEST</code></td>
+</tr>
+<tr>
+<td><code>QARM_F_CIRC</code></td>
+<td>256</td>
+<td><code>QCIRC</code></td>
+</tr>
+<tr>
+<td><code>QARM_F_RAND</code></td>
+<td>512</td>
+<td><code>QRAND</code></td>
+</tr>
+<tr>
+<td><code>QARM_F_CAPS</code></td>
+<td>1024</td>
+<td><code>QCAPS</code></td>
+</tr>
+<tr>
+<td><code>QARM_F_VSAMPLE</code></td>
+<td>2048</td>
+<td><code>QVSAMPLE</code></td>
+</tr>
+<tr>
+<td><code>QARM_F_ASYNC</code></td>
+<td>4096</td>
+<td><code>QSUBMIT</code>, <code>QPOLL</code>, <code>QWAIT</code></td>
+</tr>
+<tr>
+<td><code>QARM_F_COLLISION</code></td>
+<td>8192</td>
+<td><code>QCOLLISION</code></td>
+</tr>
+<tr>
+<td><code>QARM_F_EVOLVE</code></td>
+<td>16384</td>
+<td><code>QEVOLVE</code> (1.1)</td>
+</tr>
+<tr>
+<td><code>QARM_F_LINDBLAD</code></td>
+<td>32768</td>
+<td><code>QLINDBLAD</code> (1.2)</td>
+</tr>
+<tr>
+<td><code>QARM_F_DCIRC</code></td>
+<td>65536</td>
+<td><code>QDCIRC</code> (1.3)</td>
+</tr>
+<tr>
+<td><code>QARM_F_PARITY</code></td>
+<td>131072</td>
+<td><code>PARITY</code> in a <code>QDCIRC</code> table (1.4)</td>
+</tr>
+</tbody>
+</table></div>
+<p>Bits 18–31 are reserved. A runtime that returns <code>W0 = 1</code> with <code>W1 = 0</code> predates feature bits and is treated as
+<code>QARM_F_SEARCH</code> only.</p>
+<h2 id="instructions">Instructions</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Opcode</th>
+<th>Name</th>
+<th>In</th>
+<th>Out</th>
+<th>Page</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0x10</td>
+<td><code>QAVAIL</code></td>
+<td>—</td>
+<td><code>W0 = 1</code>, <code>W1</code> = feature bits</td>
+<td><a href="../qarm/circuits.html#qcaps-what-the-coprocessor-is">Circuits</a></td>
+</tr>
+<tr>
+<td>0x11</td>
+<td><code>QSEARCH</code></td>
+<td><code>X1</code> = f, <code>W2</code> = bits</td>
+<td><code>W3</code> = x with f(x) = 1; <code>W0 = 2</code>: none found</td>
+<td><a href="../qarm/oracles.html">Oracles</a></td>
+</tr>
+<tr>
+<td>0x12</td>
+<td><code>QSUBMIT</code></td>
+<td><code>X1</code> = <code>qarm_request *</code></td>
+<td><code>W0 = 1</code> taken; 2 refused</td>
+<td><a href="../qarm/async.html">Async</a></td>
+</tr>
+<tr>
+<td>0x13</td>
+<td><code>QPOLL</code></td>
+<td><code>X1</code> = request</td>
+<td><code>W1</code> = state (1 done)</td>
+<td><a href="../qarm/async.html">Async</a></td>
+</tr>
+<tr>
+<td>0x14</td>
+<td><code>QWAIT</code></td>
+<td><code>X1</code> = request</td>
+<td><code>W0 = 1</code> once done</td>
+<td><a href="../qarm/async.html">Async</a></td>
+</tr>
+<tr>
+<td>0x15</td>
+<td><code>QMIN</code></td>
+<td><code>X1</code> = cost, <code>W2</code> = bits</td>
+<td><code>W3</code> = x, <code>W4</code> = cost(x)</td>
+<td><a href="../qarm/oracles.html">Oracles</a></td>
+</tr>
+<tr>
+<td>0x16</td>
+<td><code>QCOUNT</code></td>
+<td><code>X1</code> = f, <code>W2</code> = bits</td>
+<td><code>X3</code> = M̃, <code>D0</code> = ε</td>
+<td><a href="../qarm/oracles.html">Oracles</a></td>
+</tr>
+<tr>
+<td>0x17</td>
+<td><code>QAMPEST</code></td>
+<td><code>X1</code> = f, <code>W2</code> = bits, <code>W3</code> = value bits k</td>
+<td><code>D0</code> = μ̃, <code>D1</code> = ε</td>
+<td><a href="../qarm/oracles.html">Oracles</a></td>
+</tr>
+<tr>
+<td>0x18</td>
+<td><code>QPERIOD</code></td>
+<td><code>X1</code> = f, <code>W2</code> = bits</td>
+<td><code>W3</code> = r; <code>W0 = 2</code>: none found</td>
+<td><a href="../qarm/oracles.html#qperiod-qsimon-and-qbv">Oracles</a></td>
+</tr>
+<tr>
+<td>0x19</td>
+<td><code>QSIMON</code></td>
+<td><code>X1</code> = f, <code>W2</code> = bits</td>
+<td><code>W3</code> = s ≠ 0; <code>W0 = 2</code>: none</td>
+<td><a href="../qarm/oracles.html#qperiod-qsimon-and-qbv">Oracles</a></td>
+</tr>
+<tr>
+<td>0x1A</td>
+<td><code>QBV</code></td>
+<td><code>X1</code> = f, <code>W2</code> = bits</td>
+<td><code>W3</code> = s</td>
+<td><a href="../qarm/oracles.html#qperiod-qsimon-and-qbv">Oracles</a></td>
+</tr>
+<tr>
+<td>0x1B</td>
+<td><code>QCOLLISION</code></td>
+<td><code>X1</code> = f, <code>W2</code> = bits</td>
+<td><code>W3</code> = x, <code>W4</code> = y; <code>W0 = 2</code>: none</td>
+<td><a href="../qarm/oracles.html">Oracles</a></td>
+</tr>
+<tr>
+<td>0x1C</td>
+<td><code>QRAND</code></td>
+<td><code>X1</code> = buffer, <code>W2</code> = n</td>
+<td><code>W0 = 1</code> hardware, 3 simulator</td>
+<td><a href="../qarm/circuits.html">Circuits</a></td>
+</tr>
+<tr>
+<td>0x20</td>
+<td><code>QVLOAD</code></td>
+<td><code>X1</code> = Hamiltonian, <code>X2</code> = ansatz</td>
+<td><code>X3</code> = handle; <code>W0 = 2</code> refused</td>
+<td><a href="../qarm/vqe.html">VQE</a></td>
+</tr>
+<tr>
+<td>0x21</td>
+<td><code>QEXPECT</code></td>
+<td><code>X3</code> = handle, <code>X1</code> = θ, <code>W2</code> = shots</td>
+<td><code>D0</code> = E, <code>D1</code> = standard error</td>
+<td><a href="../qarm/vqe.html">VQE</a></td>
+</tr>
+<tr>
+<td>0x22</td>
+<td><code>QEXPECTN</code></td>
+<td><code>X3</code>, <code>X1</code> = k vectors, <code>W2</code> = k ≤ 4096, <code>X4</code> = out</td>
+<td>the k energies</td>
+<td><a href="../qarm/vqe.html">VQE</a></td>
+</tr>
+<tr>
+<td>0x23</td>
+<td><code>QGRAD</code></td>
+<td><code>X3</code>, <code>X1</code> = θ, <code>X4</code> = out</td>
+<td><code>D0</code> = E, the gradient</td>
+<td><a href="../qarm/vqe.html">VQE</a></td>
+</tr>
+<tr>
+<td>0x24</td>
+<td><code>QSESSION</code></td>
+<td><code>W1</code> = 1 open, 0 close</td>
+<td><code>W0 = 1</code> (advisory)</td>
+<td><a href="../qarm/vqe.html">VQE</a></td>
+</tr>
+<tr>
+<td>0x25</td>
+<td><code>QVSAMPLE</code></td>
+<td><code>X3</code>, <code>X1</code> = θ, <code>W2</code> = shots, <code>X4</code> = out</td>
+<td>outcomes in the Z basis</td>
+<td><a href="../qarm/vqe.html">VQE</a></td>
+</tr>
+<tr>
+<td>0x26</td>
+<td><code>QVFREE</code></td>
+<td><code>X3</code> = handle</td>
+<td><code>W0 = 1</code></td>
+<td><a href="../qarm/vqe.html">VQE</a></td>
+</tr>
+<tr>
+<td>0x27</td>
+<td><code>QEVOLVE</code></td>
+<td><code>X1</code> = <code>qarm_evolution *</code>, <code>X2</code> = out</td>
+<td>values, <code>D0</code> = ε, <code>D1</code> = σ, <code>W3</code> = method | order &lt;&lt; 8, <code>X4</code> = steps</td>
+<td><a href="../qarm/evolution.html">Evolution</a></td>
+</tr>
+<tr>
+<td>0x28</td>
+<td><code>QLINDBLAD</code></td>
+<td><code>X1</code> = <code>qarm_lindblad *</code>, <code>X2</code> = out</td>
+<td>as <code>QEVOLVE</code></td>
+<td><a href="../qarm/evolution.html#open-systems-qlindblad">Evolution</a></td>
+</tr>
+<tr>
+<td>0x29</td>
+<td><code>QDCIRC</code></td>
+<td><code>X1</code> = <code>qarm_dcircuit *</code>, <code>W2</code> = shots, <code>X3</code> = out</td>
+<td>each shot's classical register</td>
+<td><a href="../qarm/dynamic-circuits.html">Dynamic circuits</a></td>
+</tr>
+<tr>
+<td>0x30</td>
+<td><code>QCIRC</code></td>
+<td><code>X1</code> = <code>qarm_circuit *</code>, <code>W2</code> = shots, <code>X3</code> = out</td>
+<td>outcomes; <code>W0 = 2</code> refused</td>
+<td><a href="../qarm/circuits.html">Circuits</a></td>
+</tr>
+<tr>
+<td>0x31</td>
+<td><code>QCAPS</code></td>
+<td><code>X1</code> = <code>qarm_capabilities *</code></td>
+<td>the 64 bytes</td>
+<td><a href="../qarm/circuits.html#qcaps-what-the-coprocessor-is">Circuits</a></td>
+</tr>
+</tbody>
+</table></div>
+<p>Oracle instructions take 1 ≤ bits ≤ 31. Reserved: 0x2A–0x2F and 0x32–0x3F (future variational and circuit
+instructions), 0x00–0x0F and 0x40–0xFF; vendors may experiment in 0xF0–0xFF.</p>
+<h2 id="guarantees-and-checks">Guarantees and checks</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Instruction</th>
+<th>Guaranteed by the runtime</th>
+<th>Checked by the library (by calling the program's function)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>QSEARCH</code></td>
+<td>f(x) = 1; <code>W0 = 2</code> after O(√N) oracle calls (BBHT)</td>
+<td>f(x) = 1</td>
+</tr>
+<tr>
+<td><code>QMIN</code></td>
+<td>x is a least-cost argument with probability ≥ 1/2 per run (Dürr–Høyer)</td>
+<td>cost(x) = W4</td>
+</tr>
+<tr>
+<td><code>QCOUNT</code></td>
+<td>|M̃ − M| ≤ ε with probability ≥ 8/π²</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>QAMPEST</code></td>
+<td>|μ̃ − μ| ≤ ε with probability ≥ 8/π²</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>QPERIOD</code></td>
+<td>r &gt; 0 is the least period</td>
+<td>f(i) = f(i + r), i = 0…3</td>
+</tr>
+<tr>
+<td><code>QSIMON</code></td>
+<td>f(x) = f(x ⊕ s) for every x</td>
+<td>f(i) = f(i ⊕ s), i = 0…3</td>
+</tr>
+<tr>
+<td><code>QBV</code></td>
+<td>f(x) = s·x ⊕ c if f has that form</td>
+<td>four probe inputs</td>
+</tr>
+<tr>
+<td><code>QCOLLISION</code></td>
+<td>x ≠ y, f(x) = f(y); O(N^1/3) calls for a two-to-one f</td>
+<td>x ≠ y, f(x) = f(y)</td>
+</tr>
+<tr>
+<td><code>QEVOLVE</code>, <code>QLINDBLAD</code></td>
+<td>|v − exact| ≤ ε, a proven bound; with <code>steps = 0</code>, ε ≤ <code>eps</code> or refused</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>QDCIRC</code></td>
+<td>feed-forward within the shot on a device, or refused</td>
+<td>—</td>
+</tr>
+</tbody>
+</table></div>
+<p>When a check fails, the library takes the classical path. <code>W0 = 2</code> from an oracle instruction means nothing was found
+within the budget, not that nothing exists.</p>
+<h2 id="operands">Operands</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Table</th>
+<th>Size</th>
+<th>Page</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>qarm_pauli {u64 x, z; double c}</code>, <code>qarm_hamiltonian {u32 qubits, terms; double constant; const qarm_pauli *t}</code></td>
+<td>24, 24</td>
+<td><a href="../qarm/vqe.html#the-tables">VQE</a></td>
+</tr>
+<tr>
+<td><code>qarm_op {u8 kind, q0, q1, param; u32 reserved; double scale; u64 x, z}</code>, <code>qarm_ansatz {u32 qubits, params, ops, reserved; u64 init; const qarm_op *op}</code></td>
+<td>32, 32</td>
+<td><a href="../qarm/vqe.html#the-tables">VQE</a></td>
+</tr>
+<tr>
+<td><code>qarm_gate {u8 kind, q0, q1, q2; u32 reserved; double angle}</code>, <code>qarm_circuit {u32 qubits, gates; const qarm_gate *g}</code></td>
+<td>16, 16</td>
+<td><a href="../qarm/circuits.html">Circuits</a></td>
+</tr>
+<tr>
+<td><code>qarm_dcircuit {u32 qubits, gates, clbits, flags; const qarm_gate *g}</code></td>
+<td>24</td>
+<td><a href="../qarm/dynamic-circuits.html">Dynamic circuits</a></td>
+</tr>
+<tr>
+<td><code>qarm_capabilities {u32 version, features, qubits, flags; char backend[48]}</code></td>
+<td>64</td>
+<td><a href="../qarm/circuits.html#qcaps-what-the-coprocessor-is">Circuits</a></td>
+</tr>
+<tr>
+<td><code>qarm_request {u32 opcode, state; u64 x[6]; double d[2]; u64 ticket}</code></td>
+<td>80</td>
+<td><a href="../qarm/async.html">Async</a></td>
+</tr>
+<tr>
+<td><code>qarm_evolution</code>, <code>qarm_lindblad</code></td>
+<td>64, 72</td>
+<td><a href="../qarm/evolution.html">Evolution</a></td>
+</tr>
+</tbody>
+</table></div>
+<p>Pauli operators: P(x, z) = i^popcount(x &amp; z) · X^x · Z^z; qubit q is bit q, bit 0 least significant. Up to 64 qubits.</p>
+<p><strong>Function operands</strong> (<code>int f(int x)</code>; AAPCS64: x and the result in <code>W0</code>; System V: x in <code>EDI</code>, result in <code>EAX</code>):</p>
+<ul>
+<li>a leaf function: no calls, no system calls;</li>
+<li>writes no memory but its own stack frame;</li>
+<li>may read memory that does not change while the instruction runs (taken as it is when the instruction is issued);</li>
+<li>result depends only on x and that memory;</li>
+<li>no SIMD or floating-point instructions (<code>-O1</code>, helpers <code>always_inline</code>);</li>
+<li>may use its own stack frame (spills, local arrays indexed by x); on x86-64 no jump tables.</li>
+</ul>
+<p>A runtime's oracle must agree with f on every x; otherwise it declines. Phase oracles (f ∈ {0, 1}) serve <code>QSEARCH</code>,
+<code>QCOUNT</code> and <code>QBV</code>; compute oracles (the low 32 bits of f) serve <code>QMIN</code>, <code>QPERIOD</code>, <code>QSIMON</code>, <code>QAMPEST</code> and
+<code>QCOLLISION</code>.</p>
+<h2 id="profiles">Profiles</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Profile</th>
+<th>Instructions</th>
+<th>Feature bits</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Core</td>
+<td><code>QAVAIL</code>, <code>QCAPS</code></td>
+<td>1024</td>
+</tr>
+<tr>
+<td>Oracle</td>
+<td><code>QSEARCH</code>, <code>QMIN</code>, <code>QCOUNT</code>, <code>QAMPEST</code>, <code>QPERIOD</code>, <code>QSIMON</code>, <code>QBV</code>, <code>QCOLLISION</code></td>
+<td>1 4 8 16 32 64 128 8192</td>
+</tr>
+<tr>
+<td>Variational</td>
+<td><code>QVLOAD</code> … <code>QVFREE</code>, <code>QVSAMPLE</code></td>
+<td>2 2048</td>
+</tr>
+<tr>
+<td>Circuit</td>
+<td><code>QCIRC</code>, <code>QRAND</code></td>
+<td>256 512</td>
+</tr>
+<tr>
+<td>Async</td>
+<td><code>QSUBMIT</code>, <code>QPOLL</code>, <code>QWAIT</code></td>
+<td>4096</td>
+</tr>
+<tr>
+<td>Dynamics (1.1)</td>
+<td><code>QEVOLVE</code></td>
+<td>16384</td>
+</tr>
+<tr>
+<td>Open (1.2)</td>
+<td><code>QLINDBLAD</code></td>
+<td>32768</td>
+</tr>
+<tr>
+<td>Dynamic (1.3)</td>
+<td><code>QDCIRC</code></td>
+<td>65536</td>
+</tr>
+<tr>
+<td>Parity (1.4)</td>
+<td><code>PARITY</code> in <code>QDCIRC</code> tables</td>
+<td>131072</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>qarm_exec.py</code> and the QEMU plugin with its oracle helper implement all nine. Without the helper, the plugin
+implements all but Oracle. <code>runtime/minimal</code> implements Core and Circuit.</p>
+<h2 id="library-obligations">Library obligations</h2>
+<ul>
+<li><strong>Classical paths.</strong> For every instruction the library provides a classical implementation with the same
+  contract. A conforming program gives correct results on every AArch64 or x86-64 CPU, only slower.</li>
+<li><strong>Library functions</strong> built on the instructions (not part of the ISA): <code>qarm_evolve_n</code>, QAOA tables, L-BFGS and
+  SPSA.</li>
+<li><strong>Binary rewriters</strong> such as <code>tools/qarm_patch.py</code> emit packets for a program and take on the library's obligations:
+  the check and the classical path.</li>
+</ul>
+<h2 id="versions">Versions</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Version</th>
+<th>Date</th>
+<th>Added</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1.0</td>
+<td>2026-11-28</td>
+<td>22 instructions in five profiles; packets for AArch64 and x86-64; <code>qarm_isa.h</code>; the conformance program</td>
+</tr>
+<tr>
+<td>1.1</td>
+<td>2026-11-28</td>
+<td><code>QEVOLVE</code> (0x27), the Dynamics profile</td>
+</tr>
+<tr>
+<td>1.2</td>
+<td>2026-11-28</td>
+<td><code>QLINDBLAD</code> (0x28), the Open profile; <code>QEVOLVE</code>'s qDRIFT on measured backends</td>
+</tr>
+<tr>
+<td>1.2.1</td>
+<td>2026-11-29</td>
+<td>relaxed function operands: own stack frame, local arrays; memory read as it is at the call</td>
+</tr>
+<tr>
+<td>1.3</td>
+<td>2026-11-29</td>
+<td><code>QDCIRC</code> (0x29), the Dynamic profile</td>
+</tr>
+<tr>
+<td>1.4</td>
+<td>2026-11-30</td>
+<td><code>PARITY</code> (gate kind 19) in <code>QDCIRC</code> tables, the Parity profile</td>
+</tr>
+</tbody>
+</table></div>
+<p>Minor versions add instructions on reserved opcodes and feature bits; programs and runtimes of different minor
+versions work together. Major versions change the packet format byte. <code>include/qarm_isa.h</code> has
+<code>QARM_ISA_VERSION_MAJOR</code>, <code>QARM_ISA_VERSION_MINOR</code> and <code>QARM_ISA_PACKET_FORMAT</code>. Tags <code>isa-v1.0</code> … <code>isa-v1.4</code>
+mark the published versions.</p></article>
+    <nav class="pager"><a class="prev" href="../runtimes/writing-a-runtime.html"><span class="lbl">Previous</span>Writing a Q-ARM runtime</a><a class="next" href="../reference/c-api.html"><span class="lbl">Next</span>C API</a></nav>
+    <footer>Copyright 2026 Quantag IT Solutions GmbH · Apache License 2.0 ·
+      <a href="https://github.com/quantag/cpu-qpu/blob/main/docs/site/reference/isa.md" target="_blank" rel="noopener">Source of this page</a></footer>
+  </main>
+  <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li><a href="#roles">Roles</a></li><li><a href="#the-packet">The packet</a></li><li><a href="#registers">Registers</a></li><li><a href="#status-w0">Status: W0</a></li><li><a href="#feature-bits">Feature bits</a></li><li><a href="#instructions">Instructions</a></li><li><a href="#guarantees-and-checks">Guarantees and checks</a></li><li><a href="#operands">Operands</a></li><li><a href="#profiles">Profiles</a></li><li><a href="#library-obligations">Library obligations</a></li><li><a href="#versions">Versions</a></li></ul></nav>
+</div>
+<script>window.QDOCS_ROOT = "../";</script>
+<script src="../assets/search-index.js"></script>
+<script src="../assets/site.js"></script>
+</body>
+</html>

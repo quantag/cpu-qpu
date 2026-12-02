@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C API · cpu-qpu documentation</title>
+<meta name="description" content="All headers are in include/. They are header-only C (C99), usable from C++ as well.">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="top">
+  <button class="menu" aria-label="Menu" aria-expanded="false">&#9776;</button>
+  <a class="brand" href="../index.html">cpu-qpu <span>docs</span></a>
+  <div class="search"><input type="search" placeholder="Search the docs" aria-label="Search" autocomplete="off">
+    <div class="results" hidden></div></div>
+  <a class="gh" href="https://github.com/quantag/cpu-qpu" target="_blank" rel="noopener">GitHub</a>
+</header>
+<div class="layout">
+  <aside class="sidebar"><div class="nav-section"><div class="nav-title">Start</div><ul><li><a href="../index.html">Home</a></li><li><a href="../getting-started.html">Getting started</a></li><li><a href="../concepts.html">Concepts</a></li></ul></div><div class="nav-section"><div class="nav-title">Quantum CPU</div><ul><li><a href="../quantum-cpu/running-binaries.html">Running binaries on the quantum CPU</a></li><li><a href="../quantum-cpu/machine.html">The machine</a></li><li><a href="../quantum-cpu/grover-shor.html">Grover and Shor with compiled C</a></li><li><a href="../quantum-cpu/qcpucc.html">__qcpu__ functions and qcpucc</a></li><li><a href="../quantum-cpu/export-and-search.html">Oracles for quantum programs</a></li><li><a href="../quantum-cpu/qcpu-run.html">On a real quantum computer</a></li><li><a href="../quantum-cpu/dll.html">QPU libraries</a></li></ul></div><div class="nav-section"><div class="nav-title">Q-ARM</div><ul><li><a href="../qarm/overview.html">Q-ARM overview</a></li><li><a href="../qarm/oracles.html">Oracle instructions</a></li><li><a href="../qarm/circuits.html">Circuits, random bytes and capabilities</a></li><li><a href="../qarm/dynamic-circuits.html">Dynamic circuits</a></li><li><a href="../qarm/vqe.html">VQE, QAOA and molecules</a></li><li><a href="../qarm/evolution.html">Time evolution</a></li><li><a href="../qarm/async.html">Asynchronous execution</a></li><li><a href="../qarm/auto.html">QArmAuto</a></li><li><a href="../qarm/patch.html">Patching built binaries</a></li><li><a href="../qarm/x86-64.html">Q-ARM on x86-64</a></li><li><a href="../qarm/v1.html">Q-ARM v1</a></li></ul></div><div class="nav-section"><div class="nav-title">Runtimes</div><ul><li><a href="../runtimes/overview.html">Runtimes</a></li><li><a href="../runtimes/qarm-run.html">qarm-run and qarm-cc</a></li><li><a href="../runtimes/qarm-exec.html">qarm_exec.py</a></li><li><a href="../runtimes/qemu.html">The QEMU plugin</a></li><li><a href="../runtimes/libqarm.html">libqarm</a></li><li><a href="../runtimes/backends.html">Backends</a></li><li><a href="../runtimes/transpiler.html">The device compiler</a></li><li><a href="../runtimes/writing-a-runtime.html">Writing a Q-ARM runtime</a></li></ul></div><div class="nav-section"><div class="nav-title">Reference</div><ul><li><a href="../reference/isa.html">Q-ARM ISA 1.4 reference</a></li><li><a href="../reference/c-api.html" class="active" aria-current="page">C API</a></li><li><a href="../reference/cli.html">Command-line tools</a></li><li><a href="../reference/configuration.html">Configuration</a></li><li><a href="../reference/examples.html">Examples</a></li><li><a href="../reference/testing.html">Testing</a></li><li><a href="../reference/benchmarks.html">Benchmarks</a></li><li><a href="../reference/status.html">Status and limits</a></li><li><a href="../reference/releases.html">Releases</a></li><li><a href="../reference/glossary.html">Glossary</a></li></ul></div></aside>
+  <main>
+    <article><h1 id="c-api">C API</h1>
+<p>All headers are in <code>include/</code>. They are header-only C (C99), usable from C++ as well.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Header</th>
+<th>For</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>qarm.h</code></td>
+<td>the Q-ARM instructions with their classical paths</td>
+</tr>
+<tr>
+<td><code>qarm_isa.h</code></td>
+<td>the ISA's constants and table layouts (normative, self-contained)</td>
+</tr>
+<tr>
+<td><code>qarm_sv.h</code></td>
+<td>the exact state vector: the classical path of VQE, circuits, dynamic circuits, evolution</td>
+</tr>
+<tr>
+<td><code>qarm_opt.h</code></td>
+<td>optimizers: L-BFGS and SPSA</td>
+</tr>
+<tr>
+<td><code>qarm_auto.h</code></td>
+<td><code>QARM_AUTO</code>, <code>QARM_ESTIMATE</code>, <code>qarm_auto_error()</code> for the QArmAuto pass</td>
+</tr>
+<tr>
+<td><code>qarm_rt.h</code></td>
+<td>libqarm's entry points (used by <code>qarm.h</code> with <code>-DQARM_RUNTIME</code>)</td>
+</tr>
+<tr>
+<td><code>qarm.inc</code></td>
+<td>assembler macros for <a href="../qarm/v1.html">Q-ARM v1</a></td>
+</tr>
+<tr>
+<td><code>runtime/qcpu.h</code></td>
+<td><code>__qcpu__</code> functions for qcpucc (<a href="../quantum-cpu/qcpucc.html">qcpucc</a>)</td>
+</tr>
+<tr>
+<td><code>runtime/qpu_dll.h</code></td>
+<td>the quantum CPU as a library (<a href="../quantum-cpu/dll.html">DLL</a>)</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="qarmh-discovery"><code>qarm.h</code>: discovery</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Returns</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>int qarm_available(void)</code></td>
+<td>1 under a runtime, 0 on a plain CPU (<code>QAVAIL</code>)</td>
+</tr>
+<tr>
+<td><code>int qarm_features(void)</code></td>
+<td>the runtime's feature bits; 0 on a plain CPU</td>
+</tr>
+<tr>
+<td><code>int qarm_caps(qarm_capabilities *caps)</code></td>
+<td><code>QCAPS</code>: version, features, qubits, flags, backend name</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="qarmh-oracle-instructions"><code>qarm.h</code>: oracle instructions</h2>
+<p>The function argument <code>f</code> / <code>cost</code> / <code>g</code> is an <code>int (*)(int)</code> that meets the
+<a href="isa.html#operands">function-operand rules</a>. On a plain CPU each call takes its classical path.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Instruction</th>
+<th>Returns</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>int qarm_search(f, bits, int *x)</code></td>
+<td><code>QSEARCH</code></td>
+<td>1 and x with f(x) = 1 (checked); 0: none found (on a CPU: none exists; on the coprocessor: within the budget of about 4.5·√N calls)</td>
+</tr>
+<tr>
+<td><code>int qarm_search_how(f, bits, int *x, int *how)</code></td>
+<td><code>QSEARCH</code></td>
+<td>as <code>qarm_search</code>, and which path answered: <code>QARM_HOW_COPROCESSOR</code>, <code>QARM_HOW_BUDGET</code>, <code>QARM_HOW_CLASSICAL</code>, <code>QARM_HOW_RECHECKED</code></td>
+</tr>
+<tr>
+<td><code>int qarm_min(cost, bits, int *x, int *value)</code></td>
+<td><code>QMIN</code></td>
+<td>an x with the least signed cost, and its cost (checked); least with probability ≥ 1/2 on the coprocessor</td>
+</tr>
+<tr>
+<td><code>long qarm_count(f, bits, double *err)</code></td>
+<td><code>QCOUNT</code></td>
+<td>the number of x with f(x) = 1, and its error bound (0 when counted classically)</td>
+</tr>
+<tr>
+<td><code>double qarm_mean(g, bits, int k, double *err)</code></td>
+<td><code>QAMPEST</code></td>
+<td>the mean of g(x) ∈ 0 … 2^k − 1 over all x, and its error bound</td>
+</tr>
+<tr>
+<td><code>int qarm_period(f, bits, int *r)</code></td>
+<td><code>QPERIOD</code></td>
+<td>1 and the least period r (probed on f(0..3)); 0: none found</td>
+</tr>
+<tr>
+<td><code>int qarm_simon(f, bits, int *s)</code></td>
+<td><code>QSIMON</code></td>
+<td>1 and s ≠ 0 with f(x) = f(x ⊕ s) (probed); 0: none</td>
+</tr>
+<tr>
+<td><code>int qarm_bv(f, bits, int *s)</code></td>
+<td><code>QBV</code></td>
+<td>1 and s with f(x) = s·x mod 2 (+ c), one query (probed)</td>
+</tr>
+<tr>
+<td><code>int qarm_collision(f, bits, int *x, int *y)</code></td>
+<td><code>QCOLLISION</code></td>
+<td>1 and x ≠ y with f(x) = f(y) (checked); 0: none found</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="qarmh-circuits-and-randomness"><code>qarm.h</code>: circuits and randomness</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Instruction</th>
+<th>Returns</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>int qarm_run(const qarm_circuit *c, int shots, uint64_t *samples)</code></td>
+<td><code>QCIRC</code></td>
+<td>1 coprocessor, 0 simulated here, −1 refused; <code>samples[i]</code> bit q = qubit q</td>
+</tr>
+<tr>
+<td><code>int qarm_drun(const qarm_dcircuit *c, int shots, uint64_t *out)</code></td>
+<td><code>QDCIRC</code></td>
+<td>1, 0 or −1; <code>out[i]</code> = shot i's classical register</td>
+</tr>
+<tr>
+<td><code>int qarm_rand(void *buf, int n)</code></td>
+<td><code>QRAND</code></td>
+<td>1: bytes measured on quantum hardware; 0: pseudo-random</td>
+</tr>
+</tbody>
+</table></div>
+<p>Helpers: <code>QARM_IF(lo, n, v)</code>, <code>QARM_IF_BIT(b, v)</code> (conditions), <code>QARM_PARITY(dst, shift, mask, cond)</code> (a parity gate).</p>
+<h2 id="qarmh-variational-and-evolution"><code>qarm.h</code>: variational and evolution</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Instruction</th>
+<th>Returns</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>int qarm_vqe_load(const qarm_hamiltonian *h, const qarm_ansatz *a, qarm_vqe *v)</code></td>
+<td><code>QVLOAD</code></td>
+<td>1 coprocessor, 0 classical, −1 refused (reason on stderr)</td>
+</tr>
+<tr>
+<td><code>double qarm_expect(qarm_vqe *v, const double *theta, double *err)</code></td>
+<td><code>QEXPECT</code></td>
+<td>E(θ) and its standard error</td>
+</tr>
+<tr>
+<td><code>int qarm_expect_n(qarm_vqe *v, const double *thetas, int k, double *e)</code></td>
+<td><code>QEXPECTN</code></td>
+<td>k energies, one job on a QPU</td>
+</tr>
+<tr>
+<td><code>double qarm_grad(qarm_vqe *v, const double *theta, double *grad)</code></td>
+<td><code>QGRAD</code></td>
+<td>E(θ), and the gradient in <code>grad</code></td>
+</tr>
+<tr>
+<td><code>int qarm_vsample(qarm_vqe *v, const double *theta, int shots, uint64_t *s)</code></td>
+<td><code>QVSAMPLE</code></td>
+<td>1, 0 or −1; bitstrings of |ψ(θ)⟩</td>
+</tr>
+<tr>
+<td><code>int qarm_session(int open)</code></td>
+<td><code>QSESSION</code></td>
+<td>reserve a QPU for a loop (1), release it (0)</td>
+</tr>
+<tr>
+<td><code>void qarm_vqe_free(qarm_vqe *v)</code></td>
+<td><code>QVFREE</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>int qarm_evolve(const qarm_evolution *e, double *out, qarm_evolve_info *info)</code></td>
+<td><code>QEVOLVE</code></td>
+<td>1, 0 or −1; <code>info</code>: bound, err, method, order, steps</td>
+</tr>
+<tr>
+<td><code>int qarm_evolve_open(const qarm_lindblad *l, double *out, qarm_evolve_info *info)</code></td>
+<td><code>QLINDBLAD</code></td>
+<td>as <code>qarm_evolve</code></td>
+</tr>
+<tr>
+<td><code>int qarm_evolve_n(h, o, init, t, k, steps, ops, cap, out)</code></td>
+<td><code>QVLOAD</code> + <code>QEXPECTN</code></td>
+<td>Trotter evolution on the 1.0 instructions, no bound</td>
+</tr>
+<tr>
+<td><code>uint32_t qarm_trotter(h, steps, init, ops, cap, qarm_ansatz *a)</code></td>
+<td>—</td>
+<td>exp(−iHt) as an ansatz table, θ₀ = t / steps</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>QARM_VQE_MAX_QUBITS</code> (default 12) sizes the classical path's static buffers.</p>
+<h2 id="qarmh-asynchronous"><code>qarm.h</code>: asynchronous</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Returns</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>qarm_job *qarm_expect_n_async(qarm_vqe *v, const double *thetas, int k)</code></td>
+<td>a job; on a QPU now in the queue (<code>thetas</code> must stay valid until the wait)</td>
+</tr>
+<tr>
+<td><code>int qarm_job_ready(qarm_job *j)</code></td>
+<td>1 done, 0 not yet, −1 failed; never waits</td>
+</tr>
+<tr>
+<td><code>int qarm_job_wait(qarm_job *j, double *e, double *err)</code></td>
+<td>the k energies (<code>err</code> may be NULL); frees the job; 1 or −1</td>
+</tr>
+<tr>
+<td><code>int qarm_submit(qarm_request *r)</code>, <code>int qarm_poll(qarm_request *r)</code>, <code>void qarm_wait(qarm_request *r)</code></td>
+<td>any instruction as a request (packet builds; <code>QARM_HAVE_SUBMIT</code>)</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="qarm_opth"><code>qarm_opt.h</code></h2>
+<pre><code class="language-c">double qarm_minimize(qarm_vqe *v, double *theta, int max_iterations, double gradient_tolerance,
+                     qarm_report_fn report, void *user);            /* L-BFGS, for exact energies */
+qarm_spsa_options o = QARM_SPSA_DEFAULTS;
+double qarm_spsa(qarm_vqe *v, double *theta, const qarm_spsa_options *o,
+                 qarm_report_fn report, void *user);                /* SPSA, for measured energies */
+typedef void (*qarm_report_fn)(int iteration, double energy, double gradient_norm, void *user);
+</code></pre>
+<div class="table"><table>
+<thead>
+<tr>
+<th><code>qarm_spsa_options</code> field</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>iterations</code></td>
+<td>150</td>
+<td>gradient steps</td>
+</tr>
+<tr>
+<td><code>resamplings</code></td>
+<td>2</td>
+<td>random directions per step (2 × this energies per job)</td>
+</tr>
+<tr>
+<td><code>a</code>, <code>c</code></td>
+<td>0 (calibrated), 0.05</td>
+<td>step sizes a/(k+1+A)^α and c/(k+1)^γ</td>
+</tr>
+<tr>
+<td><code>A</code>, <code>alpha</code>, <code>gamma</code></td>
+<td>−1 (10% of the iterations), 0.602, 0.101</td>
+<td></td>
+</tr>
+<tr>
+<td><code>target_step</code></td>
+<td>0.02</td>
+<td>the calibration's first step per parameter</td>
+</tr>
+<tr>
+<td><code>calibration</code></td>
+<td>8</td>
+<td>random directions for the calibration batch</td>
+</tr>
+<tr>
+<td><code>average_last</code></td>
+<td>25</td>
+<td>the result is the mean of the last iterates, measured once more</td>
+</tr>
+<tr>
+<td><code>seed</code></td>
+<td>1</td>
+<td>the random directions: the same run on every runtime</td>
+</tr>
+</tbody>
+</table></div>
+<p>Up to <code>QARM_OPT_MAX_PARAMS</code> (256) parameters. Static arrays, no <code>malloc</code>, so both run under <code>qarm_exec.py</code>.</p>
+<h2 id="qarm_autoh"><code>qarm_auto.h</code></h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>QARM_AUTO</code></td>
+<td>a function whose search and minimum loops may go to the coprocessor</td>
+</tr>
+<tr>
+<td><code>QARM_ESTIMATE</code></td>
+<td>the same, and counts and sums as estimates</td>
+</tr>
+<tr>
+<td><code>double qarm_auto_error(void)</code></td>
+<td>the error bound of the last count or sum; 0 when the loop ran exactly</td>
+</tr>
+</tbody>
+</table></div>
+<p>With GCC the marks are empty. See <a href="../qarm/auto.html">QArmAuto</a>.</p>
+<h2 id="qarm_svh"><code>qarm_sv.h</code></h2>
+<p>The reference implementation of the classical paths, reused by libqarm and by runtimes:</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>qarm_sv_gate_ok</code>, <code>qarm_sv_circuit</code>, <code>qarm_sv_lower</code></td>
+<td>check, run and lower <code>QCIRC</code> tables</td>
+</tr>
+<tr>
+<td><code>qarm_sv_dcheck</code>, <code>qarm_sv_dynamic</code>, <code>qarm_sv_dwork</code>, <code>qarm_sv_parity_mask</code></td>
+<td><code>QDCIRC</code> refusals, trajectories, cost, parity</td>
+</tr>
+<tr>
+<td><code>qarm_sv_prepare</code>, <code>qarm_sv_energy</code>, <code>qarm_sv_grad</code></td>
+<td>ansatz state, energy, adjoint gradient</td>
+</tr>
+<tr>
+<td><code>qarm_ev_check</code>, <code>qarm_ev_plan</code>, <code>qarm_sv_evolve</code>, <code>qarm_ev_steps_table</code></td>
+<td><code>QEVOLVE</code>: refusals, plan with bound, run, product formula as a table</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>QARM_SV_CACHE_MB</code> (default 1024) and OpenMP (<code>-fopenmp</code>) are described in
+<a href="../qarm/vqe.html#the-state-vector-includeqarm_svh">VQE</a>.</p>
+<h2 id="quantum-cpu-qcpuh">Quantum CPU (<code>qcpu.h</code>)</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>__qcpu__</code></td>
+<td>marks a function that runs on the quantum CPU or as a qoracle circuit</td>
+</tr>
+<tr>
+<td><code>QCPU_IN(n)</code>, <code>QCPU_OUT(n)</code>, <code>QCPU_INOUT(n)</code></td>
+<td>buffer parameters</td>
+</tr>
+<tr>
+<td><code>QCPU_BITS(n)</code>, <code>QCPU_SBITS(n)</code>, <code>QCPU_RESULT_BITS(n)</code></td>
+<td>widths for qoracle</td>
+</tr>
+<tr>
+<td><code>int qcpu_search(f, bits, int *x)</code></td>
+<td>Grover's search with a <code>__qcpu__</code> predicate</td>
+</tr>
+<tr>
+<td><code>qcpu_status_name()</code> and the <code>QCPU_*</code> statuses</td>
+<td>call status</td>
+</tr>
+</tbody>
+</table></div>
+<p>See <a href="../quantum-cpu/qcpucc.html">qcpucc</a> and <a href="../quantum-cpu/export-and-search.html">Export and search</a>.</p></article>
+    <nav class="pager"><a class="prev" href="../reference/isa.html"><span class="lbl">Previous</span>Q-ARM ISA 1.4 reference</a><a class="next" href="../reference/cli.html"><span class="lbl">Next</span>Command-line tools</a></nav>
+    <footer>Copyright 2026 Quantag IT Solutions GmbH · Apache License 2.0 ·
+      <a href="https://github.com/quantag/cpu-qpu/blob/main/docs/site/reference/c-api.md" target="_blank" rel="noopener">Source of this page</a></footer>
+  </main>
+  <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li><a href="#qarmh-discovery">qarm.h: discovery</a></li><li><a href="#qarmh-oracle-instructions">qarm.h: oracle instructions</a></li><li><a href="#qarmh-circuits-and-randomness">qarm.h: circuits and randomness</a></li><li><a href="#qarmh-variational-and-evolution">qarm.h: variational and evolution</a></li><li><a href="#qarmh-asynchronous">qarm.h: asynchronous</a></li><li><a href="#qarm_opth">qarm_opt.h</a></li><li><a href="#qarm_autoh">qarm_auto.h</a></li><li><a href="#qarm_svh">qarm_sv.h</a></li><li><a href="#quantum-cpu-qcpuh">Quantum CPU (qcpu.h)</a></li></ul></nav>
+</div>
+<script>window.QDOCS_ROOT = "../";</script>
+<script src="../assets/search-index.js"></script>
+<script src="../assets/site.js"></script>
+</body>
+</html>

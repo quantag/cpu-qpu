@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The machine · cpu-qpu documentation</title>
+<meta name="description" content="The quantum CPU is one fixed reversible circuit of X, CNOT, Toffoli and Fredkin gates. For AArch64 it has program memory, a program counter, fetch, a decoder for 27 A64 instruction classes, 31 registe">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="top">
+  <button class="menu" aria-label="Menu" aria-expanded="false">&#9776;</button>
+  <a class="brand" href="../index.html">cpu-qpu <span>docs</span></a>
+  <div class="search"><input type="search" placeholder="Search the docs" aria-label="Search" autocomplete="off">
+    <div class="results" hidden></div></div>
+  <a class="gh" href="https://github.com/quantag/cpu-qpu" target="_blank" rel="noopener">GitHub</a>
+</header>
+<div class="layout">
+  <aside class="sidebar"><div class="nav-section"><div class="nav-title">Start</div><ul><li><a href="../index.html">Home</a></li><li><a href="../getting-started.html">Getting started</a></li><li><a href="../concepts.html">Concepts</a></li></ul></div><div class="nav-section"><div class="nav-title">Quantum CPU</div><ul><li><a href="../quantum-cpu/running-binaries.html">Running binaries on the quantum CPU</a></li><li><a href="../quantum-cpu/machine.html" class="active" aria-current="page">The machine</a></li><li><a href="../quantum-cpu/grover-shor.html">Grover and Shor with compiled C</a></li><li><a href="../quantum-cpu/qcpucc.html">__qcpu__ functions and qcpucc</a></li><li><a href="../quantum-cpu/export-and-search.html">Oracles for quantum programs</a></li><li><a href="../quantum-cpu/qcpu-run.html">On a real quantum computer</a></li><li><a href="../quantum-cpu/dll.html">QPU libraries</a></li></ul></div><div class="nav-section"><div class="nav-title">Q-ARM</div><ul><li><a href="../qarm/overview.html">Q-ARM overview</a></li><li><a href="../qarm/oracles.html">Oracle instructions</a></li><li><a href="../qarm/circuits.html">Circuits, random bytes and capabilities</a></li><li><a href="../qarm/dynamic-circuits.html">Dynamic circuits</a></li><li><a href="../qarm/vqe.html">VQE, QAOA and molecules</a></li><li><a href="../qarm/evolution.html">Time evolution</a></li><li><a href="../qarm/async.html">Asynchronous execution</a></li><li><a href="../qarm/auto.html">QArmAuto</a></li><li><a href="../qarm/patch.html">Patching built binaries</a></li><li><a href="../qarm/x86-64.html">Q-ARM on x86-64</a></li><li><a href="../qarm/v1.html">Q-ARM v1</a></li></ul></div><div class="nav-section"><div class="nav-title">Runtimes</div><ul><li><a href="../runtimes/overview.html">Runtimes</a></li><li><a href="../runtimes/qarm-run.html">qarm-run and qarm-cc</a></li><li><a href="../runtimes/qarm-exec.html">qarm_exec.py</a></li><li><a href="../runtimes/qemu.html">The QEMU plugin</a></li><li><a href="../runtimes/libqarm.html">libqarm</a></li><li><a href="../runtimes/backends.html">Backends</a></li><li><a href="../runtimes/transpiler.html">The device compiler</a></li><li><a href="../runtimes/writing-a-runtime.html">Writing a Q-ARM runtime</a></li></ul></div><div class="nav-section"><div class="nav-title">Reference</div><ul><li><a href="../reference/isa.html">Q-ARM ISA 1.4 reference</a></li><li><a href="../reference/c-api.html">C API</a></li><li><a href="../reference/cli.html">Command-line tools</a></li><li><a href="../reference/configuration.html">Configuration</a></li><li><a href="../reference/examples.html">Examples</a></li><li><a href="../reference/testing.html">Testing</a></li><li><a href="../reference/benchmarks.html">Benchmarks</a></li><li><a href="../reference/status.html">Status and limits</a></li><li><a href="../reference/releases.html">Releases</a></li><li><a href="../reference/glossary.html">Glossary</a></li></ul></div></aside>
+  <main>
+    <article><h1 id="the-machine">The machine</h1>
+<p>The quantum CPU is <strong>one fixed reversible circuit</strong> of X, CNOT, Toffoli and Fredkin gates. For AArch64 it has
+program memory, a program counter, fetch, a decoder for 27 A64 instruction classes, 31 registers and SP, NZCV
+flags, data memory with a stack, an ALU (adder, barrel shifter, multiplier, divider, bitmask decoder), and a
+branch unit with calls and returns. The binary is not compiled into the circuit: its instruction words are the
+initial state of the program-memory qubits.</p>
+<h2 id="one-machine-cycle">One machine cycle</h2>
+<p>Every cycle is the same reversible block:</p>
+<ol>
+<li><strong>Fetch.</strong> <code>IR ^= MEM[PC]</code>: the program slot is selected by a binary decoder of the PC qubits.</li>
+<li><strong>Decode.</strong> One-hot class flags from the bit patterns of IR, all gated by a <code>running</code> qubit.</li>
+<li><strong>Execute.</strong> Register-file reads are multiplexers on the Rn, Rm and Rt fields. Then the ALU: a ripple adder
+   with flags, a barrel shifter, a shift-add multiplier, a restoring divider, the logical bitmask decoder,
+   condition evaluation and address generation.</li>
+<li><strong>Copy out, then uncompute.</strong> The cycle's results are copied into fresh per-step registers, and the whole
+   compute block runs backwards, so every scratch qubit returns to |0⟩.</li>
+<li><strong>Commit.</strong> Controlled SWAPs move the results into registers, flags, memory and PC. The displaced old values
+   stay behind as <strong>history</strong>, which makes overwrites and jumps unitary (the Landauer and Bennett embedding).
+   The PC history doubles as an execution trace.</li>
+</ol>
+<p>After <code>HLT</code> (the return address the entry function starts with), the remaining cycles are no-ops. That is the
+synchronisation the Quantum Control Machine paper requires: every branch of a superposition runs the same
+number of cycles.</p>
+<p><strong>Simulation.</strong> Every cycle is the same gate list; only its per-cycle registers (results, history, next PC)
+are new qubits. The simulator generates one cycle once and replays it, resetting the per-cycle qubits and
+feeding the previous cycle's PC in. That is the same computation as the full circuit, without holding hundreds
+of millions of gates in memory. The reported qubit and gate counts are those of the full circuit.
+<code>tests/test_simulators.py</code> checks fast replay against the fully materialised circuit and against Qiskit Aer.</p>
+<h2 id="two-ways-to-select-memory">Two ways to select memory</h2>
+<p>Every cycle picks one program slot (fetch) and a few data cells (loads and stores) by address.</p>
+<ul>
+<li><strong><code>comparator</code></strong>, the original circuit (the one in the paper): each slot checks "is the address my number?"
+  with a multi-controlled gate over all address bits, for every port. The cost per slot grows with the
+  logarithm of the memory size.</li>
+<li><strong><code>tree</code></strong>, the default: a binary decoder turns the address into one select line per slot once, for about
+  three gates per slot (one Toffoli and two CNOTs).</li>
+</ul>
+<div class="table"><table>
+<thead>
+<tr>
+<th><code>hello.c</code>, clang -O1, W = 12</th>
+<th></th>
+<th>comparator</th>
+<th>tree</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>AArch64</td>
+<td>qubits</td>
+<td>520,364</td>
+<td>525,162</td>
+</tr>
+<tr>
+<td></td>
+<td>gates</td>
+<td>91.9 million</td>
+<td>28.3 million</td>
+</tr>
+<tr>
+<td></td>
+<td>Toffoli</td>
+<td>57.8 million</td>
+<td>13.6 million</td>
+</tr>
+<tr>
+<td>RV64IM</td>
+<td>qubits</td>
+<td>269,902</td>
+<td>271,670</td>
+</tr>
+<tr>
+<td></td>
+<td>gates</td>
+<td>39.2 million</td>
+<td>13.7 million</td>
+</tr>
+<tr>
+<td>RV32IM</td>
+<td>qubits</td>
+<td>145,724</td>
+<td>147,492</td>
+</tr>
+<tr>
+<td></td>
+<td>gates</td>
+<td>31.0 million</td>
+<td>11.6 million</td>
+</tr>
+</tbody>
+</table></div>
+<p>The two compute the same thing. The tree needs a few more scratch qubits and about a third of the gates when
+the program has data memory. Set <code>"memory_select": "comparator"</code> for the original circuit with the paper's
+gate counts. x86-64 has only the tree. <code>tests/test_fingerprint.py</code> checks that those circuits have not
+changed in any gate.</p>
+<h2 id="the-w-bit-model-and-when-results-are-exact">The W-bit model, and when results are exact</h2>
+<p>The quantum registers are W bits wide (8 to 16). A W-bit register stands for the 64-bit (or 32-bit) value you
+get by sign-extending it. When every value of a run has that form, the machine reproduces the CPU's result
+exactly: the low W bits of every register and memory cell, the flags, and the control flow.</p>
+<p>The CPU reference checks every value of the run and lists any that does not fit in the report's <strong>Model check</strong>
+section. Example: clang at <code>-O1</code> (and gcc at every level) compiles <code>n / 10</code> as a multiplication by <code>0xCCCCCCCD</code>
+and a 35-bit shift. Those values cannot fit in W ≤ 16, so the report flags them. With clang at <code>-O0</code> the same
+function is a real <code>sdiv</code> and matches.</p>
+<p>Code addresses are <code>4 × slot</code> (bytes on x86-64) and data pointers are offsets into data memory. Both must be
+non-negative W-bit values, which is why <code>register_width: auto</code> grows W with the program's size.</p>
+<h3 id="known-limits-on-risc-v-detected-never-returned-as-exact">Known limits on RISC-V (detected, never returned as exact)</h3>
+<ul>
+<li>RV64 code that turns an unsigned 32-bit value into a 64-bit index uses <code>slli x, x, 32; srli x, x, 30</code>. The
+  intermediate value does not fit a narrow register. clang emits it for some array loops at <code>-O1</code>/<code>-O2</code>
+  (<code>bubble_sort</code>, <code>factor.c</code> at <code>-O2</code>). RV32 code has no such pair; supporting the Zba extension would remove the
+  limit.</li>
+<li>Division by a constant becomes a multiplication by a 32-bit constant (<code>digit_sum</code>).</li>
+<li>clang <code>-O0</code> keeps boolean temporaries in single bytes (<code>collatz_steps</code>, <code>power_mod</code> at <code>-O0</code>).</li>
+</ul>
+<h3 id="known-limits-on-x86-64-detected-never-returned-as-exact">Known limits on x86-64 (detected, never returned as exact)</h3>
+<ul>
+<li>Flags the machine does not model: CF and OF after a shift, all four after IMUL, DIV and IDIV. It leaves them
+  unchanged; a run that reads one afterwards is reported. Compilers do not rely on them.</li>
+<li>A comparison whose difference does not fit W bits has other SF and OF values than on the CPU.</li>
+<li>A constant wider than W bits used as a mask (<code>test eax, 0x10000000</code>).</li>
+<li>Division by a constant becomes a multiplication by a 32-bit constant.</li>
+<li>gcc <code>-O2</code> without SSE swaps two adjacent <code>int</code>s by packing both into one 64-bit word (<code>bubble_sort</code>).</li>
+<li>Unsigned division of a negative 32-bit value depends on the full register width.</li>
+</ul>
+<h2 id="implemented-instructions">Implemented instructions</h2>
+<h3 id="aarch64">AArch64</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Group</th>
+<th>Instructions</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>move</td>
+<td>MOVZ, MOVN, MOVK, MOV (all aliases)</td>
+</tr>
+<tr>
+<td>arithmetic</td>
+<td>ADD, ADDS, SUB, SUBS (immediate, shifted register, extended register), CMP, CMN, NEG</td>
+</tr>
+<tr>
+<td>logic</td>
+<td>AND, ORR, EOR, ANDS, BIC, ORN, EON, BICS (register and bitmask immediate), TST, MVN</td>
+</tr>
+<tr>
+<td>shifts and bitfields</td>
+<td>LSL, LSR, ASR (immediate and register), UBFM, SBFM, UBFX, SBFX, UBFIZ, SBFIZ, UXTB/H, SXTB/H/W</td>
+</tr>
+<tr>
+<td>multiply and divide</td>
+<td>MUL, MADD, MSUB, MNEG, SMULL, UMULL, SMADDL, UMADDL, SDIV, UDIV</td>
+</tr>
+<tr>
+<td>conditional</td>
+<td>CSEL, CSINC, CSINV, CSNEG, CSET, CSETM, CINC, CNEG, CCMP, CCMN</td>
+</tr>
+<tr>
+<td>branches</td>
+<td>B, B.cond, CBZ, CBNZ, TBZ, TBNZ, BL, BLR, BR, RET</td>
+</tr>
+<tr>
+<td>memory</td>
+<td>LDR, STR, LDRSW (unsigned offset, unscaled LDUR/STUR, pre-index, post-index, register offset with LSL/UXTW/SXTW), LDP, STP (offset, pre-, post-index)</td>
+</tr>
+<tr>
+<td>addresses</td>
+<td>ADRP + ADD :lo12: (string literals and globals)</td>
+</tr>
+<tr>
+<td>output</td>
+<td><code>printf</code>, <code>puts</code>, <code>putchar</code></td>
+</tr>
+<tr>
+<td>other</td>
+<td>NOP and hints; HLT ends the run</td>
+</tr>
+</tbody>
+</table></div>
+<p>Not implemented: byte and halfword loads and stores, ROR, BFI/BFXIL, CLZ/REV, ADR, floating point, SIMD, system
+instructions. They are listed in the report's "Unsupported instructions" table; a run that reaches one stops
+with a trap, which the CPU reference reports first.</p>
+<h3 id="risc-v-rv64im-rv32im">RISC-V (RV64IM, RV32IM)</h3>
+<p><strong>Implemented:</strong> LUI, AUIPC, JAL, JALR, BEQ/BNE/BLT/BGE/BLTU/BGEU, ADDI/SLTI/SLTIU/XORI/ORI/ANDI,
+SLLI/SRLI/SRAI, ADD/SUB/SLL/SLT/SLTU/XOR/SRL/SRA/OR/AND, MUL, DIV/DIVU/REM/REMU, LW/SW, EBREAK (ends the run).
+On RV64 also the W forms (ADDIW, ADDW, SUBW, SLLIW/SRLIW/SRAIW, SLLW/SRLW/SRAW, MULW, DIVW/DIVUW/REMW/REMUW),
+LD/SD and LWU.</p>
+<p><strong>Not implemented:</strong> byte and halfword loads and stores, MULH/MULHSU/MULHU, compressed instructions, ECALL and
+CSRs, floating point, atomics.</p>
+<p>The decoder accepts exactly the patterns listed in <code>qcpu/rv.py</code>; every other word traps in the circuit, also in
+superposition (<code>tests/test_riscv.py</code> runs a superposition of a valid and an invalid instruction word).</p>
+<h3 id="x86-64">x86-64</h3>
+<p><strong>Implemented:</strong> MOV (register, memory, immediate; 8, 32 and 64 bits), MOVSXD, MOVZX/MOVSX from a byte register,
+LEA, ADD/OR/AND/SUB/XOR/CMP, TEST, NEG, NOT, INC, DEC, IMUL (two- and three-operand), CDQ/CQO, CDQE, DIV, IDIV,
+SHL/SHR/SAR (immediate, 1, CL), SETcc, CMOVcc, Jcc (rel8, rel32), JMP (relative, register, memory), CALL
+(relative, register, memory), RET, PUSH (register, memory, immediate), POP, LEAVE, NOP (one byte and the 0F 1F
+forms), HLT (ends the run). Conditions: all except parity.</p>
+<p><strong>Not implemented:</strong> 16-bit operand size and every other prefix, byte and word memory operands, AH/CH/DH/BH,
+ADC/SBB, rotates, one-operand MUL/IMUL, XCHG, string instructions, x87/SSE/AVX, system instructions.</p>
+<p><strong>How a cycle differs on x86-64.</strong> Instructions are 1 to 15 bytes long, so program memory holds bytes and the
+PC is a byte offset.</p>
+<ol>
+<li>An 11-byte window at the PC is fetched: a one-hot decode of the upper PC bits selects a 16-byte block and the
+   start of the next, and a byte shifter aligns the window.</li>
+<li>A REX prefix and the 0F escape byte are removed.</li>
+<li>The instruction is recognized from its opcode and ModRM byte; the ModRM/SIB layout gives the displacement,
+   the immediate and the length, which is added to the PC.</li>
+</ol>
+<p>All of it is gates, so with program memory in superposition, instructions of different lengths are parsed in
+the same run. Operands can be in memory, results overwrite the first operand, a byte result keeps the upper bits
+of its register, and calls push the return address on the stack.</p>
+<h2 id="how-the-code-is-organised">How the code is organised</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>File</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>qcpu/core.py</code></td>
+<td>shared core: qubit allocation, gate helpers, adder, shifter, multiplier, dividers, the compute / copy / uncompute / commit cycle, simulation hooks</td>
+</tr>
+<tr>
+<td><code>qcpu/machine.py</code>, <code>qcpu/a64.py</code>, <code>qcpu/reference.py</code></td>
+<td>AArch64: circuit front end, class table and static check, CPU reference and model check</td>
+</tr>
+<tr>
+<td><code>qcpu/rv_machine.py</code>, <code>qcpu/rv.py</code>, <code>qcpu/rv_reference.py</code></td>
+<td>RISC-V: the same three parts</td>
+</tr>
+<tr>
+<td><code>qcpu/x86_machine.py</code>, <code>qcpu/x86.py</code>, <code>qcpu/x86_reference.py</code></td>
+<td>x86-64: the same three parts</td>
+</tr>
+<tr>
+<td><code>qcpu/isa.py</code></td>
+<td>registry: one entry per architecture (machine, checker, reference, calling convention, entry state, compiler flags)</td>
+</tr>
+<tr>
+<td><code>qcpu/loader.py</code></td>
+<td>ELF and Mach-O loading, relocations, the output stub of each architecture</td>
+</tr>
+<tr>
+<td><code>qcpu/console.py</code></td>
+<td>the output log to text</td>
+</tr>
+<tr>
+<td><code>qcpu/bitsim.py</code>, <code>qcpu/sparsesim.py</code></td>
+<td>the exact basis-state simulator and the exact sparse state-vector simulator</td>
+</tr>
+</tbody>
+</table></div>
+<p>A front end supplies fetch, decode and execute for one cycle; everything else is shared. Adding a front end
+leaves the others unchanged gate for gate (<code>tests/test_fingerprint.py</code>).</p>
+<h2 id="coherence-and-superposition">Coherence and superposition</h2>
+<p>The circuit is a permutation, so it runs on superpositions as well as on basis states:</p>
+<ul>
+<li><code>tests/test_coherence.py</code> runs a superposition of two ARM programs and shows interference;</li>
+<li><code>tests/test_branching.py</code> takes a superposed input down two paths of different lengths;</li>
+<li><a href="grover-shor.html">Grover and Shor</a> use whole superpositions of inputs, with the run reversed afterwards.</li>
+</ul>
+<h2 id="resources-and-hardware">Resources and hardware</h2>
+<p>The smallest real program (<code>subs; cneg; ret</code>, <code>isa: auto</code>) needs 416 qubits and about 5,000 Toffoli gates;
+<code>hello.c</code> needs about 525,000 qubits and 14 million Toffoli gates. Most qubits are history: each cycle keeps the
+values it overwrote and, for data memory, one write enable per cell and write port. Running on a QPU would need a
+much smaller machine profile, or fault-tolerant hardware. <code>tools/compare_specialized.py</code> compares the
+interpreter with a reversible circuit specialised for one program.</p></article>
+    <nav class="pager"><a class="prev" href="../quantum-cpu/running-binaries.html"><span class="lbl">Previous</span>Running binaries on the quantum CPU</a><a class="next" href="../quantum-cpu/grover-shor.html"><span class="lbl">Next</span>Grover and Shor with compiled C</a></nav>
+    <footer>Copyright 2026 Quantag IT Solutions GmbH · Apache License 2.0 ·
+      <a href="https://github.com/quantag/cpu-qpu/blob/main/docs/site/quantum-cpu/machine.md" target="_blank" rel="noopener">Source of this page</a></footer>
+  </main>
+  <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li><a href="#one-machine-cycle">One machine cycle</a></li><li><a href="#two-ways-to-select-memory">Two ways to select memory</a></li><li><a href="#the-w-bit-model-and-when-results-are-exact">The W-bit model, and when results are exact</a></li><li class="h3"><a href="#known-limits-on-risc-v-detected-never-returned-as-exact">Known limits on RISC-V (detected, never returned as exact)</a></li><li class="h3"><a href="#known-limits-on-x86-64-detected-never-returned-as-exact">Known limits on x86-64 (detected, never returned as exact)</a></li><li><a href="#implemented-instructions">Implemented instructions</a></li><li class="h3"><a href="#aarch64">AArch64</a></li><li class="h3"><a href="#risc-v-rv64im-rv32im">RISC-V (RV64IM, RV32IM)</a></li><li class="h3"><a href="#x86-64">x86-64</a></li><li><a href="#how-the-code-is-organised">How the code is organised</a></li><li><a href="#coherence-and-superposition">Coherence and superposition</a></li><li><a href="#resources-and-hardware">Resources and hardware</a></li></ul></nav>
+</div>
+<script>window.QDOCS_ROOT = "../";</script>
+<script src="../assets/search-index.js"></script>
+<script src="../assets/site.js"></script>
+</body>
+</html>

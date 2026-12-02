@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Runtimes: where Q-ARM instructions run · cpu-qpu documentation</title>
+<meta name="description" content="A Q-ARM program is an ordinary binary. What happens at its packets depends on what runs it. On a plain CPU every packet is skipped and the program&#x27;s classical paths run. A runtime stops at each packet">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="top">
+  <button class="menu" aria-label="Menu" aria-expanded="false">&#9776;</button>
+  <a class="brand" href="../index.html">cpu-qpu <span>docs</span></a>
+  <div class="search"><input type="search" placeholder="Search the docs" aria-label="Search" autocomplete="off">
+    <div class="results" hidden></div></div>
+  <a class="gh" href="https://github.com/quantag/cpu-qpu" target="_blank" rel="noopener">GitHub</a>
+</header>
+<div class="layout">
+  <aside class="sidebar"><div class="nav-section"><div class="nav-title">Start</div><ul><li><a href="../index.html">Home</a></li><li><a href="../getting-started.html">Getting started</a></li><li><a href="../concepts.html">Concepts</a></li></ul></div><div class="nav-section"><div class="nav-title">Quantum CPU</div><ul><li><a href="../quantum-cpu/running-binaries.html">Running binaries on the quantum CPU</a></li><li><a href="../quantum-cpu/machine.html">The machine</a></li><li><a href="../quantum-cpu/grover-shor.html">Grover and Shor with compiled C</a></li><li><a href="../quantum-cpu/qcpucc.html">__qcpu__ functions and qcpucc</a></li><li><a href="../quantum-cpu/export-and-search.html">Oracles for quantum programs</a></li><li><a href="../quantum-cpu/qcpu-run.html">On a real quantum computer</a></li><li><a href="../quantum-cpu/dll.html">QPU libraries</a></li></ul></div><div class="nav-section"><div class="nav-title">Q-ARM</div><ul><li><a href="../qarm/overview.html">Q-ARM overview</a></li><li><a href="../qarm/oracles.html">Oracle instructions</a></li><li><a href="../qarm/circuits.html">Circuits, random bytes and capabilities</a></li><li><a href="../qarm/dynamic-circuits.html">Dynamic circuits</a></li><li><a href="../qarm/vqe.html">VQE, QAOA and molecules</a></li><li><a href="../qarm/evolution.html">Time evolution</a></li><li><a href="../qarm/async.html">Asynchronous execution</a></li><li><a href="../qarm/auto.html">QArmAuto</a></li><li><a href="../qarm/patch.html">Patching built binaries</a></li><li><a href="../qarm/x86-64.html">Q-ARM on x86-64</a></li><li><a href="../qarm/v1.html">Q-ARM v1</a></li></ul></div><div class="nav-section"><div class="nav-title">Runtimes</div><ul><li><a href="../runtimes/overview.html" class="active" aria-current="page">Runtimes</a></li><li><a href="../runtimes/qarm-run.html">qarm-run and qarm-cc</a></li><li><a href="../runtimes/qarm-exec.html">qarm_exec.py</a></li><li><a href="../runtimes/qemu.html">The QEMU plugin</a></li><li><a href="../runtimes/libqarm.html">libqarm</a></li><li><a href="../runtimes/backends.html">Backends</a></li><li><a href="../runtimes/transpiler.html">The device compiler</a></li><li><a href="../runtimes/writing-a-runtime.html">Writing a Q-ARM runtime</a></li></ul></div><div class="nav-section"><div class="nav-title">Reference</div><ul><li><a href="../reference/isa.html">Q-ARM ISA 1.4 reference</a></li><li><a href="../reference/c-api.html">C API</a></li><li><a href="../reference/cli.html">Command-line tools</a></li><li><a href="../reference/configuration.html">Configuration</a></li><li><a href="../reference/examples.html">Examples</a></li><li><a href="../reference/testing.html">Testing</a></li><li><a href="../reference/benchmarks.html">Benchmarks</a></li><li><a href="../reference/status.html">Status and limits</a></li><li><a href="../reference/releases.html">Releases</a></li><li><a href="../reference/glossary.html">Glossary</a></li></ul></div></aside>
+  <main>
+    <article><h1 id="runtimes-where-q-arm-instructions-run">Runtimes: where Q-ARM instructions run</h1>
+<p>A Q-ARM program is an ordinary binary. What happens at its packets depends on what runs it. On a plain CPU every
+packet is skipped and the program's classical paths run. A <strong>runtime</strong> stops at each packet, does the instruction's
+work on a quantum backend, and lets the program continue.</p>
+<h2 id="the-runtimes">The runtimes</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Runtime</th>
+<th>What it is</th>
+<th>Runs</th>
+<th>Profiles</th>
+<th>Page</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>a plain CPU</td>
+<td>no runtime</td>
+<td>any build, natively</td>
+<td>none: every packet is skipped</td>
+<td></td>
+</tr>
+<tr>
+<td><code>qarm-run</code></td>
+<td>one command over the QEMU plugin, with fallbacks</td>
+<td>AArch64 and x86-64 Linux ELF; on macOS, AArch64 via <code>qarm_exec.py</code></td>
+<td>all (Oracle needs qoracle)</td>
+<td><a href="qarm-run.html">qarm-run and qarm-cc</a></td>
+</tr>
+<tr>
+<td>QEMU plugin, <code>runtime/qemu</code></td>
+<td><code>libqarm-qemu.so</code> for <code>qemu-aarch64</code> / <code>qemu-x86_64</code> 10.1+</td>
+<td>the ordinary build, with Linux's real C library</td>
+<td>all</td>
+<td><a href="qemu.html">QEMU plugin</a></td>
+</tr>
+<tr>
+<td><code>qarm_exec.py</code></td>
+<td>a Python runtime on Unicorn</td>
+<td>AArch64 Mach-O and ELF</td>
+<td>all</td>
+<td><a href="qarm-exec.html">qarm_exec.py</a></td>
+</tr>
+<tr>
+<td>libqarm, native</td>
+<td>a C library linked in with <code>-DQARM_RUNTIME</code></td>
+<td>any CPU, natively, at full speed</td>
+<td>all but a native <code>QSEARCH</code></td>
+<td><a href="libqarm.html">libqarm</a></td>
+</tr>
+<tr>
+<td><code>runtime/minimal</code></td>
+<td>a 200-line QEMU plugin</td>
+<td>AArch64 and x86-64 Linux</td>
+<td>Core, Circuit</td>
+<td><a href="writing-a-runtime.html">Writing a runtime</a></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="three-builds-of-one-source">Three builds of one source</h2>
+<p><code>include/qarm.h</code> compiles the same source three ways:</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Build</th>
+<th>The quantum calls</th>
+<th>Where</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>plain, any compiler</td>
+<td>the classical paths: exact state vector, classical loops, all in the header</td>
+<td>any CPU</td>
+</tr>
+<tr>
+<td>AArch64 or x86-64, GCC or clang</td>
+<td>Q-ARM packets: classical on a CPU, quantum under a runtime</td>
+<td>ARM or x86-64, natively or emulated</td>
+</tr>
+<tr>
+<td><code>-DQARM_RUNTIME</code> + libqarm</td>
+<td>direct calls into libqarm</td>
+<td>any CPU, native</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="backends">Backends</h2>
+<p>Each runtime sends the work to a backend (<a href="backends.html">Backends</a>):</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Backend</th>
+<th>What</th>
+<th>Available in</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>exact</code></td>
+<td>an exact state vector, standard error 0 (the default everywhere)</td>
+<td>all runtimes</td>
+</tr>
+<tr>
+<td><code>simulator</code></td>
+<td>the same state vector, with shots sampled</td>
+<td>libqarm, QEMU plugin, <code>qarm-run</code>, <code>qarm_exec.py</code></td>
+</tr>
+<tr>
+<td><code>aer</code></td>
+<td>Qiskit Aer</td>
+<td><code>qarm_exec.py</code></td>
+</tr>
+<tr>
+<td><code>preview</code></td>
+<td>the noise model of an IBM device, no account</td>
+<td><code>qarm_exec.py</code></td>
+</tr>
+<tr>
+<td><code>ibm</code></td>
+<td>IBM Quantum hardware</td>
+<td>libqarm (REST, in C) and <code>qarm_exec.py</code> (Qiskit)</td>
+</tr>
+<tr>
+<td><code>qdmi</code></td>
+<td>any device behind QDMI (Munich Quantum Software Stack)</td>
+<td>libqarm</td>
+</tr>
+<tr>
+<td><code>cudaq</code></td>
+<td>NVIDIA CUDA-Q</td>
+<td><code>qarm_exec.py</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>No run spends QPU time unless asked: a config file is read only when given (<code>-c</code>, <code>--qpu</code>, <code>config=</code>,
+<code>QARM_CONFIG</code>).</p>
+<h2 id="which-one-to-use">Which one to use</h2>
+<ul>
+<li><strong>To try a program:</strong> <code>qarm-run ./program</code> (or the container image).</li>
+<li><strong>For a real C library, speed, or x86-64:</strong> the QEMU plugin (what <code>qarm-run</code> uses on Linux).</li>
+<li><strong>On a Mac without Linux, or with Qiskit's backends (<code>aer</code>, <code>preview</code>, <code>cudaq</code>):</strong> <code>qarm_exec.py</code>.</li>
+<li><strong>For production speed, any OS, no emulation:</strong> a libqarm build.</li>
+<li><strong>To build your own runtime:</strong> start from <code>runtime/minimal</code> and the <a href="writing-a-runtime.html">conformance program</a>.</li>
+</ul>
+<h2 id="what-every-runtime-guarantees">What every runtime guarantees</h2>
+<ul>
+<li>A packet it does not implement leaves <code>W0 = 0</code>, so the program takes its classical path.</li>
+<li>A table it cannot accept is refused with <code>W0 = 2</code>; the program goes on.</li>
+<li>An oracle it cannot build exactly is declined (<code>W0 = 0</code>), never approximated.</li>
+<li>It changes no register outside the instruction's outputs and no memory outside its output buffers.</li>
+</ul>
+<p>The conformance program checks these on every runtime (<a href="../reference/testing.html">Testing</a>).</p></article>
+    <nav class="pager"><a class="prev" href="../qarm/v1.html"><span class="lbl">Previous</span>Q-ARM v1: gate packets inside the quantum CPU</a><a class="next" href="../runtimes/qarm-run.html"><span class="lbl">Next</span>qarm-run and qarm-cc</a></nav>
+    <footer>Copyright 2026 Quantag IT Solutions GmbH · Apache License 2.0 ·
+      <a href="https://github.com/quantag/cpu-qpu/blob/main/docs/site/runtimes/overview.md" target="_blank" rel="noopener">Source of this page</a></footer>
+  </main>
+  <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li><a href="#the-runtimes">The runtimes</a></li><li><a href="#three-builds-of-one-source">Three builds of one source</a></li><li><a href="#backends">Backends</a></li><li><a href="#which-one-to-use">Which one to use</a></li><li><a href="#what-every-runtime-guarantees">What every runtime guarantees</a></li></ul></nav>
+</div>
+<script>window.QDOCS_ROOT = "../";</script>
+<script src="../assets/search-index.js"></script>
+<script src="../assets/site.js"></script>
+</body>
+</html>

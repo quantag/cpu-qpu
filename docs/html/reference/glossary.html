@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Glossary · cpu-qpu documentation</title>
+<meta name="description" content="Adjoint differentiation. A gradient of an energy from one forward and one backward pass over the state vector, whatever the number of parameters. QGRAD uses it on exact backends.">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="top">
+  <button class="menu" aria-label="Menu" aria-expanded="false">&#9776;</button>
+  <a class="brand" href="../index.html">cpu-qpu <span>docs</span></a>
+  <div class="search"><input type="search" placeholder="Search the docs" aria-label="Search" autocomplete="off">
+    <div class="results" hidden></div></div>
+  <a class="gh" href="https://github.com/quantag/cpu-qpu" target="_blank" rel="noopener">GitHub</a>
+</header>
+<div class="layout">
+  <aside class="sidebar"><div class="nav-section"><div class="nav-title">Start</div><ul><li><a href="../index.html">Home</a></li><li><a href="../getting-started.html">Getting started</a></li><li><a href="../concepts.html">Concepts</a></li></ul></div><div class="nav-section"><div class="nav-title">Quantum CPU</div><ul><li><a href="../quantum-cpu/running-binaries.html">Running binaries on the quantum CPU</a></li><li><a href="../quantum-cpu/machine.html">The machine</a></li><li><a href="../quantum-cpu/grover-shor.html">Grover and Shor with compiled C</a></li><li><a href="../quantum-cpu/qcpucc.html">__qcpu__ functions and qcpucc</a></li><li><a href="../quantum-cpu/export-and-search.html">Oracles for quantum programs</a></li><li><a href="../quantum-cpu/qcpu-run.html">On a real quantum computer</a></li><li><a href="../quantum-cpu/dll.html">QPU libraries</a></li></ul></div><div class="nav-section"><div class="nav-title">Q-ARM</div><ul><li><a href="../qarm/overview.html">Q-ARM overview</a></li><li><a href="../qarm/oracles.html">Oracle instructions</a></li><li><a href="../qarm/circuits.html">Circuits, random bytes and capabilities</a></li><li><a href="../qarm/dynamic-circuits.html">Dynamic circuits</a></li><li><a href="../qarm/vqe.html">VQE, QAOA and molecules</a></li><li><a href="../qarm/evolution.html">Time evolution</a></li><li><a href="../qarm/async.html">Asynchronous execution</a></li><li><a href="../qarm/auto.html">QArmAuto</a></li><li><a href="../qarm/patch.html">Patching built binaries</a></li><li><a href="../qarm/x86-64.html">Q-ARM on x86-64</a></li><li><a href="../qarm/v1.html">Q-ARM v1</a></li></ul></div><div class="nav-section"><div class="nav-title">Runtimes</div><ul><li><a href="../runtimes/overview.html">Runtimes</a></li><li><a href="../runtimes/qarm-run.html">qarm-run and qarm-cc</a></li><li><a href="../runtimes/qarm-exec.html">qarm_exec.py</a></li><li><a href="../runtimes/qemu.html">The QEMU plugin</a></li><li><a href="../runtimes/libqarm.html">libqarm</a></li><li><a href="../runtimes/backends.html">Backends</a></li><li><a href="../runtimes/transpiler.html">The device compiler</a></li><li><a href="../runtimes/writing-a-runtime.html">Writing a Q-ARM runtime</a></li></ul></div><div class="nav-section"><div class="nav-title">Reference</div><ul><li><a href="../reference/isa.html">Q-ARM ISA 1.4 reference</a></li><li><a href="../reference/c-api.html">C API</a></li><li><a href="../reference/cli.html">Command-line tools</a></li><li><a href="../reference/configuration.html">Configuration</a></li><li><a href="../reference/examples.html">Examples</a></li><li><a href="../reference/testing.html">Testing</a></li><li><a href="../reference/benchmarks.html">Benchmarks</a></li><li><a href="../reference/status.html">Status and limits</a></li><li><a href="../reference/releases.html">Releases</a></li><li><a href="../reference/glossary.html" class="active" aria-current="page">Glossary</a></li></ul></div></aside>
+  <main>
+    <article><h1 id="glossary">Glossary</h1>
+<p><strong>Adjoint differentiation.</strong> A gradient of an energy from one forward and one backward pass over the state vector,
+whatever the number of parameters. <code>QGRAD</code> uses it on exact backends.</p>
+<p><strong>Ansatz.</strong> A parameterized state preparation, |ψ(θ)⟩. In Q-ARM a table of <code>qarm_op</code> operations from a basis state.</p>
+<p><strong>Backend.</strong> Where a runtime sends quantum work: <code>exact</code>, <code>simulator</code>, <code>aer</code>, <code>preview</code>, <code>ibm</code>, <code>qdmi</code>, <code>cudaq</code>.</p>
+<p><strong>BBHT.</strong> Boyer, Brassard, Høyer and Tapp's Grover search for an unknown number of solutions; <code>QSEARCH</code> on a simulator.</p>
+<p><strong>Bennett's trick, uncompute.</strong> Running a reversible computation backwards after copying its result, so that the work
+qubits return to 0 and the oracle is clean. The quantum CPU's U⁻¹.</p>
+<p><strong>Classical path.</strong> The ordinary C code that <code>qarm.h</code> runs when a packet is not executed (<code>W0 = 0</code>) or a check fails.
+Every instruction has one, so a program is correct on any CPU.</p>
+<p><strong>Compute oracle.</strong> |x⟩|0⟩ → |x⟩|f(x)⟩. Used by <code>QMIN</code>, <code>QPERIOD</code>, <code>QSIMON</code>, <code>QAMPEST</code> and <code>QCOLLISION</code>.</p>
+<p><strong>Conformance program.</strong> <code>tests/conformance/qarm_conformance.c</code>: raw packets that test a runtime alone, per profile.</p>
+<p><strong>Decline.</strong> A runtime leaves <code>W0 = 0</code> because it cannot execute an instruction (for example, an oracle it cannot
+build exactly). The program continues on its classical path.</p>
+<p><strong>Dürr–Høyer.</strong> Minimum finding by repeated Grover searches for a cheaper element; <code>QMIN</code>.</p>
+<p><strong>Dynamic circuit.</strong> A circuit with measurements in the middle, resets, and gates conditioned on measured bits within
+the shot; <code>QDCIRC</code>.</p>
+<p><strong>E1, E2, E3.</strong> The guarantees of a <code>__qcpu__</code> call: E1, every call compared with the native body (implemented); E2,
+every executed instruction checked against the W-bit model; E3, a build-time proof that the circuit equals the machine
+code on the declared domain (E2 and E3 are specified). See <a href="../quantum-cpu/qcpucc.html#what-a-call-guarantees">qcpucc</a>.</p>
+<p><strong>Feature bits.</strong> What a runtime implements, returned by <code>QAVAIL</code> in <code>W1</code>.</p>
+<p><strong>History, output log.</strong> The quantum CPU keeps a per-cycle record of what each instruction overwrote, so the run can be
+reversed; <code>printf</code> output is written to a log in data memory and decoded after the run.</p>
+<p><strong>libqarm.</strong> The native C runtime in <code>runtime/libqarm</code>: exact, simulator, IBM over REST, QDMI.</p>
+<p><strong>Packet.</strong> Eight 32-bit words in code: <code>B .+32</code> (or <code>JMP .+32</code>), "QARM", the format and opcode, five reserved words. A
+plain CPU jumps over it.</p>
+<p><strong>Parameter shift.</strong> A gradient from energies at shifted angles; <code>QGRAD</code> on measured backends, all shifts in one job.</p>
+<p><strong>Phase oracle.</strong> |x⟩ → (−1)^f(x)|x⟩ for f ∈ {0, 1}. Used by <code>QSEARCH</code>, <code>QCOUNT</code> and <code>QBV</code>.</p>
+<p><strong>Product formula.</strong> Lie–Trotter (order 1), Strang (order 2) or Suzuki (orders 4, 6) approximations of e^{−iHt}.</p>
+<p><strong>Profile.</strong> A set of instructions a runtime implements together: Core, Oracle, Variational, Circuit, Async, Dynamics,
+Open, Dynamic, Parity.</p>
+<p><strong>qDRIFT.</strong> Campbell's randomized compiler: random Pauli terms sampled by weight; a <code>QEVOLVE</code> method.</p>
+<p><strong>QDMI.</strong> The Quantum Device Management Interface of the Munich Quantum Software Stack: a C interface between software
+and quantum devices.</p>
+<p><strong>qoracle.</strong> The tool (github.com/quantag/qoracle) that builds a reversible circuit from a function's AArch64 or x86-64
+machine code and verifies it on every input.</p>
+<p><strong>Q-ARM.</strong> The instruction set for quantum work inside ordinary ARM64 and x86-64 programs. Q-ARM v1 is the older
+gate-level packet format inside the quantum CPU.</p>
+<p><strong>Quantum CPU (qcpu).</strong> A whole von Neumann machine as a reversible circuit: program memory, PC, decoder, ALU and data
+memory as qubits, running a binary's machine code one instruction per cycle.</p>
+<p><strong>Readout correction.</strong> Correcting measured distributions with per-qubit readout error matrices from all-0 and all-1
+calibration circuits in the same job.</p>
+<p><strong>Refusal.</strong> <code>W0 = 2</code> for a table that breaks the rules (an unknown gate kind, a qubit out of range). The program goes
+on.</p>
+<p><strong>Runtime.</strong> Anything that executes packets: <code>qarm_exec.py</code>, the QEMU plugin, libqarm, <code>runtime/minimal</code>.</p>
+<p><strong>Session.</strong> An IBM Quantum session that keeps a device for a loop of jobs; <code>QSESSION</code>.</p>
+<p><strong>SPSA.</strong> Simultaneous perturbation stochastic approximation: a gradient estimate from two energies along a random
+direction; the optimizer for measured energies in <code>qarm_opt.h</code>.</p>
+<p><strong>Trajectory.</strong> One simulated shot in which the state collapses at each measurement (dynamic circuits) or a jump is
+applied with some probability (<code>QLINDBLAD</code>).</p>
+<p><strong>UCCSD.</strong> Unitary coupled cluster with singles and doubles: the chemistry ansatz from <code>tools/qarm_molecule.py</code>.</p>
+<p><strong>W-bit model.</strong> The quantum CPU's registers are W bits (8–16) standing for sign-extended 64-bit values. A run is exact
+when every value has that form.</p>
+<p><strong><code>W0</code>.</strong> The status of a Q-ARM instruction: 0 not executed, 1 done, 2 negative result or refused, 3 <code>QRAND</code> from a
+simulator.</p></article>
+    <nav class="pager"><a class="prev" href="../reference/releases.html"><span class="lbl">Previous</span>Releases</a></nav>
+    <footer>Copyright 2026 Quantag IT Solutions GmbH · Apache License 2.0 ·
+      <a href="https://github.com/quantag/cpu-qpu/blob/main/docs/site/reference/glossary.md" target="_blank" rel="noopener">Source of this page</a></footer>
+  </main>
+  
+</div>
+<script>window.QDOCS_ROOT = "../";</script>
+<script src="../assets/search-index.js"></script>
+<script src="../assets/site.js"></script>
+</body>
+</html>

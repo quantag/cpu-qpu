@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Patching built binaries: tools/qarm_patch.py · cpu-qpu documentation</title>
+<meta name="description" content="A program does not need to be written for Q-ARM. Many programs already contain a brute-force search: a loop that tries every candidate until a predicate accepts one, or keeps the cheapest. tools/qarm_">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="top">
+  <button class="menu" aria-label="Menu" aria-expanded="false">&#9776;</button>
+  <a class="brand" href="../index.html">cpu-qpu <span>docs</span></a>
+  <div class="search"><input type="search" placeholder="Search the docs" aria-label="Search" autocomplete="off">
+    <div class="results" hidden></div></div>
+  <a class="gh" href="https://github.com/quantag/cpu-qpu" target="_blank" rel="noopener">GitHub</a>
+</header>
+<div class="layout">
+  <aside class="sidebar"><div class="nav-section"><div class="nav-title">Start</div><ul><li><a href="../index.html">Home</a></li><li><a href="../getting-started.html">Getting started</a></li><li><a href="../concepts.html">Concepts</a></li></ul></div><div class="nav-section"><div class="nav-title">Quantum CPU</div><ul><li><a href="../quantum-cpu/running-binaries.html">Running binaries on the quantum CPU</a></li><li><a href="../quantum-cpu/machine.html">The machine</a></li><li><a href="../quantum-cpu/grover-shor.html">Grover and Shor with compiled C</a></li><li><a href="../quantum-cpu/qcpucc.html">__qcpu__ functions and qcpucc</a></li><li><a href="../quantum-cpu/export-and-search.html">Oracles for quantum programs</a></li><li><a href="../quantum-cpu/qcpu-run.html">On a real quantum computer</a></li><li><a href="../quantum-cpu/dll.html">QPU libraries</a></li></ul></div><div class="nav-section"><div class="nav-title">Q-ARM</div><ul><li><a href="../qarm/overview.html">Q-ARM overview</a></li><li><a href="../qarm/oracles.html">Oracle instructions</a></li><li><a href="../qarm/circuits.html">Circuits, random bytes and capabilities</a></li><li><a href="../qarm/dynamic-circuits.html">Dynamic circuits</a></li><li><a href="../qarm/vqe.html">VQE, QAOA and molecules</a></li><li><a href="../qarm/evolution.html">Time evolution</a></li><li><a href="../qarm/async.html">Asynchronous execution</a></li><li><a href="../qarm/auto.html">QArmAuto</a></li><li><a href="../qarm/patch.html" class="active" aria-current="page">Patching built binaries</a></li><li><a href="../qarm/x86-64.html">Q-ARM on x86-64</a></li><li><a href="../qarm/v1.html">Q-ARM v1</a></li></ul></div><div class="nav-section"><div class="nav-title">Runtimes</div><ul><li><a href="../runtimes/overview.html">Runtimes</a></li><li><a href="../runtimes/qarm-run.html">qarm-run and qarm-cc</a></li><li><a href="../runtimes/qarm-exec.html">qarm_exec.py</a></li><li><a href="../runtimes/qemu.html">The QEMU plugin</a></li><li><a href="../runtimes/libqarm.html">libqarm</a></li><li><a href="../runtimes/backends.html">Backends</a></li><li><a href="../runtimes/transpiler.html">The device compiler</a></li><li><a href="../runtimes/writing-a-runtime.html">Writing a Q-ARM runtime</a></li></ul></div><div class="nav-section"><div class="nav-title">Reference</div><ul><li><a href="../reference/isa.html">Q-ARM ISA 1.4 reference</a></li><li><a href="../reference/c-api.html">C API</a></li><li><a href="../reference/cli.html">Command-line tools</a></li><li><a href="../reference/configuration.html">Configuration</a></li><li><a href="../reference/examples.html">Examples</a></li><li><a href="../reference/testing.html">Testing</a></li><li><a href="../reference/benchmarks.html">Benchmarks</a></li><li><a href="../reference/status.html">Status and limits</a></li><li><a href="../reference/releases.html">Releases</a></li><li><a href="../reference/glossary.html">Glossary</a></li></ul></div></aside>
+  <main>
+    <article><h1 id="patching-built-binaries-toolsqarm_patchpy">Patching built binaries: <code>tools/qarm_patch.py</code></h1>
+<p>A program does not need to be written for Q-ARM. Many programs already contain a brute-force search: a loop that
+tries every candidate until a predicate accepts one, or keeps the cheapest. <code>tools/qarm_patch.py</code> rewrites such a
+binary after it was built. It handles:</p>
+<ul>
+<li>ELF for AArch64 and x86-64 (Linux);</li>
+<li>Mach-O for AArch64 (macOS): it adds a <code>__QARM</code> segment and re-signs the output ad hoc (<code>codesign -s -</code>).</li>
+</ul>
+<h2 id="example">Example</h2>
+<pre><code>$ aarch64-linux-gnu-gcc -O1 examples/qarm/legacy_search.c -o legacy_search        # no qarm.h in it
+$ python3 tools/qarm_patch.py legacy_search --search find_key=valid_key:12 \
+                                            --min cheapest_route=route_cost:12 -o legacy_search.qarm
+qarm_patch: find_key (0x17c4): QSEARCH on valid_key (0x1798), 12 bits; the instruction at 0x17c4
+            (stp x29, x30, [sp, #-0x20]!) moved to the trampoline at 0x22000
+qarm_patch: cheapest_route (0x1818): QMIN on route_cost (0x1800), 12 bits; ...
+$ qemu-aarch64 -plugin libqarm-qemu.so legacy_search.qarm
+[qarm-qemu: QSEARCH valid_key, 12 bits: oracle of 92 qubits and 345 gates from the machine code;
+ Grover (BBHT) found x = 90 with 161 oracle calls in 23 rounds (simulated: ...)]
+[qarm-qemu: QMIN route_cost, 12 bits: compute oracle of 193 qubits and 758 gates (32 result bits)
+ from the machine code; Durr-Hoyer found x = 1381, value 0, with 626 oracle calls in 8 Grover searches (simulated)]
+key: 90 (valid)
+cheapest route: 1381 (cost 0)
+</code></pre>
+<p>With the release tools, <code>qarm-run legacy_search.qarm</code> does the same as the <code>qemu-aarch64</code> line.</p>
+<h2 id="options">Options</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--search FUNC=PRED:BITS</code></td>
+<td>states that <code>FUNC</code> returns some x &lt; 2^BITS with <code>PRED(x) = 1</code></td>
+</tr>
+<tr>
+<td><code>--min FUNC=COST:BITS</code></td>
+<td>states that <code>FUNC</code> returns an x with the least <code>COST(x)</code></td>
+</tr>
+<tr>
+<td><code>--scan</code></td>
+<td>looks for such loops in the machine code and prints the options that would patch them</td>
+</tr>
+<tr>
+<td><code>--auto</code></td>
+<td>patches what <code>--scan</code> finds</td>
+</tr>
+<tr>
+<td><code>-o FILE</code></td>
+<td>the output binary</td>
+</tr>
+</tbody>
+</table></div>
+<p>The statement in <code>--search</code> and <code>--min</code> is the user's; the tool cannot prove it. In particular, a patched search
+may return any key that matches, not only the first one.</p>
+<h2 id="what-the-patch-does">What the patch does</h2>
+<p>It adds an executable segment with one trampoline per function. <code>FUNC</code>'s first instruction becomes a branch to the
+trampoline, which:</p>
+<ol>
+<li>saves the arguments;</li>
+<li>emits the <code>QSEARCH</code> or <code>QMIN</code> packet on <code>PRED</code>;</li>
+<li>checks the runtime's answer by calling <code>PRED</code>, the program's own code;</li>
+<li>returns the answer.</li>
+</ol>
+<p>When the packet is not executed (a plain CPU), is declined, finds nothing, or the check fails, the trampoline
+restores the arguments, runs the moved instruction and branches back into <code>FUNC</code>'s own loop. <strong>The patched binary
+behaves as before on every CPU.</strong></p>
+<p>The patch is careful about the prologue:</p>
+<ul>
+<li>A <code>BTI</code> or <code>PACIASP</code> landing pad stays in place. With <code>PACIASP</code> the trampoline authenticates the return address
+  before it returns.</li>
+<li>Every branch is direct, so BTI-guarded pages need no new landing pads.</li>
+<li>A PC-relative first instruction is refused.</li>
+<li>On x86-64, after <code>ENDBR64</code> the first instructions become a <code>JMP</code> to the trampoline and are moved there
+  (<code>tools/qarm_patch_x86.py</code> holds the x86-64 part).</li>
+</ul>
+<h2 id="scanning">Scanning</h2>
+<pre><code>$ python3 tools/qarm_patch.py legacy_search --scan
+cheapest_route: QMIN on route_cost, 12 bits (a counter to 4096 passed to route_cost, its result compared
+                with the best so far): --min cheapest_route=route_cost:12
+find_key: QSEARCH on valid_key, 12 bits (a counter to 4096 passed to valid_key, the loop left when it
+          returns nonzero (cbnz)): --search find_key=valid_key:12
+</code></pre>
+<p>The scan looks for a counter from 0 to 2^BITS that is passed to a leaf function, whose result either leaves the loop
+(a search) or is compared with the best so far (a minimum). It is a heuristic: what the function promises is still
+for the user to confirm.</p>
+<h2 id="running-patched-binaries">Running patched binaries</h2>
+<ul>
+<li><code>qarm-run</code> and the QEMU plugin run them on AArch64 and x86-64.</li>
+<li><code>qarm_exec.py</code> finds packets in every executable segment, so it runs patched AArch64 binaries too.</li>
+<li>Natively, every packet is skipped and the original loops run.</li>
+</ul></article>
+    <nav class="pager"><a class="prev" href="../qarm/auto.html"><span class="lbl">Previous</span>QArmAuto: quantum speedups for loops you already wrote</a><a class="next" href="../qarm/x86-64.html"><span class="lbl">Next</span>Q-ARM on x86-64</a></nav>
+    <footer>Copyright 2026 Quantag IT Solutions GmbH · Apache License 2.0 ·
+      <a href="https://github.com/quantag/cpu-qpu/blob/main/docs/site/qarm/patch.md" target="_blank" rel="noopener">Source of this page</a></footer>
+  </main>
+  <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li><a href="#example">Example</a></li><li><a href="#options">Options</a></li><li><a href="#what-the-patch-does">What the patch does</a></li><li><a href="#scanning">Scanning</a></li><li><a href="#running-patched-binaries">Running patched binaries</a></li></ul></nav>
+</div>
+<script>window.QDOCS_ROOT = "../";</script>
+<script src="../assets/search-index.js"></script>
+<script src="../assets/site.js"></script>
+</body>
+</html>
