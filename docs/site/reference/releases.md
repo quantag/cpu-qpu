@@ -1,0 +1,61 @@
+# Releases
+
+Releases are tagged `v*` on github.com/quantag/cpu-qpu. Each has a tarball for Linux on x86-64 and ARM64
+(`qarm-vX.Y.Z-linux-<arch>.tar.gz`), the container image `ghcr.io/quantag/qarm`, and QEMU's source
+(`qemu-10.2.4.tar.xz`, for the GPL). Published ISA versions are tagged `isa-v*`. Install instructions:
+[qarm-run and qarm-cc](../runtimes/qarm-run.md).
+
+## v1.4.1 (2026-12-02)
+
+A fix to the launcher only: `qarm-run --info` and `--version` reported "Q-ARM ISA 1.1" in every release since 1.2,
+because the version was written into the script by hand. `install.sh` now fills it in from `include/qarm_isa.h`,
+and the packaging test checks it. Programs, runtimes and the ISA (1.4) are as in v1.4.0.
+
+## v1.4.0 (2026-12-02), Q-ARM ISA 1.4
+
+- **`PARITY` in dynamic circuits.** A `QDCIRC` table can set a classical bit to the XOR of other measured bits,
+  inside the shot (gate kind 19, `QARM_F_PARITY`, `QARM_PARITY()`); no new opcode. It runs on every runtime, and on
+  IBM devices as OpenQASM 3. `ghz_dynamic.c` prepares a 5-qubit GHZ state at constant depth: 4 `PARITY` and 4 X,
+  against 15 slice-conditioned X. Conformance: 19 tests.
+- **libqarm's IBM compiler, rewritten:** placement on the heavy-hex lattice, routing with lookahead along any
+  coupler, two-qubit block resynthesis with the fewest CZ. Readout calibration measures the physical qubits each
+  batch ends on.
+
+  | Circuit | v1.3.0 | v1.4.0 | Qiskit level 1 | Qiskit level 3 |
+  | --- | --- | --- | --- | --- |
+  | `ghz_dynamic.c`, 5 qubits | 95 | 8 | 8 | 8 |
+  | repetition code (`feedforward.c`) | 28 | 4 | 4 | 4 |
+  | Toffoli | 15 | 7 | 9 | 7 |
+  | spin chain, 4 Trotter steps | 106 | 98 | 106 | 98 |
+  | random 7-qubit U then U⁻¹ | 215 | 86 | 102 | 82 |
+  | MaxCut QAOA, 8 qubits | 297 | 180 | 138–210 | 171 |
+
+- **Oracles.**
+  - qoracle 0.3.0 works out loop bounds from the code: a 12-bit build goes from 805 ms to 149 ms, and
+    `qcpucc --qcpu-mode qoracle` accepts such loops above 16 input bits.
+  - Qubit reuse: 36–41% fewer qubits on the oracle study's family; `qarm_exec.py --qpu` builds oracles this way.
+  - Oracles are cached in the process, and across processes with `QARM_ORACLE_CACHE`.
+  - An oracle that cannot be built, or a backend that fails, is a decline (`W0 = 0`, the classical path answers)
+    rather than a stopped program; `--strict` keeps the old behaviour.
+  - The oracle study (`docs/qarm_oracle_study.md`, `bench/qarm_oracles/`).
+- **Benchmarks against CUDA-Q on a CPU** (`bench/`): five workloads, cross-checked; see
+  [Benchmarks](benchmarks.md).
+
+## v1.3.0 (2026-11-29), Q-ARM ISA 1.3
+
+- **`QDCIRC`**: dynamic circuits with mid-circuit `MEASURE`, `RESET` and gates conditioned on up to 8 classical bits
+  (`QARM_IF`); the Dynamic profile. On IBM as OpenQASM 3 dynamic circuits; on simulators as trajectories.
+- `examples/qarm/feedforward.c`: teleportation and a repetition code.
+
+## The ISA versions
+
+| Tag | Date | Added |
+| --- | --- | --- |
+| `isa-v1.0` | 2026-11-28 | 22 instructions in five profiles (Core, Oracle, Variational, Circuit, Async); AArch64 and x86-64 packets; `qarm_isa.h`; conformance |
+| `isa-v1.1` | 2026-11-28 | `QEVOLVE`, the Dynamics profile |
+| `isa-v1.2` | 2026-11-28 | `QLINDBLAD`, the Open profile; qDRIFT on QPUs |
+| `isa-v1.3` | 2026-11-29 | `QDCIRC`, the Dynamic profile |
+| `isa-v1.4` | 2026-12-02 | `PARITY`, the Parity profile |
+
+The tag `arm-baseline` (2026-11-20) marks the quantum CPU before the ISA layer: Grover with compiled C predicates and
+the exact sparse simulator.

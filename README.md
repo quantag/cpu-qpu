@@ -51,6 +51,9 @@ README uses AArch64 for its examples; see "RISC-V" and "x86-64" below for what d
 | **Quantum speedups for loops already written**: a compiler pass finds search and minimum loops in plain C and gives them to QSEARCH and QMIN, and count and sum loops to QCOUNT and QAMPEST as estimates; one mark (`QARM_AUTO`, `QARM_ESTIMATE`) on the function, no quantum calls | `qarm-cc --auto prog.c` | [docs/qarm_auto.md](docs/qarm_auto.md) |
 | **Install Q-ARM in one step**: a Linux tarball with QEMU 10.2.4 and the plugin bundled, or a container image for any OS; `qarm-cc` compiles, `qarm-run` runs | `qarm-cc hello.c -o hello && qarm-run ./hello` | [Install Q-ARM](#install-q-arm-qarm-run-and-qarm-cc) |
 
+**Documentation:** the whole platform, feature by feature, as a website in `docs/html` (open `docs/html/index.html`;
+sources in [docs/site](docs/site/index.md), built by `python3 tools/build_docs_site.py --check`).
+
 ## Quick start
 
 `examples/hello.c` is plain C:

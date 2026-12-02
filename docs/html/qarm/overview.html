@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Q-ARM overview · cpu-qpu documentation</title>
+<meta name="description" content="Q-ARM puts quantum instructions into ordinary AArch64 and x86-64 programs. A program compiled once runs everywhere:">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="top">
+  <button class="menu" aria-label="Menu" aria-expanded="false">&#9776;</button>
+  <a class="brand" href="../index.html">cpu-qpu <span>docs</span></a>
+  <div class="search"><input type="search" placeholder="Search the docs" aria-label="Search" autocomplete="off">
+    <div class="results" hidden></div></div>
+  <a class="gh" href="https://github.com/quantag/cpu-qpu" target="_blank" rel="noopener">GitHub</a>
+</header>
+<div class="layout">
+  <aside class="sidebar"><div class="nav-section"><div class="nav-title">Start</div><ul><li><a href="../index.html">Home</a></li><li><a href="../getting-started.html">Getting started</a></li><li><a href="../concepts.html">Concepts</a></li></ul></div><div class="nav-section"><div class="nav-title">Quantum CPU</div><ul><li><a href="../quantum-cpu/running-binaries.html">Running binaries on the quantum CPU</a></li><li><a href="../quantum-cpu/machine.html">The machine</a></li><li><a href="../quantum-cpu/grover-shor.html">Grover and Shor with compiled C</a></li><li><a href="../quantum-cpu/qcpucc.html">__qcpu__ functions and qcpucc</a></li><li><a href="../quantum-cpu/export-and-search.html">Oracles for quantum programs</a></li><li><a href="../quantum-cpu/qcpu-run.html">On a real quantum computer</a></li><li><a href="../quantum-cpu/dll.html">QPU libraries</a></li></ul></div><div class="nav-section"><div class="nav-title">Q-ARM</div><ul><li><a href="../qarm/overview.html" class="active" aria-current="page">Q-ARM overview</a></li><li><a href="../qarm/oracles.html">Oracle instructions</a></li><li><a href="../qarm/circuits.html">Circuits, random bytes and capabilities</a></li><li><a href="../qarm/dynamic-circuits.html">Dynamic circuits</a></li><li><a href="../qarm/vqe.html">VQE, QAOA and molecules</a></li><li><a href="../qarm/evolution.html">Time evolution</a></li><li><a href="../qarm/async.html">Asynchronous execution</a></li><li><a href="../qarm/auto.html">QArmAuto</a></li><li><a href="../qarm/patch.html">Patching built binaries</a></li><li><a href="../qarm/x86-64.html">Q-ARM on x86-64</a></li><li><a href="../qarm/v1.html">Q-ARM v1</a></li></ul></div><div class="nav-section"><div class="nav-title">Runtimes</div><ul><li><a href="../runtimes/overview.html">Runtimes</a></li><li><a href="../runtimes/qarm-run.html">qarm-run and qarm-cc</a></li><li><a href="../runtimes/qarm-exec.html">qarm_exec.py</a></li><li><a href="../runtimes/qemu.html">The QEMU plugin</a></li><li><a href="../runtimes/libqarm.html">libqarm</a></li><li><a href="../runtimes/backends.html">Backends</a></li><li><a href="../runtimes/transpiler.html">The device compiler</a></li><li><a href="../runtimes/writing-a-runtime.html">Writing a Q-ARM runtime</a></li></ul></div><div class="nav-section"><div class="nav-title">Reference</div><ul><li><a href="../reference/isa.html">Q-ARM ISA 1.4 reference</a></li><li><a href="../reference/c-api.html">C API</a></li><li><a href="../reference/cli.html">Command-line tools</a></li><li><a href="../reference/configuration.html">Configuration</a></li><li><a href="../reference/examples.html">Examples</a></li><li><a href="../reference/testing.html">Testing</a></li><li><a href="../reference/benchmarks.html">Benchmarks</a></li><li><a href="../reference/status.html">Status and limits</a></li><li><a href="../reference/releases.html">Releases</a></li><li><a href="../reference/glossary.html">Glossary</a></li></ul></div></aside>
+  <main>
+    <article><h1 id="q-arm-overview">Q-ARM overview</h1>
+<p>Q-ARM puts quantum instructions into ordinary AArch64 and x86-64 programs. A program compiled once runs
+everywhere:</p>
+<ul>
+<li>on any AArch64 or x86-64 CPU, where every quantum instruction is skipped and the program computes the answer
+  classically;</li>
+<li>under a <strong>Q-ARM runtime</strong>, where the same instructions run on a simulator or a quantum computer.</li>
+</ul>
+<p>The program's own C functions and tables are the operands. No OpenQASM or other circuit language appears in the
+program. The instruction set is specified, vendor-neutrally, in the <a href="../reference/isa.html">Q-ARM ISA 1.4</a>;
+this part of the documentation describes how to use it from C.</p>
+<pre><code class="language-c">#include &quot;qarm.h&quot;
+
+static int consistent(int secret) { ... }        /* the predicate: ordinary C */
+
+int secret;
+if (qarm_search(consistent, 8, &amp;secret))         /* QSEARCH under Q-ARM; a loop on a plain CPU */
+    printf(&quot;the secret code: ...&quot;, ...);
+</code></pre>
+<pre><code>$ clang -O1 -iquote include examples/qarm/codebreaker_search.c -o codebreaker_search
+$ ./codebreaker_search                       # a plain arm64 CPU
+searching classically on this CPU
+the secret code: BYRG
+$ python3 qarm_exec.py codebreaker_search    # the same file under the Q-ARM runtime
+searching with Grover's search on the quantum coprocessor (Q-ARM)
+[qarm: QSEARCH consistent, 8 bits: Grover's search with a 1066-qubit, 4349-gate oracle from consistent's machine code: x = 78 after 31 oracle calls in 15 rounds, checked by running consistent]
+the secret code: BYRG
+</code></pre>
+<h2 id="the-packet">The packet</h2>
+<p>A Q-ARM instruction is a <strong>packet</strong> of eight 32-bit little-endian words inside executable code:</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Word</th>
+<th>Value</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td><code>0x14000008</code></td>
+<td><code>B .+32</code>: an unconditional branch over the packet</td>
+</tr>
+<tr>
+<td>1</td>
+<td><code>0x4d524151</code></td>
+<td>the magic, "QARM"</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>V &lt;&lt; 24 | OP &lt;&lt; 16</code></td>
+<td>V = 2, the packet format; OP = the opcode</td>
+</tr>
+<tr>
+<td>3–7</td>
+<td>0</td>
+<td>reserved</td>
+</tr>
+</tbody>
+</table></div>
+<p>On a plain CPU the branch skips the packet, so it is a no-op on every AArch64 processor. On x86-64 word 0 is
+<code>eb 1e 00 00</code> (<code>JMP .+32</code>), and the ISA's registers map to RAX, RDI, RSI, RDX, RCX, R8 and XMM0, XMM1
+(<a href="x86-64.html">x86-64</a>).</p>
+<p>A runtime recognizes a packet only where that branch executes and the magic follows. It reads the operands from
+registers (<code>X1</code>–<code>X5</code>, <code>D0</code>, <code>D1</code>) and memory, runs the instruction, writes the outputs, and continues after the
+packet.</p>
+<h2 id="the-status-register-and-the-classical-path">The status register and the classical path</h2>
+<p>The library, <code>include/qarm.h</code>, sets <code>W0 = 0</code> before every packet. A runtime that executes the packet sets it:</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>W0</th>
+<th>Meaning</th>
+<th>The library</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>not executed: no runtime, an unknown opcode, or a runtime that declines</td>
+<td>takes the <strong>classical path</strong></td>
+</tr>
+<tr>
+<td>1</td>
+<td>executed; the outputs are valid</td>
+<td>checks the answer where a check is defined, then returns it</td>
+</tr>
+<tr>
+<td>2</td>
+<td>executed; the defined negative result ("none found"), or refused</td>
+<td>returns the negative result, or reports the refusal</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>QRAND</code> only: filled, but from a simulator</td>
+<td>returns the bytes, marked pseudo-random</td>
+</tr>
+</tbody>
+</table></div>
+<p>Every instruction has a classical path with the same contract in <code>qarm.h</code>: an exhaustive search, a state vector,
+a direct sum. A conforming program therefore gives correct results on every CPU, only slower. On a plain CPU the
+classical paths are exhaustive, so there a 0 from <code>qarm_search</code> means that no answer exists.</p>
+<p>A runtime <strong>declines</strong> (<code>W0 = 0</code>) what it cannot do exactly, for example an oracle it cannot translate, and the
+program continues classically. It <strong>refuses</strong> (<code>W0 = 2</code>) an invalid operand, such as a table with a qubit out of
+range.</p>
+<h2 id="instruction-families">Instruction families</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Family</th>
+<th>Instructions</th>
+<th><code>qarm.h</code></th>
+<th>Page</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Discovery</td>
+<td><code>QAVAIL</code>, <code>QCAPS</code></td>
+<td><code>qarm_available</code>, <code>qarm_features</code>, <code>qarm_caps</code></td>
+<td><a href="circuits.html#qcaps-what-the-coprocessor-is">Circuits</a></td>
+</tr>
+<tr>
+<td>Oracle</td>
+<td><code>QSEARCH</code>, <code>QMIN</code>, <code>QCOUNT</code>, <code>QAMPEST</code>, <code>QPERIOD</code>, <code>QSIMON</code>, <code>QBV</code>, <code>QCOLLISION</code></td>
+<td><code>qarm_search</code>, <code>qarm_min</code>, <code>qarm_count</code>, <code>qarm_mean</code>, <code>qarm_period</code>, <code>qarm_simon</code>, <code>qarm_bv</code>, <code>qarm_collision</code></td>
+<td><a href="oracles.html">Oracle instructions</a></td>
+</tr>
+<tr>
+<td>Variational</td>
+<td><code>QVLOAD</code>, <code>QEXPECT</code>, <code>QEXPECTN</code>, <code>QGRAD</code>, <code>QSESSION</code>, <code>QVSAMPLE</code>, <code>QVFREE</code></td>
+<td><code>qarm_vqe_load</code>, <code>qarm_expect</code>, <code>qarm_expect_n</code>, <code>qarm_grad</code>, <code>qarm_session</code>, <code>qarm_vsample</code>, <code>qarm_vqe_free</code></td>
+<td><a href="vqe.html">VQE and QAOA</a></td>
+</tr>
+<tr>
+<td>Circuit</td>
+<td><code>QCIRC</code>, <code>QRAND</code></td>
+<td><code>qarm_run</code>, <code>qarm_rand</code></td>
+<td><a href="circuits.html">Circuits</a></td>
+</tr>
+<tr>
+<td>Async</td>
+<td><code>QSUBMIT</code>, <code>QPOLL</code>, <code>QWAIT</code></td>
+<td><code>qarm_submit</code>, <code>qarm_poll</code>, <code>qarm_wait</code>, <code>qarm_expect_n_async</code></td>
+<td><a href="async.html">Asynchronous execution</a></td>
+</tr>
+<tr>
+<td>Dynamics (1.1)</td>
+<td><code>QEVOLVE</code></td>
+<td><code>qarm_evolve</code></td>
+<td><a href="evolution.html">Time evolution</a></td>
+</tr>
+<tr>
+<td>Open (1.2)</td>
+<td><code>QLINDBLAD</code></td>
+<td><code>qarm_evolve_open</code></td>
+<td><a href="evolution.html#open-systems-qlindblad">Time evolution</a></td>
+</tr>
+<tr>
+<td>Dynamic (1.3)</td>
+<td><code>QDCIRC</code></td>
+<td><code>qarm_drun</code></td>
+<td><a href="dynamic-circuits.html">Dynamic circuits</a></td>
+</tr>
+<tr>
+<td>Parity (1.4)</td>
+<td><code>PARITY</code> gates in <code>QDCIRC</code> tables</td>
+<td><code>QARM_PARITY</code></td>
+<td><a href="dynamic-circuits.html#parity-inside-the-shot">Dynamic circuits</a></td>
+</tr>
+</tbody>
+</table></div>
+<p><code>qarm_features()</code> returns the runtime's feature bits, so a program can tell which instructions run on the
+coprocessor. QAOA, Trotter evolution on the 1.0 instructions and the optimizers are library functions on top of
+the instructions, not instructions.</p>
+<h2 id="three-builds-of-one-source">Three builds of one source</h2>
+<pre><code class="language-bash">cc -O1 -iquote include prog.c -o prog -lm                       # plain: classical paths, any CPU and compiler
+clang -O1 -iquote include prog.c -o prog -lm                    # on arm64 or x86-64: packets, skipped on a CPU
+cc -O2 -DQARM_RUNTIME -iquote include -iquote runtime/libqarm/qdmi prog.c runtime/libqarm/*.c -o prog -lcurl -lm -ldl
+                                                                # native libqarm: exact, simulator, IBM, QDMI
+</code></pre>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Build</th>
+<th>Quantum calls</th>
+<th>Where</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>plain, any compiler</td>
+<td>the classical paths in <code>qarm.h</code></td>
+<td>any CPU</td>
+</tr>
+<tr>
+<td>AArch64 or x86-64, GCC or clang</td>
+<td>Q-ARM packets: classical on a CPU, quantum under a runtime</td>
+<td>a CPU, <code>qarm-run</code>, <code>qarm_exec.py</code>, QEMU with the plugin</td>
+</tr>
+<tr>
+<td><code>-DQARM_RUNTIME</code> + libqarm</td>
+<td>direct calls into libqarm</td>
+<td>any CPU, natively</td>
+</tr>
+</tbody>
+</table></div>
+<p>Use <code>-iquote include</code>, not <code>-I include</code>: the repository's <code>include/stdio.h</code> is the quantum CPU's minimal stdio
+and must not replace the system's.</p>
+<p><strong>Oracle functions must be leaf functions without vector code:</strong> build with <code>-O1</code>, and mark their helpers
+<code>static inline __attribute__((always_inline))</code>. At <code>-O2</code> both GCC and clang vectorize such loops. <code>qarm-cc</code> adds
+<code>-O1</code> for you.</p>
+<h2 id="runtimes">Runtimes</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Runtime</th>
+<th>What it is</th>
+<th>Use it for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>qarm-run</code></td>
+<td>the installed launcher: QEMU with the Q-ARM plugin</td>
+<td>everyday use</td>
+</tr>
+<tr>
+<td>QEMU plugin (<code>runtime/qemu</code>)</td>
+<td>runs the ordinary binary under <code>qemu-aarch64</code> or <code>qemu-x86_64</code> with the real C library</td>
+<td>real programs, x86-64, speed</td>
+</tr>
+<tr>
+<td><code>qarm_exec.py</code></td>
+<td>Unicorn and Python, AArch64 Linux ELF and macOS Mach-O</td>
+<td>development, macOS, IBM via Qiskit, CUDA-Q</td>
+</tr>
+<tr>
+<td>libqarm (<code>runtime/libqarm</code>)</td>
+<td>a C library linked into a native build</td>
+<td>no emulator, no Python, IBM over REST, QDMI</td>
+</tr>
+<tr>
+<td><code>runtime/minimal</code></td>
+<td>a 200-line QEMU plugin, Core and Circuit</td>
+<td>learning, a template for new runtimes</td>
+</tr>
+</tbody>
+</table></div>
+<p>See <a href="../runtimes/overview.html">Runtimes</a>.</p>
+<h2 id="what-this-is-and-is-not">What this is and is not</h2>
+<p>It does not make programs faster today: the classical part runs as fast as before, but a quantum instruction is
+simulated, and on hardware Grover's search pays off only for large searches. What it shows is a way for quantum
+computing to enter ordinary software, the way earlier processor features did: one binary, a quantum path where a
+coprocessor exists, a classical path elsewhere, and an oracle that is the program's own code, so that both paths
+compute the same function and each quantum answer can be checked against it.</p>
+<p>Q-ARM is not an official Arm extension.</p></article>
+    <nav class="pager"><a class="prev" href="../quantum-cpu/dll.html"><span class="lbl">Previous</span>QPU libraries: calling quantum-CPU functions like a DLL</a><a class="next" href="../qarm/oracles.html"><span class="lbl">Next</span>Oracle instructions</a></nav>
+    <footer>Copyright 2026 Quantag IT Solutions GmbH · Apache License 2.0 ·
+      <a href="https://github.com/quantag/cpu-qpu/blob/main/docs/site/qarm/overview.md" target="_blank" rel="noopener">Source of this page</a></footer>
+  </main>
+  <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li><a href="#the-packet">The packet</a></li><li><a href="#the-status-register-and-the-classical-path">The status register and the classical path</a></li><li><a href="#instruction-families">Instruction families</a></li><li><a href="#three-builds-of-one-source">Three builds of one source</a></li><li><a href="#runtimes">Runtimes</a></li><li><a href="#what-this-is-and-is-not">What this is and is not</a></li></ul></nav>
+</div>
+<script>window.QDOCS_ROOT = "../";</script>
+<script src="../assets/search-index.js"></script>
+<script src="../assets/site.js"></script>
+</body>
+</html>

@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dynamic circuits: QDCIRC and PARITY · cpu-qpu documentation</title>
+<meta name="description" content="A dynamic circuit measures qubits in the middle of the circuit and acts on the outcomes within the same shot: teleportation, error correction, constant-depth state preparation. QDCIRC (ISA 1.3) takes ">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="top">
+  <button class="menu" aria-label="Menu" aria-expanded="false">&#9776;</button>
+  <a class="brand" href="../index.html">cpu-qpu <span>docs</span></a>
+  <div class="search"><input type="search" placeholder="Search the docs" aria-label="Search" autocomplete="off">
+    <div class="results" hidden></div></div>
+  <a class="gh" href="https://github.com/quantag/cpu-qpu" target="_blank" rel="noopener">GitHub</a>
+</header>
+<div class="layout">
+  <aside class="sidebar"><div class="nav-section"><div class="nav-title">Start</div><ul><li><a href="../index.html">Home</a></li><li><a href="../getting-started.html">Getting started</a></li><li><a href="../concepts.html">Concepts</a></li></ul></div><div class="nav-section"><div class="nav-title">Quantum CPU</div><ul><li><a href="../quantum-cpu/running-binaries.html">Running binaries on the quantum CPU</a></li><li><a href="../quantum-cpu/machine.html">The machine</a></li><li><a href="../quantum-cpu/grover-shor.html">Grover and Shor with compiled C</a></li><li><a href="../quantum-cpu/qcpucc.html">__qcpu__ functions and qcpucc</a></li><li><a href="../quantum-cpu/export-and-search.html">Oracles for quantum programs</a></li><li><a href="../quantum-cpu/qcpu-run.html">On a real quantum computer</a></li><li><a href="../quantum-cpu/dll.html">QPU libraries</a></li></ul></div><div class="nav-section"><div class="nav-title">Q-ARM</div><ul><li><a href="../qarm/overview.html">Q-ARM overview</a></li><li><a href="../qarm/oracles.html">Oracle instructions</a></li><li><a href="../qarm/circuits.html">Circuits, random bytes and capabilities</a></li><li><a href="../qarm/dynamic-circuits.html" class="active" aria-current="page">Dynamic circuits</a></li><li><a href="../qarm/vqe.html">VQE, QAOA and molecules</a></li><li><a href="../qarm/evolution.html">Time evolution</a></li><li><a href="../qarm/async.html">Asynchronous execution</a></li><li><a href="../qarm/auto.html">QArmAuto</a></li><li><a href="../qarm/patch.html">Patching built binaries</a></li><li><a href="../qarm/x86-64.html">Q-ARM on x86-64</a></li><li><a href="../qarm/v1.html">Q-ARM v1</a></li></ul></div><div class="nav-section"><div class="nav-title">Runtimes</div><ul><li><a href="../runtimes/overview.html">Runtimes</a></li><li><a href="../runtimes/qarm-run.html">qarm-run and qarm-cc</a></li><li><a href="../runtimes/qarm-exec.html">qarm_exec.py</a></li><li><a href="../runtimes/qemu.html">The QEMU plugin</a></li><li><a href="../runtimes/libqarm.html">libqarm</a></li><li><a href="../runtimes/backends.html">Backends</a></li><li><a href="../runtimes/transpiler.html">The device compiler</a></li><li><a href="../runtimes/writing-a-runtime.html">Writing a Q-ARM runtime</a></li></ul></div><div class="nav-section"><div class="nav-title">Reference</div><ul><li><a href="../reference/isa.html">Q-ARM ISA 1.4 reference</a></li><li><a href="../reference/c-api.html">C API</a></li><li><a href="../reference/cli.html">Command-line tools</a></li><li><a href="../reference/configuration.html">Configuration</a></li><li><a href="../reference/examples.html">Examples</a></li><li><a href="../reference/testing.html">Testing</a></li><li><a href="../reference/benchmarks.html">Benchmarks</a></li><li><a href="../reference/status.html">Status and limits</a></li><li><a href="../reference/releases.html">Releases</a></li><li><a href="../reference/glossary.html">Glossary</a></li></ul></div></aside>
+  <main>
+    <article><h1 id="dynamic-circuits-qdcirc-and-parity">Dynamic circuits: <code>QDCIRC</code> and <code>PARITY</code></h1>
+<p>A dynamic circuit measures qubits in the middle of the circuit and acts on the outcomes within the same shot:
+teleportation, error correction, constant-depth state preparation. <code>QDCIRC</code> (ISA 1.3) takes a table like
+<a href="circuits.html"><code>QCIRC</code></a>'s, with classical bits, measurements, resets and conditions. <code>PARITY</code> (ISA 1.4) adds the
+XOR of classical bits inside the shot.</p>
+<h2 id="the-table">The table</h2>
+<pre><code class="language-c">enum { QARM_G_MEASURE = 17, QARM_G_RESET = 18, QARM_G_PARITY = 19 };
+#define QARM_IF(lo, n, v) ...        /* condition: classical bits lo .. lo+n-1 equal v */
+#define QARM_IF_BIT(b, v) QARM_IF(b, 1, v)
+typedef struct { uint32_t qubits, gates, clbits, flags; const qarm_gate *g; } qarm_dcircuit;   /* 24 bytes */
+</code></pre>
+<p>A shot starts in |0…0⟩ with every classical bit 0 and runs the gates in order:</p>
+<ul>
+<li><code>QCIRC</code>'s kinds act as in <code>QCIRC</code>.</li>
+<li><strong><code>MEASURE</code></strong> measures qubit <code>q0</code> in the Z basis and writes the outcome into classical bit <code>q1</code>. The qubit keeps
+  the state it collapsed to. A later <code>MEASURE</code> into the same bit overwrites it.</li>
+<li><strong><code>RESET</code></strong> puts qubit <code>q0</code> into |0⟩, without writing any classical bit.</li>
+<li><strong>A condition</strong> is the gate's <code>reserved</code> field. 0 means always. <code>QARM_IF(lo, n, v)</code>: the gate runs only when
+  classical bits lo … lo+n−1, read as an n-bit number with bit lo lowest, equal v. 1 ≤ n ≤ 8. Any kind can be
+  conditioned, <code>MEASURE</code> and <code>RESET</code> included.</li>
+<li><strong>Nothing is measured at the end.</strong> The outcome of a shot is its classical register: bit k is classical bit k.</li>
+</ul>
+<h2 id="example-teleportation">Example: teleportation</h2>
+<pre><code class="language-c">qarm_gate g[] = {
+    {QARM_G_RY, 0, 0, 0, 0, theta},                             /* teleport qubit 0's state to qubit 2 */
+    {QARM_G_H, 1}, {QARM_G_CX, 1, 2}, {QARM_G_CX, 0, 1}, {QARM_G_H, 0},
+    {QARM_G_MEASURE, 0, 0}, {QARM_G_MEASURE, 1, 1},             /* qubit -&gt; classical bit */
+    {QARM_G_X, 2, 0, 0, QARM_IF_BIT(1, 1)},                     /* if c1 == 1 */
+    {QARM_G_Z, 2, 0, 0, QARM_IF_BIT(0, 1)},                     /* if c0 == 1 */
+};
+qarm_dcircuit c = {3, 9, 2, 0, g};                              /* qubits, gates, classical bits, flags */
+uint64_t registers[1000];
+int where = qarm_drun(&amp;c, 1000, registers);                     /* 1 coprocessor, 0 simulated here, -1 refused */
+</code></pre>
+<p>A repetition code's correction for syndrome 11 is <code>QARM_IF(0, 2, 3)</code>. <code>examples/qarm/feedforward.c</code> teleports a
+state and runs a three-qubit repetition code with syndrome measurements and corrections.</p>
+<h2 id="parity-inside-the-shot">Parity inside the shot</h2>
+<p>A condition compares a contiguous slice of classical bits with a value. Parity is not a slice: correcting on the
+XOR of 3 bits takes 4 conditioned gates, of 8 bits 128, and bits that are not within 8 of each other cannot be
+combined at all. <code>PARITY</code> writes the XOR of up to 53 classical bits into one classical bit, and a one-bit
+condition reads it:</p>
+<pre><code class="language-c">qarm_gate p = QARM_PARITY(6, 0, 0x7, 0);                        /* c6 = c0 ^ c1 ^ c2 */
+qarm_gate x = {QARM_G_X, 3, 0, 0, QARM_IF_BIT(6, 1), 0};        /* if c6 == 1: X on qubit 3 */
+</code></pre>
+<p><code>QARM_PARITY(dst, shift, mask, cond)</code>:</p>
+<ul>
+<li>the source bits are <code>mask &lt;&lt; shift</code>;</li>
+<li>the mask is stored in the gate's <code>angle</code> as a whole number from 1 to 2⁵³ − 1, so the table stays a constant
+  initializer;</li>
+<li>all source bits are read before <code>dst</code> is written, so <code>dst</code> may be one of them;</li>
+<li>a program checks <code>QARM_F_PARITY</code> in <code>qarm_features()</code> first, because a 1.3 runtime refuses the gate kind.</li>
+</ul>
+<p><code>examples/qarm/ghz_dynamic.c</code> prepares a GHZ state in constant depth: the ancillas between neighbouring data
+qubits are measured at once, and data qubit j is flipped when the parity of the first j outcomes is 1. On 5 qubits
+that is 4 <code>PARITY</code> gates and 4 conditioned X, against 15 conditioned X with slices. Both give all 0 or all 1 in
+every shot; on the Fez noise model it is 92% of the shots either way.</p>
+<h2 id="refused-tables">Refused tables</h2>
+<p>A runtime refuses (<code>W0 = 2</code>, <code>qarm_drun</code> returns −1):</p>
+<ul>
+<li><code>qubits</code> or <code>clbits</code> of 0 or above 64, <code>flags</code> ≠ 0, a null table with gates;</li>
+<li>a kind outside 1 … 19 (1 … 18 without <code>QARM_F_PARITY</code>), or qubits out of range or not distinct;</li>
+<li>a <code>MEASURE</code> whose classical bit is out of range;</li>
+<li>a condition with lo + n &gt; <code>clbits</code>, or v ≥ 2ⁿ;</li>
+<li>a <code>PARITY</code> whose mask is not a whole number from 1 to 2⁵³ − 1, whose bits are out of range, or whose <code>q2</code> ≠ 0.</li>
+</ul>
+<h2 id="where-it-runs">Where it runs</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Runtime or backend</th>
+<th>How</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>a plain CPU (<code>qarm.h</code>), <code>qarm_exec.py</code>, libqarm <code>exact</code> and <code>simulator</code></td>
+<td>each shot is a trajectory: the state vector collapses at each measurement and reset; the gates before the first measurement run once</td>
+</tr>
+<tr>
+<td>IBM (libqarm)</td>
+<td>an OpenQASM 3 dynamic circuit: <code>c[k] = measure $p;</code>, <code>reset $p;</code>, nested <code>if (c[k] == true) { … }</code>; a parity is <code>c[6] = c[0] ^ c[1] ^ c[2];</code>. Routing SWAPs are placed before an <code>if</code>, so they run in every shot</td>
+</tr>
+<tr>
+<td>IBM (<code>qarm_exec.py --qpu</code>)</td>
+<td>the same circuit in Qiskit (<code>if_test</code>, <code>store</code> of a bit XOR)</td>
+</tr>
+<tr>
+<td>QDMI</td>
+<td>OpenQASM 3, as for IBM; refused with the reason on an OpenQASM-2-only device</td>
+</tr>
+<tr>
+<td>CUDA-Q</td>
+<td>refused, so the program simulates the table itself</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>On a device, feed-forward must be real.</strong> Measurements, resets, conditions and parities must happen within the
+shot, while the qubits are coherent. A runtime that cannot do that refuses; it never substitutes post-selection or
+a deferred measurement, which change what the circuit does when it reuses a qubit. Whether a given device runs a
+parity within the shot is the device's to say.</p>
+<p><code>qarm_sv.h</code> has the reference implementation: <code>qarm_sv_dcheck</code> (the refusals), <code>qarm_sv_dynamic</code> (the shots as
+trajectories), <code>qarm_sv_dwork</code> (a cost estimate) and <code>qarm_sv_parity_mask</code>.</p></article>
+    <nav class="pager"><a class="prev" href="../qarm/circuits.html"><span class="lbl">Previous</span>Circuits, random bytes and capabilities</a><a class="next" href="../qarm/vqe.html"><span class="lbl">Next</span>VQE, QAOA and molecules</a></nav>
+    <footer>Copyright 2026 Quantag IT Solutions GmbH · Apache License 2.0 ·
+      <a href="https://github.com/quantag/cpu-qpu/blob/main/docs/site/qarm/dynamic-circuits.md" target="_blank" rel="noopener">Source of this page</a></footer>
+  </main>
+  <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li><a href="#the-table">The table</a></li><li><a href="#example-teleportation">Example: teleportation</a></li><li><a href="#parity-inside-the-shot">Parity inside the shot</a></li><li><a href="#refused-tables">Refused tables</a></li><li><a href="#where-it-runs">Where it runs</a></li></ul></nav>
+</div>
+<script>window.QDOCS_ROOT = "../";</script>
+<script src="../assets/search-index.js"></script>
+<script src="../assets/site.js"></script>
+</body>
+</html>

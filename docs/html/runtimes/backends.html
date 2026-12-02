@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Backends · cpu-qpu documentation</title>
+<meta name="description" content="A backend is what a runtime sends the quantum work to. The same program, unchanged, runs on all of them.">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="top">
+  <button class="menu" aria-label="Menu" aria-expanded="false">&#9776;</button>
+  <a class="brand" href="../index.html">cpu-qpu <span>docs</span></a>
+  <div class="search"><input type="search" placeholder="Search the docs" aria-label="Search" autocomplete="off">
+    <div class="results" hidden></div></div>
+  <a class="gh" href="https://github.com/quantag/cpu-qpu" target="_blank" rel="noopener">GitHub</a>
+</header>
+<div class="layout">
+  <aside class="sidebar"><div class="nav-section"><div class="nav-title">Start</div><ul><li><a href="../index.html">Home</a></li><li><a href="../getting-started.html">Getting started</a></li><li><a href="../concepts.html">Concepts</a></li></ul></div><div class="nav-section"><div class="nav-title">Quantum CPU</div><ul><li><a href="../quantum-cpu/running-binaries.html">Running binaries on the quantum CPU</a></li><li><a href="../quantum-cpu/machine.html">The machine</a></li><li><a href="../quantum-cpu/grover-shor.html">Grover and Shor with compiled C</a></li><li><a href="../quantum-cpu/qcpucc.html">__qcpu__ functions and qcpucc</a></li><li><a href="../quantum-cpu/export-and-search.html">Oracles for quantum programs</a></li><li><a href="../quantum-cpu/qcpu-run.html">On a real quantum computer</a></li><li><a href="../quantum-cpu/dll.html">QPU libraries</a></li></ul></div><div class="nav-section"><div class="nav-title">Q-ARM</div><ul><li><a href="../qarm/overview.html">Q-ARM overview</a></li><li><a href="../qarm/oracles.html">Oracle instructions</a></li><li><a href="../qarm/circuits.html">Circuits, random bytes and capabilities</a></li><li><a href="../qarm/dynamic-circuits.html">Dynamic circuits</a></li><li><a href="../qarm/vqe.html">VQE, QAOA and molecules</a></li><li><a href="../qarm/evolution.html">Time evolution</a></li><li><a href="../qarm/async.html">Asynchronous execution</a></li><li><a href="../qarm/auto.html">QArmAuto</a></li><li><a href="../qarm/patch.html">Patching built binaries</a></li><li><a href="../qarm/x86-64.html">Q-ARM on x86-64</a></li><li><a href="../qarm/v1.html">Q-ARM v1</a></li></ul></div><div class="nav-section"><div class="nav-title">Runtimes</div><ul><li><a href="../runtimes/overview.html">Runtimes</a></li><li><a href="../runtimes/qarm-run.html">qarm-run and qarm-cc</a></li><li><a href="../runtimes/qarm-exec.html">qarm_exec.py</a></li><li><a href="../runtimes/qemu.html">The QEMU plugin</a></li><li><a href="../runtimes/libqarm.html">libqarm</a></li><li><a href="../runtimes/backends.html" class="active" aria-current="page">Backends</a></li><li><a href="../runtimes/transpiler.html">The device compiler</a></li><li><a href="../runtimes/writing-a-runtime.html">Writing a Q-ARM runtime</a></li></ul></div><div class="nav-section"><div class="nav-title">Reference</div><ul><li><a href="../reference/isa.html">Q-ARM ISA 1.4 reference</a></li><li><a href="../reference/c-api.html">C API</a></li><li><a href="../reference/cli.html">Command-line tools</a></li><li><a href="../reference/configuration.html">Configuration</a></li><li><a href="../reference/examples.html">Examples</a></li><li><a href="../reference/testing.html">Testing</a></li><li><a href="../reference/benchmarks.html">Benchmarks</a></li><li><a href="../reference/status.html">Status and limits</a></li><li><a href="../reference/releases.html">Releases</a></li><li><a href="../reference/glossary.html">Glossary</a></li></ul></div></aside>
+  <main>
+    <article><h1 id="backends">Backends</h1>
+<p>A backend is what a runtime sends the quantum work to. The same program, unchanged, runs on all of them.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Backend</th>
+<th>What</th>
+<th>Runtimes</th>
+<th>Account</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>exact</code></td>
+<td>an exact state vector; synchronous; standard error 0. The default</td>
+<td>all</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>simulator</code></td>
+<td>the same state vector, with shots sampled in each measurement basis</td>
+<td>libqarm, QEMU, <code>qarm-run</code>, <code>qarm_exec.py</code></td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>aer</code></td>
+<td>Qiskit Aer (<code>method</code>, default <code>matrix_product_state</code>)</td>
+<td><code>qarm_exec.py</code></td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>preview</code></td>
+<td>the noise model of an IBM device (<code>fake_fez</code>, <code>fake_torino</code> ...) on Aer</td>
+<td><code>qarm_exec.py</code></td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>ibm</code></td>
+<td>IBM Quantum hardware</td>
+<td>libqarm (REST in C), <code>qarm_exec.py</code> (Qiskit Runtime)</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>qdmi</code></td>
+<td>any device behind QDMI</td>
+<td>libqarm</td>
+<td>depends on the device</td>
+</tr>
+<tr>
+<td><code>cudaq</code></td>
+<td>NVIDIA CUDA-Q, on any of its targets</td>
+<td><code>qarm_exec.py</code></td>
+<td>no</td>
+</tr>
+</tbody>
+</table></div>
+<p>The backend is chosen by the config file's <code>"backend"</code>, overridden by <code>-b</code> / <code>--backend</code> / <code>QARM_BACKEND</code> /
+<code>backend=</code>. A config file is read only when given, so no run spends QPU time unless asked. The format is in
+<a href="../reference/configuration.html">Configuration</a>.</p>
+<h2 id="exact-and-simulator">Exact and simulator</h2>
+<p>The exact backend is <code>include/qarm_sv.h</code> in C (libqarm, the plain-CPU path, the QEMU plugin) and NumPy in
+<code>qarm_exec.py</code>. It runs everything: oracles (on the 2^bits search register), circuits, dynamic circuits as
+trajectories, VQE with adjoint gradients, <code>QEVOLVE</code> and <code>QLINDBLAD</code> with proven bounds.</p>
+<p><code>simulator</code> samples shots from the same state, so energies come with a standard error and the optimizers see shot
+noise as on a device. <code>QARM_SEED</code> (libqarm) or <code>QCPU_SEED</code> (<code>qarm_exec.py</code>) makes it repeatable.</p>
+<h2 id="ibm-quantum">IBM Quantum</h2>
+<p>What the runtimes do on <code>ibm</code>:</p>
+<ul>
+<li><strong>Compile</strong> to the device's ISA: CZ gate set, connected qubits (<a href="transpiler.html">The device compiler</a> in libqarm;
+  Qiskit's transpiler in <code>qarm_exec.py</code>).</li>
+<li><strong>One job per instruction:</strong> a <code>QEXPECTN</code> batch, all of <code>QGRAD</code>'s parameter shifts, all of <code>QEVOLVE</code>'s times, or
+  all of <code>QSEARCH</code>'s iteration counts.</li>
+<li><strong>Readout correction</strong> in the same job (all-0 and all-1 calibration on the same qubits); off with
+  <code>"readout_mitigation": false</code>.</li>
+<li><strong>Sessions</strong> with <code>QSESSION</code> where the plan allows them.</li>
+<li><strong>Dynamic circuits</strong> as OpenQASM 3 with <code>if</code> and classical XOR.</li>
+<li><strong>Before submitting</strong>, an oracle larger than the device is refused with the numbers.</li>
+</ul>
+<p>The token is personal: keep it in <code>config.json</code> (ignored by git) or in an environment variable (<code>env:VAR</code>).</p>
+<h2 id="qdmi">QDMI</h2>
+<p>The Quantum Device Management Interface of the Munich Quantum Software Stack. libqarm loads the QDMI driver named in
+the config, reads the device (sites, couplings, gates, fidelities, program formats), compiles to its native gates,
+and submits OpenQASM 3 or 2. See <a href="libqarm.html#the-qdmi-backend">libqarm</a>.</p>
+<h2 id="cuda-q">CUDA-Q</h2>
+<p><code>qarm_exec.py --backend cudaq [--cudaq-target nvidia]</code> (or <code>"backend": "cudaq"</code> and <code>"options": {"target": ...}</code>)
+runs the Variational, Circuit and randomness instructions on NVIDIA CUDA-Q:</p>
+<ul>
+<li>the ansatz table becomes a parameterized kernel (<code>make_kernel</code>, <code>exp_pauli</code> for Pauli rotations);</li>
+<li>the Hamiltonian becomes a spin operator;</li>
+<li><code>QEXPECT</code>/<code>QEXPECTN</code> call <code>observe</code>; <code>QVSAMPLE</code>, <code>QCIRC</code> and <code>QRAND</code> call <code>sample</code>; <code>QGRAD</code> uses parameter shifts.</li>
+</ul>
+<p>The oracle instructions keep Q-ARM's own simulation, and <code>QDCIRC</code> is refused (the program simulates the table
+itself). <a href="../reference/benchmarks.html">Benchmarks</a> compares Q-ARM with CUDA-Q.</p>
+<h2 id="what-each-backend-reports">What each backend reports</h2>
+<p><code>qarm_caps()</code> (<a href="../qarm/circuits.html#qcaps-what-the-coprocessor-is">QCAPS</a>) tells a program where it runs:</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Backend</th>
+<th><code>flags</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>exact</code>, <code>cudaq</code></td>
+<td>0</td>
+</tr>
+<tr>
+<td><code>simulator</code>, <code>aer</code>, <code>preview</code></td>
+<td><code>MEASURED</code></td>
+</tr>
+<tr>
+<td><code>ibm</code></td>
+<td><code>HARDWARE</code>, <code>MEASURED</code>, <code>ASYNC</code></td>
+</tr>
+<tr>
+<td><code>qdmi</code></td>
+<td><code>MEASURED</code>, <code>ASYNC</code>, plus <code>HARDWARE</code> when the config says <code>"hardware": true</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Only a backend with <code>HARDWARE</code> makes <code>qarm_rand()</code> return 1.</p></article>
+    <nav class="pager"><a class="prev" href="../runtimes/libqarm.html"><span class="lbl">Previous</span>libqarm: the native runtime</a><a class="next" href="../runtimes/transpiler.html"><span class="lbl">Next</span>The device compiler</a></nav>
+    <footer>Copyright 2026 Quantag IT Solutions GmbH · Apache License 2.0 ·
+      <a href="https://github.com/quantag/cpu-qpu/blob/main/docs/site/runtimes/backends.md" target="_blank" rel="noopener">Source of this page</a></footer>
+  </main>
+  <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li><a href="#exact-and-simulator">Exact and simulator</a></li><li><a href="#ibm-quantum">IBM Quantum</a></li><li><a href="#qdmi">QDMI</a></li><li><a href="#cuda-q">CUDA-Q</a></li><li><a href="#what-each-backend-reports">What each backend reports</a></li></ul></nav>
+</div>
+<script>window.QDOCS_ROOT = "../";</script>
+<script src="../assets/search-index.js"></script>
+<script src="../assets/site.js"></script>
+</body>
+</html>
