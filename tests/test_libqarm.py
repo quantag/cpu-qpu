@@ -16,10 +16,10 @@
   6. QSEARCH's engine (qarm_search.c) on hand-written oracles: x == 3 in 2 bits; x & 5 == 5 in 4 bits (four answers);
      a predicate with no answer; an oracle that leaves a work qubit set (refused).
   5. (libcurl, qiskit, qiskit-aer) backend ibm against tests/ibm_mock.py, a local stand-in for IBM's REST API that
-     checks every circuit is an ISA circuit for ibm_fez: the 3-qubit ansatz (a SWAP on the chain) within 5 standard
-     errors; h2_vqe with Fez's calibrated errors, readout corrected, within 20 mHa; a session; the Open Plan's
+     checks every circuit is an ISA circuit for ibm_fez: the 3-qubit ansatz (a triangle of gates, so a SWAP) within 5 standard
+     errors, readout calibration on the qubits the circuits are measured on; h2_vqe with Fez's calibrated errors, readout corrected, within 20 mHa; a session; the Open Plan's
      refusal of sessions; the async program polling while the job is queued. Placement and routing: ghz_dynamic.c
-     in 8 CZ (no SWAP), Toffoli's table in 9 (one SWAP), and a random U then U^-1 on 7 qubits that reads its input in
+     in 8 CZ (no SWAP), Toffoli's table in 9 at most (one SWAP), and a random U then U^-1 on 7 qubits that reads its input in
      every shot.
 Run: python3 -m tests.test_libqarm"""
 import json, os, re, shutil, subprocess, sys, tempfile
@@ -437,19 +437,23 @@ def main():
         assert 0 < m[5] < 0.02 and worst < 5 * m[5], (m, a, p.stderr)
         assert "readout correction" in p.stderr and len(re.findall(r"job mock-\w+ sent to ibm_fez", p.stderr)) == 2
         qasm = [pub[0] for meth, path, b in mock.log if path == "/api/v1/jobs" for pub in json.loads(b)["params"]["pubs"]]
-        cz = max(q.count("cz ") for q in qasm)            # 6 two-qubit gates in the ansatz, 3 more for a SWAP
-        assert cz >= 9, cz
-        print(f"5a) ibm (mock of IBM's REST API, ideal): 3 qubits on a chain of ibm_fez, ISA circuits with a SWAP "
-              f"({cz} CZ), within {worst / m[5]:.1f} standard errors")
+        cz = max(q.count("cz ") for q in qasm)            # 6 two-qubit gates in a triangle: heavy-hex has none, so
+        assert cz >= 8, cz                                # a move (2 CX) or a SWAP (3)
+        measured = lambda q: set(re.findall(r"measure \$(\d+)", q))
+        for job in [json.loads(b)["params"]["pubs"] for meth, path, b in mock.log if path == "/api/v1/jobs"]:
+            assert len(job) > 2 and measured(job[-1][0]) == measured(job[-2][0]) == set().union(
+                *(measured(pub[0]) for pub in job[:-2])), job   # readout calibration on the qubits measured
+        print(f"5a) ibm (mock of IBM's REST API, ideal): 3 qubits on ibm_fez, ISA circuits with a triangle of gates "
+              f"({cz} CZ), readout calibrated on the qubits measured, within {worst / m[5]:.1f} standard errors")
         p = sh([exe["ghz", True]], {"QARM_CONFIG": cfg})
         g = re.search(r"00000 (\d+), 11111 (\d+), other (\d+)", p.stdout)
         assert g and int(g[3]) < 100 and "quantum hardware" in p.stdout and "flags 7 (hardware)" in p.stdout, p.stdout
         assert len(re.findall(r"QCIRC: .* shots on ibm_fez \(job mock-", p.stderr)) == 5 and "QRAND: 16 bytes" in p.stderr
         qasm = [pub[0] for meth, path, b in mock.log if path == "/api/v1/jobs" for pub in json.loads(b)["params"]["pubs"]]
         ccx = [q.count("cz ") for q in qasm[-6:]]          # GHZ: a CX chain, 4; Toffoli's table: 6 CX on 3 qubits
-        assert 4 in ccx and max(ccx) == 9, ccx            # on a chain one pair is apart: 6 + one SWAP
+        assert 4 in ccx and max(ccx) <= 9, ccx            # heavy-hex has no triangle: 6 and one SWAP at most
         print(f"5d) ghz.c on ibm (mock): GHZ {g[1]}/{g[2]}/{g[3]} (4 CZ), Toffoli's table ({max(ccx)} CZ: 6 and one "
-              "SWAP), QRAND measured, QCAPS: hardware")
+              "SWAP at most), QRAND measured, QCAPS: hardware")
         p = sh([exe["ff", True]], {"QARM_CONFIG": cfg})
         feedforward_ok(p.stdout)
         assert len(re.findall(r"QDCIRC: .* shots on ibm_fez \(job mock-", p.stderr)) == 8, p.stderr
@@ -474,7 +478,7 @@ def main():
         qasm = [pub[0] for meth, path, b in mock.log if path == "/api/v1/jobs" for pub in json.loads(b)["params"]["pubs"]]
         assert r == 1 and ok == 400, (r, ok)
         print(f"5h) routing: U then U^-1 on 7 qubits, {logical} CX/CZ between any two qubits, {qasm[-1].count('cz ')} "
-              "CZ on the chain: all 400 shots read the input")
+              "CZ on ibm_fez: all 400 shots read the input")
         w, *c = (int(v) for v in sh([exe["vsample", True]], {"QARM_CONFIG": cfg}).stdout.split())
         assert w == 1 and c[1] == c[2] == 0 and abs(c[0] - 1000) < 150, (w, c)
         print(f"5e) QVSAMPLE on ibm (mock): 00 {c[0]}, 11 {c[3]}")

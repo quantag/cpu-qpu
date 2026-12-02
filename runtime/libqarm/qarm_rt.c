@@ -46,7 +46,8 @@ struct qarm_job {
     double *thetas, *e, *err, t0;
     int *ent_theta, *ent_op;             /* per energy: its parameter vector; the shifted operation, or -1 */
     double *ent_delta;
-    int *final;                          /* per circuit: the chain position measured into each bit */
+    int *final;                          /* per circuit: the physical qubit measured into each bit */
+    int cal_q[64], ncal;                 /* the physical qubits the readout calibrations measure */
     const char *what;
     char id[128];
 };
@@ -416,14 +417,14 @@ static qarm_job *submit(qarm_rt *r, const double *thetas, int ntheta, int k, con
             qasm[ci] = qibm_qasm(r->ibm, &c, j->final + (long)ci * r->n, &t);
             qc_free(&c);
         }
-    for (int ones = 0; ones < cal; ones++, ci++) {            /* all 0 and all 1 on the same chain */
-        qcirc c = {0};
-        c.qubits = r->n;
-        if (ones)
-            for (int q = 0; q < r->n; q++) qc_add(&c, G_X, q, 0, 0);
-        qasm[ci] = qibm_qasm(r->ibm, &c, j->final + (long)ci * r->n, &t);
-        qc_free(&c);
+    j->ncal = 0;                                              /* every physical qubit the circuits are measured on */
+    for (long i = 0; cal && i < (long)(j->ncirc - cal) * r->n; i++) {
+        int p = j->final[i], seen = 0;
+        for (int k = 0; k < j->ncal; k++) seen |= j->cal_q[k] == p;
+        if (!seen && j->ncal < 64) j->cal_q[j->ncal++] = p;
     }
+    for (int ones = 0; ones < cal; ones++, ci++)              /* all 0 and all 1 on those qubits */
+        qasm[ci] = qibm_cal_qasm(r->ibm, j->cal_q, j->ncal, ones);
     char err[400];
     int ok = qibm_submit(r->ibm, qasm, j->ncirc, j->shots, j->id, sizeof j->id, err, sizeof err);
     for (int i = 0; i < j->ncirc; i++) free(qasm[i]);
@@ -455,11 +456,11 @@ static int collect(qarm_job *j)
     if (shots <= 0) { qarm_note("%s: job %s: %s", j->what, j->id, shots == 0 ? "no shots" : err); goto fail; }
     int n = r->n, cal = r->mitigate ? 2 : 0;
     long N = 1L << n;
-    double inv[MAX_QUBITS][4];                                /* per chain position */
-    for (int q = 0; q < n; q++) { inv[q][0] = inv[q][3] = 1; inv[q][1] = inv[q][2] = 0; }
+    double inv[64][4];                                        /* per calibrated physical qubit, j->cal_q */
+    for (int q = 0; q < 64; q++) { inv[q][0] = inv[q][3] = 1; inv[q][1] = inv[q][2] = 0; }
     if (cal) {
         const uint64_t *zero = samples[j->ncirc - 2], *one = samples[j->ncirc - 1];
-        for (int q = 0; q < n; q++) {
+        for (int q = 0; q < j->ncal; q++) {
             double e0 = 0, e1 = 0;
             for (int s = 0; s < shots; s++) { e0 += zero[s] >> q & 1; e1 += !(one[s] >> q & 1); }
             e0 /= shots;
@@ -477,7 +478,9 @@ static int collect(qarm_job *j)
             for (int s = 0; s < shots; s++) p[samples[ci][s] & (uint64_t)(N - 1)] += 1.0 / shots;
             if (cal)
                 for (int q = 0; q < n; q++) {
-                    const double *m = inv[j->final[(long)ci * n + q]];
+                    int k = 0;
+                    while (k < j->ncal - 1 && j->cal_q[k] != j->final[(long)ci * n + q]) k++;
+                    const double *m = inv[k];
                     long bit = 1L << q;
                     for (long b = 0; b < N; b++) {
                         if (b & bit) continue;

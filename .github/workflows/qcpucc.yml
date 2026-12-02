@@ -4,7 +4,7 @@
 name: qcpucc
 on:
   push:
-    branches: [main]
+    branches: [main, lattice-routing]
   pull_request:
   workflow_dispatch:
 jobs:
