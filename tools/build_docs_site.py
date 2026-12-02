@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Quantag IT Solutions GmbH
-"""Build the documentation site: docs/site/**/*.md -> docs/html/**/*.html (static, no server needed).
+"""Build the QNative documentation site: docs/site/**/*.md -> docs/html/**/*.html (static, no server needed).
 
     python3 tools/build_docs_site.py            # writes docs/html
     python3 tools/build_docs_site.py --check    # also fails on a broken link or anchor
@@ -31,7 +31,7 @@ NAV = [
     ("Quantum CPU", ["quantum-cpu/running-binaries", "quantum-cpu/machine", "quantum-cpu/grover-shor",
                      "quantum-cpu/qcpucc", "quantum-cpu/export-and-search", "quantum-cpu/qcpu-run",
                      "quantum-cpu/dll"]),
-    ("Q-ARM", ["qarm/overview", "qarm/oracles", "qarm/circuits", "qarm/dynamic-circuits", "qarm/vqe",
+    ("QISA", ["qarm/overview", "qarm/oracles", "qarm/circuits", "qarm/dynamic-circuits", "qarm/vqe",
                "qarm/evolution", "qarm/async", "qarm/auto", "qarm/patch", "qarm/x86-64", "qarm/v1"]),
     ("Runtimes", ["runtimes/overview", "runtimes/qarm-run", "runtimes/qarm-exec", "runtimes/qemu",
                   "runtimes/libqarm", "runtimes/backends", "runtimes/transpiler", "runtimes/writing-a-runtime"]),
@@ -145,14 +145,14 @@ TEMPLATE = """<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{title} · cpu-qpu documentation</title>
+<title>{title} · QNative documentation</title>
 <meta name="description" content="{description}">
 <link rel="stylesheet" href="{root}assets/style.css">
 </head>
 <body>
 <header class="top">
   <button class="menu" aria-label="Menu" aria-expanded="false">&#9776;</button>
-  <a class="brand" href="{root}index.html">cpu-qpu <span>docs</span></a>
+  <a class="brand" href="{root}index.html">QNative <span>docs</span></a>
   <div class="search"><input type="search" placeholder="Search the docs" aria-label="Search" autocomplete="off">
     <div class="results" hidden></div></div>
   <a class="gh" href="{repo}" target="_blank" rel="noopener">GitHub</a>

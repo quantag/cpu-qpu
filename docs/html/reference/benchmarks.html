@@ -3,31 +3,31 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Benchmarks · cpu-qpu documentation</title>
-<meta name="description" content="bench/ holds five workloads written once as Q-ARM C programs (bench/qarm/) and once as CUDA-Q Python programs (bench/cudaq/):">
+<title>Benchmarks · QNative documentation</title>
+<meta name="description" content="bench/ holds five workloads written once as QISA C programs (bench/qarm/) and once as CUDA-Q Python programs (bench/cudaq/):">
 <link rel="stylesheet" href="../assets/style.css">
 </head>
 <body>
 <header class="top">
   <button class="menu" aria-label="Menu" aria-expanded="false">&#9776;</button>
-  <a class="brand" href="../index.html">cpu-qpu <span>docs</span></a>
+  <a class="brand" href="../index.html">QNative <span>docs</span></a>
   <div class="search"><input type="search" placeholder="Search the docs" aria-label="Search" autocomplete="off">
     <div class="results" hidden></div></div>
   <a class="gh" href="https://github.com/quantag/cpu-qpu" target="_blank" rel="noopener">GitHub</a>
 </header>
 <div class="layout">
-  <aside class="sidebar"><div class="nav-section"><div class="nav-title">Start</div><ul><li><a href="../index.html">Home</a></li><li><a href="../getting-started.html">Getting started</a></li><li><a href="../concepts.html">Concepts</a></li></ul></div><div class="nav-section"><div class="nav-title">Quantum CPU</div><ul><li><a href="../quantum-cpu/running-binaries.html">Running binaries on the quantum CPU</a></li><li><a href="../quantum-cpu/machine.html">The machine</a></li><li><a href="../quantum-cpu/grover-shor.html">Grover and Shor with compiled C</a></li><li><a href="../quantum-cpu/qcpucc.html">__qcpu__ functions and qcpucc</a></li><li><a href="../quantum-cpu/export-and-search.html">Oracles for quantum programs</a></li><li><a href="../quantum-cpu/qcpu-run.html">On a real quantum computer</a></li><li><a href="../quantum-cpu/dll.html">QPU libraries</a></li></ul></div><div class="nav-section"><div class="nav-title">Q-ARM</div><ul><li><a href="../qarm/overview.html">Q-ARM overview</a></li><li><a href="../qarm/oracles.html">Oracle instructions</a></li><li><a href="../qarm/circuits.html">Circuits, random bytes and capabilities</a></li><li><a href="../qarm/dynamic-circuits.html">Dynamic circuits</a></li><li><a href="../qarm/vqe.html">VQE, QAOA and molecules</a></li><li><a href="../qarm/evolution.html">Time evolution</a></li><li><a href="../qarm/async.html">Asynchronous execution</a></li><li><a href="../qarm/auto.html">QArmAuto</a></li><li><a href="../qarm/patch.html">Patching built binaries</a></li><li><a href="../qarm/x86-64.html">Q-ARM on x86-64</a></li><li><a href="../qarm/v1.html">Q-ARM v1</a></li></ul></div><div class="nav-section"><div class="nav-title">Runtimes</div><ul><li><a href="../runtimes/overview.html">Runtimes</a></li><li><a href="../runtimes/qarm-run.html">qarm-run and qarm-cc</a></li><li><a href="../runtimes/qarm-exec.html">qarm_exec.py</a></li><li><a href="../runtimes/qemu.html">The QEMU plugin</a></li><li><a href="../runtimes/libqarm.html">libqarm</a></li><li><a href="../runtimes/backends.html">Backends</a></li><li><a href="../runtimes/transpiler.html">The device compiler</a></li><li><a href="../runtimes/writing-a-runtime.html">Writing a Q-ARM runtime</a></li></ul></div><div class="nav-section"><div class="nav-title">Reference</div><ul><li><a href="../reference/isa.html">Q-ARM ISA 1.4 reference</a></li><li><a href="../reference/c-api.html">C API</a></li><li><a href="../reference/cli.html">Command-line tools</a></li><li><a href="../reference/configuration.html">Configuration</a></li><li><a href="../reference/examples.html">Examples</a></li><li><a href="../reference/testing.html">Testing</a></li><li><a href="../reference/benchmarks.html" class="active" aria-current="page">Benchmarks</a></li><li><a href="../reference/status.html">Status and limits</a></li><li><a href="../reference/releases.html">Releases</a></li><li><a href="../reference/glossary.html">Glossary</a></li></ul></div></aside>
+  <aside class="sidebar"><div class="nav-section"><div class="nav-title">Start</div><ul><li><a href="../index.html">Home</a></li><li><a href="../getting-started.html">Getting started</a></li><li><a href="../concepts.html">Concepts</a></li></ul></div><div class="nav-section"><div class="nav-title">Quantum CPU</div><ul><li><a href="../quantum-cpu/running-binaries.html">Running binaries on the quantum CPU</a></li><li><a href="../quantum-cpu/machine.html">The machine</a></li><li><a href="../quantum-cpu/grover-shor.html">Grover and Shor with compiled C</a></li><li><a href="../quantum-cpu/qcpucc.html">__qcpu__ functions and qcpucc</a></li><li><a href="../quantum-cpu/export-and-search.html">Oracles for quantum programs</a></li><li><a href="../quantum-cpu/qcpu-run.html">On a real quantum computer</a></li><li><a href="../quantum-cpu/dll.html">QPU libraries</a></li></ul></div><div class="nav-section"><div class="nav-title">QISA</div><ul><li><a href="../qarm/overview.html">QISA overview</a></li><li><a href="../qarm/oracles.html">Oracle instructions</a></li><li><a href="../qarm/circuits.html">Circuits, random bytes and capabilities</a></li><li><a href="../qarm/dynamic-circuits.html">Dynamic circuits</a></li><li><a href="../qarm/vqe.html">VQE, QAOA and molecules</a></li><li><a href="../qarm/evolution.html">Time evolution</a></li><li><a href="../qarm/async.html">Asynchronous execution</a></li><li><a href="../qarm/auto.html">QArmAuto</a></li><li><a href="../qarm/patch.html">Patching built binaries</a></li><li><a href="../qarm/x86-64.html">QISA on x86-64</a></li><li><a href="../qarm/v1.html">QISA v1</a></li></ul></div><div class="nav-section"><div class="nav-title">Runtimes</div><ul><li><a href="../runtimes/overview.html">Runtimes</a></li><li><a href="../runtimes/qarm-run.html">qarm-run and qarm-cc</a></li><li><a href="../runtimes/qarm-exec.html">qarm_exec.py</a></li><li><a href="../runtimes/qemu.html">The QEMU plugin</a></li><li><a href="../runtimes/libqarm.html">libqarm</a></li><li><a href="../runtimes/backends.html">Backends</a></li><li><a href="../runtimes/transpiler.html">The device compiler</a></li><li><a href="../runtimes/writing-a-runtime.html">Writing a QISA runtime</a></li></ul></div><div class="nav-section"><div class="nav-title">Reference</div><ul><li><a href="../reference/isa.html">QISA 1.4 reference</a></li><li><a href="../reference/c-api.html">C API</a></li><li><a href="../reference/cli.html">Command-line tools</a></li><li><a href="../reference/configuration.html">Configuration</a></li><li><a href="../reference/examples.html">Examples</a></li><li><a href="../reference/testing.html">Testing</a></li><li><a href="../reference/benchmarks.html" class="active" aria-current="page">Benchmarks</a></li><li><a href="../reference/status.html">Status and limits</a></li><li><a href="../reference/releases.html">Releases</a></li><li><a href="../reference/glossary.html">Glossary</a></li></ul></div></aside>
   <main>
     <article><h1 id="benchmarks">Benchmarks</h1>
-<h2 id="q-arm-and-cuda-q-on-a-cpu">Q-ARM and CUDA-Q on a CPU</h2>
-<p><code>bench/</code> holds five workloads written once as Q-ARM C programs (<code>bench/qarm/</code>) and once as CUDA-Q Python programs
+<h2 id="qisa-and-cuda-q-on-a-cpu">QISA and CUDA-Q on a CPU</h2>
+<p><code>bench/</code> holds five workloads written once as QISA C programs (<code>bench/qarm/</code>) and once as CUDA-Q Python programs
 (<code>bench/cudaq/</code>):</p>
 <div class="table"><table>
 <thead>
 <tr>
 <th>Program</th>
 <th>What it does</th>
-<th>Q-ARM</th>
+<th>QISA</th>
 <th>CUDA-Q</th>
 </tr>
 </thead>
@@ -76,8 +76,8 @@ and writes <code>bench/results/results.md</code> and <code>.json</code>.</p>
 <tr>
 <th>Workload</th>
 <th>Qubits</th>
-<th>Q-ARM + libqarm</th>
-<th>Q-ARM under QEMU</th>
+<th>QISA + libqarm</th>
+<th>QISA under QEMU</th>
 <th>CUDA-Q</th>
 <th>CUDA-Q slower by</th>
 </tr>
@@ -164,7 +164,7 @@ and writes <code>bench/results/results.md</code> and <code>.json</code>.</p>
 <li><strong>The gradient gap is mostly the algorithm:</strong> <code>QGRAD</code> on a simulator uses adjoint differentiation; the CUDA-Q
   program uses parameter shifts. On hardware both need shifted circuits.</li>
 <li><strong>Small programs pay CUDA-Q's fixed costs:</strong> about 0.6 s for Python and the import, and 70–300 ms to compile a
-  kernel on its first call. A Q-ARM program starts in about 2 ms natively and 35 ms under QEMU.</li>
+  kernel on its first call. A QISA program starts in about 2 ms natively and 35 ms under QEMU.</li>
 <li><strong>QEMU costs 2–3×</strong> over the native runtime on the same source.</li>
 </ul>
 <p>What they do not show: CUDA-Q on a GPU (where it is built to be fast and no CPU simulator competes at 30 qubits and
@@ -174,7 +174,7 @@ more), <code>nvq++</code>-compiled kernels, CUDA-Q's <code>stim</code> target fo
 <div class="table"><table>
 <thead>
 <tr>
-<th>Q-ARM</th>
+<th>QISA</th>
 <th>CUDA-Q</th>
 </tr>
 </thead>
@@ -290,7 +290,7 @@ quantum oracle at an acceptable cost. Nothing in it claims a speedup. Main resul
     <footer>Copyright 2026 Quantag IT Solutions GmbH · Apache License 2.0 ·
       <a href="https://github.com/quantag/cpu-qpu/blob/main/docs/site/reference/benchmarks.md" target="_blank" rel="noopener">Source of this page</a></footer>
   </main>
-  <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li><a href="#q-arm-and-cuda-q-on-a-cpu">Q-ARM and CUDA-Q on a CPU</a></li><li class="h3"><a href="#where-each-is-ahead">Where each is ahead</a></li><li><a href="#the-state-vector">The state vector</a></li><li><a href="#oracles-from-compiled-code-the-study">Oracles from compiled code: the study</a></li><li><a href="#the-quantum-cpu">The quantum CPU</a></li></ul></nav>
+  <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li><a href="#qisa-and-cuda-q-on-a-cpu">QISA and CUDA-Q on a CPU</a></li><li class="h3"><a href="#where-each-is-ahead">Where each is ahead</a></li><li><a href="#the-state-vector">The state vector</a></li><li><a href="#oracles-from-compiled-code-the-study">Oracles from compiled code: the study</a></li><li><a href="#the-quantum-cpu">The quantum CPU</a></li></ul></nav>
 </div>
 <script>window.QDOCS_ROOT = "../";</script>
 <script src="../assets/search-index.js"></script>

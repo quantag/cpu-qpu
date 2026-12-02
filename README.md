@@ -1,4 +1,9 @@
-# cpu-qpu: run ARM64, RISC-V and x86-64 binaries on a quantum computer
+# QNative (cpu-qpu): run ARM64, RISC-V and x86-64 binaries on a quantum computer
+
+**QNative** is the platform in this repository (published so far as cpu-qpu). Its instruction set is **QISA**, the
+Quantum Instruction Set Architecture, formerly called Q-ARM: it is not an Arm architecture extension and runs on
+x86-64 too. The C API, the tools and the packet's magic word keep their `qarm` names (`qarm.h`, `qarm-run`,
+`"QARM"`), so programs and binaries are unchanged.
 
 Write an ordinary C program, compile it to an AArch64, RISC-V or x86-64 binary with clang or gcc, and run that
 binary on a **quantum stored-program (von Neumann) processor** made entirely of quantum gates.
@@ -31,25 +36,25 @@ README uses AArch64 for its examples; see "RISC-V" and "x86-64" below for what d
 | Mark single C functions to run on the quantum CPU or as their own circuit | `__qcpu__`, `qcpucc` | [`__qcpu__`](#one-program-some-functions-on-the-quantum-cpu-__qcpu__), [two modes](#two-modes-qcpu-or-qoracle) |
 | Grover's search with a C function as the oracle | `qcpu_search()` | [quantum search from C](#quantum-search-from-c-qcpu_search) |
 | Run exported oracles on IBM hardware or its noise models | `qcpu_run.py`, `config.json` | [on a real quantum computer](#on-a-real-quantum-computer-qcpu_runpy) |
-| One arm64 binary with quantum instructions and a classical fallback | `include/qarm.h`, `qarm_exec.py` | [Q-ARM v2](#q-arm-v2-one-binary-quantum-instructions-with-a-classical-fallback) |
-| Q-ARM v2 on a real QPU: `QSEARCH` in one async job | `qarm_exec.py --qpu` | [Q-ARM v2](#q-arm-v2-one-binary-quantum-instructions-with-a-classical-fallback) |
-| Minimum, counting, mean, period, hidden shift and string, collisions, with C functions as oracles | `QMIN`, `QCOUNT`, `QAMPEST`, `QPERIOD`, `QSIMON`, `QBV`, `QCOLLISION` | [Q-ARM v2](#q-arm-v2-one-binary-quantum-instructions-with-a-classical-fallback) |
+| One arm64 binary with quantum instructions and a classical fallback | `include/qarm.h`, `qarm_exec.py` | [QISA v2](#qisa-v2-one-binary-quantum-instructions-with-a-classical-fallback) |
+| QISA v2 on a real QPU: `QSEARCH` in one async job | `qarm_exec.py --qpu` | [QISA v2](#qisa-v2-one-binary-quantum-instructions-with-a-classical-fallback) |
+| Minimum, counting, mean, period, hidden shift and string, collisions, with C functions as oracles | `QMIN`, `QCOUNT`, `QAMPEST`, `QPERIOD`, `QSIMON`, `QBV`, `QCOLLISION` | [QISA v2](#qisa-v2-one-binary-quantum-instructions-with-a-classical-fallback) |
 | Any circuit as a C table, quantum random bytes, the device's capabilities | `QCIRC`, `QRAND`, `QCAPS` |
-| Dynamic circuits: measurements in the middle of a circuit, resets, gates conditioned on the outcomes (feed-forward: teleportation, error correction), and parities of measured bits inside the shot | `QDCIRC` (ISA 1.3), `PARITY` (ISA 1.4), `qarm_drun`; `examples/qarm/feedforward.c`, `examples/qarm/ghz_dynamic.c` | [docs/qarm_v2.md](docs/qarm_v2.md#dynamic-circuits-qdcirc-isa-13) | [Q-ARM v2](#q-arm-v2-one-binary-quantum-instructions-with-a-classical-fallback) |
+| Dynamic circuits: measurements in the middle of a circuit, resets, gates conditioned on the outcomes (feed-forward: teleportation, error correction), and parities of measured bits inside the shot | `QDCIRC` (ISA 1.3), `PARITY` (ISA 1.4), `qarm_drun`; `examples/qarm/feedforward.c`, `examples/qarm/ghz_dynamic.c` | [docs/qarm_v2.md](docs/qarm_v2.md#dynamic-circuits-qdcirc-isa-13) | [QISA v2](#qisa-v2-one-binary-quantum-instructions-with-a-classical-fallback) |
 | Hamiltonian time evolution with a guaranteed error bound: exact, product formulas of order 1, 2, 4, 6 or qDRIFT (also on QPUs, as random circuits), chosen by the runtime to meet the accuracy asked for | `QEVOLVE` (ISA 1.1), `qarm_evolve` | [docs/qarm_v2.md](docs/qarm_v2.md) |
 | Open-system (Lindblad) dynamics with a guaranteed error bound: dephasing and depolarizing noise as Pauli jump operators; exact on the density matrix, Lie–Trotter or Strang, trajectories for larger systems | `QLINDBLAD` (ISA 1.2), `qarm_evolve_open`; `examples/qarm/decoherence.c` | [docs/qarm_v2.md](docs/qarm_v2.md) |
-| Hamiltonian time evolution on the 1.0 instructions (Trotter tables, many times in one job) | `qarm_evolve_n` on `QVLOAD`, `QEXPECTN` | [Q-ARM v2](#q-arm-v2-one-binary-quantum-instructions-with-a-classical-fallback) |
+| Hamiltonian time evolution on the 1.0 instructions (Trotter tables, many times in one job) | `qarm_evolve_n` on `QVLOAD`, `QEXPECTN` | [QISA v2](#qisa-v2-one-binary-quantum-instructions-with-a-classical-fallback) |
 | Quantum search and minimum in a binary built **without** qarm.h: the brute-force function redirected | `tools/qarm_patch.py --search FUNC=PRED:BITS --min FUNC=COST:BITS` | [qarm_patch](docs/qarm_v2.md#binaries-built-without-qarmh-toolsqarm_patchpy) |
 | x86-64: the same programs, packets behind `JMP .+32`, oracles from x86-64 machine code, the plugin in `qemu-x86_64`, `qarm_patch.py` on x86-64 ELF | `gcc -O1 …`, `qemu-x86_64 -plugin …` | [x86-64](docs/qarm_v2.md#x86-64) |
-| NVIDIA CUDA-Q as the coprocessor of a Q-ARM binary; how the two compare, with CPU benchmarks | `qarm_exec.py --backend cudaq`, `bench/run.py` | [Q-ARM and CUDA-Q](docs/qarm_vs_cudaq.md), [bench/](bench/README.md) |
+| NVIDIA CUDA-Q as the coprocessor of a QISA binary; how the two compare, with CPU benchmarks | `qarm_exec.py --backend cudaq`, `bench/run.py` | [QISA and CUDA-Q](docs/qarm_vs_cudaq.md), [bench/](bench/README.md) |
 | A study of reusing compiled functions as oracles: what runs where, the classical work in each step, generated against library-built oracles on a fixed benchmark (no speedup claimed) | `bench/qarm_oracles/run.py` | [The oracle study](docs/qarm_oracle_study.md) |
-| **Q-ARM ISA 1.4**, the open specification: the normative header, a conformance program with per-profile results, a guide to writing a runtime and a 200-line one | [`docs/qarm_isa.md`](docs/qarm_isa.md), [`include/qarm_isa.h`](include/qarm_isa.h), `tests/conformance`, [`docs/qarm_runtime_guide.md`](docs/qarm_runtime_guide.md), `runtime/minimal` | [the spec](docs/qarm_isa.md) |
+| **QISA 1.4**, the open specification: the normative header, a conformance program with per-profile results, a guide to writing a runtime and a 200-line one | [`docs/qarm_isa.md`](docs/qarm_isa.md), [`include/qarm_isa.h`](include/qarm_isa.h), `tests/conformance`, [`docs/qarm_runtime_guide.md`](docs/qarm_runtime_guide.md), `runtime/minimal` | [the spec](docs/qarm_isa.md) |
 | VQE: a molecule's ground-state energy, the optimizer in C; QAOA and its answer's bitstrings | `QVLOAD`, `QEXPECT`, `QEXPECTN`, `QGRAD`, `QVSAMPLE`, `QSESSION`; `tools/qarm_molecule.py` | [VQE](#vqe-the-molecules-energy-from-a-c-optimizer) |
 | A fast exact state vector on all cores (OpenMP), up to 24 qubits: an 18-qubit LiH gradient in 0.57 s | `include/qarm_sv.h`, `tools/qarm_sv_bench.c` | [speed](docs/qarm_v2.md#speed-of-the-state-vector-and-threads) |
-| The same source natively, on any CPU, with IBM over REST from C, or any device behind QDMI (Munich Quantum Software Stack) | `-DQARM_RUNTIME`, `runtime/libqarm` | [libqarm](#native-libqarm-the-q-arm-runtime-in-c) |
+| The same source natively, on any CPU, with IBM over REST from C, or any device behind QDMI (Munich Quantum Software Stack) | `-DQARM_RUNTIME`, `runtime/libqarm` | [libqarm](#native-libqarm-the-qisa-runtime-in-c) |
 | The same arm64 binary under QEMU, with the real C library | `qemu-aarch64 -plugin libqarm-qemu.so` | [QEMU](#under-qemu-the-same-arm64-binary-with-the-real-c-library) |
 | **Quantum speedups for loops already written**: a compiler pass finds search and minimum loops in plain C and gives them to QSEARCH and QMIN, and count and sum loops to QCOUNT and QAMPEST as estimates; one mark (`QARM_AUTO`, `QARM_ESTIMATE`) on the function, no quantum calls | `qarm-cc --auto prog.c` | [docs/qarm_auto.md](docs/qarm_auto.md) |
-| **Install Q-ARM in one step**: a Linux tarball with QEMU 10.2.4 and the plugin bundled, or a container image for any OS; `qarm-cc` compiles, `qarm-run` runs | `qarm-cc hello.c -o hello && qarm-run ./hello` | [Install Q-ARM](#install-q-arm-qarm-run-and-qarm-cc) |
+| **Install QISA in one step**: a Linux tarball with QEMU 10.2.4 and the plugin bundled, or a container image for any OS; `qarm-cc` compiles, `qarm-run` runs | `qarm-cc hello.c -o hello && qarm-run ./hello` | [Install QISA](#install-qisa-qarm-run-and-qarm-cc) |
 
 **Documentation:** the whole platform, feature by feature, as a website in `docs/html` (open `docs/html/index.html`;
 sources in [docs/site](docs/site/index.md), built by `python3 tools/build_docs_site.py --check`).
@@ -153,19 +158,19 @@ cell k), `--mem=1,2,3` to initialise user data cells (32-bit), `-v`, `--report P
 | `examples/hello.c` | a greeting and the factorization of 84 |
 | `examples/factor.c` | prime factorizations of 84, 91 and 97 |
 | `examples/algorithms.c` | gcd, Fibonacci, primality, popcount, integer square root, modular power, max |
-| `examples/qarm/tiny_search.c` | Q-ARM `QSEARCH` for x = 3 in 2 bits, small enough for a real QPU (`qarm_exec.py`) |
-| `examples/qarm/h2_vqe.c` | Q-ARM VQE: the ground-state energy of H₂, −1.137306 Ha (`qarm_exec.py`, or a plain CPU) |
-| `examples/qarm/shor.c` | Q-ARM `QPERIOD`: factoring 15 and 21, the period of a C `modexp` found from its compiled code |
-| `examples/qarm/hidden.c` | Q-ARM `QSIMON` and `QBV`: the hidden shift and the hidden string of two C functions |
-| `examples/qarm/maxcut_qaoa.c` | Q-ARM QAOA for MaxCut: cost and layers as VQE tables, L-BFGS with `QGRAD`, then `QVSAMPLE` draws the cuts (the largest, 10, in about 37% of shots) |
+| `examples/qarm/tiny_search.c` | QISA `QSEARCH` for x = 3 in 2 bits, small enough for a real QPU (`qarm_exec.py`) |
+| `examples/qarm/h2_vqe.c` | QISA VQE: the ground-state energy of H₂, −1.137306 Ha (`qarm_exec.py`, or a plain CPU) |
+| `examples/qarm/shor.c` | QISA `QPERIOD`: factoring 15 and 21, the period of a C `modexp` found from its compiled code |
+| `examples/qarm/hidden.c` | QISA `QSIMON` and `QBV`: the hidden shift and the hidden string of two C functions |
+| `examples/qarm/maxcut_qaoa.c` | QISA QAOA for MaxCut: cost and layers as VQE tables, L-BFGS with `QGRAD`, then `QVSAMPLE` draws the cuts (the largest, 10, in about 37% of shots) |
 | `examples/qarm/quench.c` | `QEVOLVE`: the same quench with error bounds. The runtime's choice (exact, bound 10⁻³⁶), a product formula for eps = 10⁻² (Strang, 273 steps, measured error 4.6·10⁻⁶), and Strang with 4 steps |
-| `examples/qarm/spin_chain.c` | Q-ARM time evolution: a quench of the Ising chain (8 spins), Trotter tables on `QVLOAD` and `QEXPECTN`, 13 times in one batch, on the exact curve to 3.4·10⁻⁴ |
-| `examples/qarm/legacy_search.c` | an ordinary program, no Q-ARM in it: `tools/qarm_patch.py` makes its brute-force key search and cheapest-route loop run as QSEARCH and QMIN |
-| `examples/qarm/collision.c` | Q-ARM `QCOLLISION`: two messages with the same 10-bit tag (a truncated FNV-1a hash in C), Brassard–Høyer–Tapp |
-| `examples/qarm/ghz.c` | Q-ARM `QCIRC`, `QRAND`, `QCAPS`: a GHZ state and a Toffoli truth table given as gate tables, random bytes, the device |
-| `examples/qarm/pi.c` | Q-ARM `QAMPEST`: pi by amplitude estimation, the quantum replacement for Monte Carlo, from a C function |
-| `examples/qarm/partition.c` | Q-ARM `QMIN` and `QCOUNT`: number partitioning (an NP-hard QUBO) as plain C; oracles from its compiled functions |
-| `examples/qarm/molecule_vqe.c` | Q-ARM VQE with UCCSD and L-BFGS: LiH to its exact active-space energy, −7.882176 Ha |
+| `examples/qarm/spin_chain.c` | QISA time evolution: a quench of the Ising chain (8 spins), Trotter tables on `QVLOAD` and `QEXPECTN`, 13 times in one batch, on the exact curve to 3.4·10⁻⁴ |
+| `examples/qarm/legacy_search.c` | an ordinary program, no QISA in it: `tools/qarm_patch.py` makes its brute-force key search and cheapest-route loop run as QSEARCH and QMIN |
+| `examples/qarm/collision.c` | QISA `QCOLLISION`: two messages with the same 10-bit tag (a truncated FNV-1a hash in C), Brassard–Høyer–Tapp |
+| `examples/qarm/ghz.c` | QISA `QCIRC`, `QRAND`, `QCAPS`: a GHZ state and a Toffoli truth table given as gate tables, random bytes, the device |
+| `examples/qarm/pi.c` | QISA `QAMPEST`: pi by amplitude estimation, the quantum replacement for Monte Carlo, from a C function |
+| `examples/qarm/partition.c` | QISA `QMIN` and `QCOUNT`: number partitioning (an NP-hard QUBO) as plain C; oracles from its compiled functions |
+| `examples/qarm/molecule_vqe.c` | QISA VQE with UCCSD and L-BFGS: LiH to its exact active-space energy, −7.882176 Ha |
 
 ```
 $ python3 arm_qpu.py algorithms.o
@@ -806,10 +811,10 @@ Larger oracles are still too deep for today's noise: Grover on 3 and 4 bits with
 qoracle makes now. `x == 3` should be one controlled-Z; it is 12 Toffoli gates today, since qoracle
 follows the machine code's comparison literally. Smaller circuits for small functions are the next step.
 
-## Install Q-ARM: `qarm-run` and `qarm-cc`
+## Install QISA: `qarm-run` and `qarm-cc`
 
 Each release (tag `v*`) has a tarball for Linux on x86-64 and ARM64, and a container image:
-- **The tarball** holds QEMU 10.2.4's user-mode emulators with plugins, the Q-ARM plugin with libqarm, the
+- **The tarball** holds QEMU 10.2.4's user-mode emulators with plugins, the QISA plugin with libqarm, the
   headers, the tools and the examples. It runs on Ubuntu 22.04+ and Debian 12+, and needs `libglib2.0-0`,
   `libcurl4` and `libgomp1`.
 - **The image**, `ghcr.io/quantag/qarm`, adds both cross compilers and the oracle helper. It runs wherever
@@ -850,11 +855,11 @@ Building it yourself: `packaging/build.sh` (QEMU from its release tarball, then 
 `packaging/install.sh --prefix DIR --qemu-include DIR` (an existing QEMU 10.1+). The tarball's QEMU is
 unmodified and GPL-2.0. Its complete source, `qemu-10.2.4.tar.xz`, is attached to every release.
 
-## Q-ARM v2: one binary, quantum instructions with a classical fallback
+## QISA v2: one binary, quantum instructions with a classical fallback
 
 An ordinary arm64 program can contain quantum instructions that a plain CPU skips. `include/qarm.h`
 gives C two of them: `qarm_available()` and `qarm_search(f, bits, &x)`, Grover's search for an `x` with
-`f(x) == 1`. On a plain CPU they take the classical path. Under the Q-ARM runtime `qarm_exec.py`, the same
+`f(x) == 1`. On a plain CPU they take the classical path. Under the QISA runtime `qarm_exec.py`, the same
 binary runs its ordinary instructions in a 64-bit ARM emulator and its quantum instructions on a quantum
 coprocessor (the exact simulator). The oracle is built from `f`'s machine code in the binary, and each
 answer is checked by running `f` itself.
@@ -929,7 +934,7 @@ An 18-qubit LiH energy and gradient took 6.5 s before and takes 0.57 s now on 2 
 your machine with `tools/qarm_sv_bench.c`
 ([`docs/qarm_v2.md`](docs/qarm_v2.md#speed-of-the-state-vector-and-threads)).
 
-### Native: libqarm, the Q-ARM runtime in C
+### Native: libqarm, the QISA runtime in C
 
 The same source also builds natively, on any CPU, with no emulator and no Python at run time. libqarm
 (`runtime/libqarm`) computes the energies exactly, samples them, or runs them on a real IBM device over
@@ -954,7 +959,7 @@ under QEMU too. Neither has run on a real device yet. How to connect a QDMI devi
 ### Under QEMU: the same arm64 binary, with the real C library
 
 `runtime/qemu` is a plugin for `qemu-aarch64` (QEMU 10.1 or newer). It runs the ordinary arm64 build of a
-Q-ARM program, the same bytes as on a plain ARM CPU, and executes its Q-ARM packets with libqarm:
+QISA program, the same bytes as on a plain ARM CPU, and executes its QISA packets with libqarm:
 
 ```
 $ cmake -S runtime/qemu -B build/qemu -DQEMU_PLUGIN_INCLUDE=$HOME/qemu/include && cmake --build build/qemu
@@ -970,9 +975,9 @@ the plugin builds the oracle from the guest program's own machine code, so Code 
 No speedup today; the point is the model: one binary, the quantum path where a coprocessor exists,
 the classical path elsewhere, both computing the same function.
 
-## Q-ARM: quantum gates inside an ARM binary
+## QISA: quantum gates inside an ARM binary
 
-Q-ARM embeds OpenQASM 2 unitary gates in an AArch64 binary as *CPU-skippable packets*: each packet starts
+QISA embeds OpenQASM 2 unitary gates in an AArch64 binary as *CPU-skippable packets*: each packet starts
 with a branch over itself, so an ordinary ARM CPU skips the quantum part and runs the rest of the
 program unchanged, while the quantum interpreter recognizes the packet and applies its gates
 coherently.
@@ -1310,14 +1315,14 @@ python3 -m tests.test_c_programs clang x86_64    # the same C cases compiled for
 python3 -m tests.test_x86 150 7 8,12,16          # x86-64: decoder, circuit vs instruction model, traps, boundary cases, random programs
 python3 -m tests.test_macos             # linked macOS arm64 executables (Mach-O), dyld info and chained fixups
 python3 -m tests.test_dll                        # QPU libraries: host program + generated .so/.dll; C engine == Python simulator
-python3 -m pytest -q tests/test_qarm.py         # Q-ARM: OpenQASM packets in AArch64 binaries, skipped by a CPU
+python3 -m pytest -q tests/test_qarm.py         # QISA: OpenQASM packets in AArch64 binaries, skipped by a CPU
 python3 -m tests.test_qcpu_export                # qoracle circuits as OpenQASM 3 and CUDA-Q kernels; Grover
 python3 -m tests.test_qcpu_search                # qcpu_search(): Grover's search from C
-python3 -m tests.test_qarm_exec                  # Q-ARM v2: one arm64 binary on a CPU and under qarm_exec.py (and on QPU backends)
-python3 -m tests.test_qarm_vqe                   # Q-ARM v2 VQE: H2 on a CPU, the runtime, Aer, IBM noise models
+python3 -m tests.test_qarm_exec                  # QISA v2: one arm64 binary on a CPU and under qarm_exec.py (and on QPU backends)
+python3 -m tests.test_qarm_vqe                   # QISA v2 VQE: H2 on a CPU, the runtime, Aer, IBM noise models
 python3 -m tests.test_libqarm                    # libqarm, native: exact, simulator, ibm against a mock of IBM's API
 python3 -m tests.test_qdmi                       # libqarm's qdmi backend through QDMI's example driver (QDMI_SRC: a checkout)
-QARM_QEMU=~/qemu/bin/qemu-aarch64 python3 -m tests.test_qarm_qemu   # Q-ARM in QEMU 10.1+ (the plugin of runtime/qemu)
+QARM_QEMU=~/qemu/bin/qemu-aarch64 python3 -m tests.test_qarm_qemu   # QISA in QEMU 10.1+ (the plugin of runtime/qemu)
 python3 -m tests.test_qarm_molecule              # molecules: the generator (PySCF), QGRAD, L-BFGS to LiH's exact energy
 python3 -m tests.test_qcpu_run                   # qcpu_run.py: Bernstein-Vazirani and Grover on simulators and IBM device models
 python3 -m tests.test_qcpucc                     # __qcpu__ programs: Code Breaker, pruning, several files, exactness, data models

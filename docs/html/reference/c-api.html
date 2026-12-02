@@ -3,20 +3,20 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>C API · cpu-qpu documentation</title>
+<title>C API · QNative documentation</title>
 <meta name="description" content="All headers are in include/. They are header-only C (C99), usable from C++ as well.">
 <link rel="stylesheet" href="../assets/style.css">
 </head>
 <body>
 <header class="top">
   <button class="menu" aria-label="Menu" aria-expanded="false">&#9776;</button>
-  <a class="brand" href="../index.html">cpu-qpu <span>docs</span></a>
+  <a class="brand" href="../index.html">QNative <span>docs</span></a>
   <div class="search"><input type="search" placeholder="Search the docs" aria-label="Search" autocomplete="off">
     <div class="results" hidden></div></div>
   <a class="gh" href="https://github.com/quantag/cpu-qpu" target="_blank" rel="noopener">GitHub</a>
 </header>
 <div class="layout">
-  <aside class="sidebar"><div class="nav-section"><div class="nav-title">Start</div><ul><li><a href="../index.html">Home</a></li><li><a href="../getting-started.html">Getting started</a></li><li><a href="../concepts.html">Concepts</a></li></ul></div><div class="nav-section"><div class="nav-title">Quantum CPU</div><ul><li><a href="../quantum-cpu/running-binaries.html">Running binaries on the quantum CPU</a></li><li><a href="../quantum-cpu/machine.html">The machine</a></li><li><a href="../quantum-cpu/grover-shor.html">Grover and Shor with compiled C</a></li><li><a href="../quantum-cpu/qcpucc.html">__qcpu__ functions and qcpucc</a></li><li><a href="../quantum-cpu/export-and-search.html">Oracles for quantum programs</a></li><li><a href="../quantum-cpu/qcpu-run.html">On a real quantum computer</a></li><li><a href="../quantum-cpu/dll.html">QPU libraries</a></li></ul></div><div class="nav-section"><div class="nav-title">Q-ARM</div><ul><li><a href="../qarm/overview.html">Q-ARM overview</a></li><li><a href="../qarm/oracles.html">Oracle instructions</a></li><li><a href="../qarm/circuits.html">Circuits, random bytes and capabilities</a></li><li><a href="../qarm/dynamic-circuits.html">Dynamic circuits</a></li><li><a href="../qarm/vqe.html">VQE, QAOA and molecules</a></li><li><a href="../qarm/evolution.html">Time evolution</a></li><li><a href="../qarm/async.html">Asynchronous execution</a></li><li><a href="../qarm/auto.html">QArmAuto</a></li><li><a href="../qarm/patch.html">Patching built binaries</a></li><li><a href="../qarm/x86-64.html">Q-ARM on x86-64</a></li><li><a href="../qarm/v1.html">Q-ARM v1</a></li></ul></div><div class="nav-section"><div class="nav-title">Runtimes</div><ul><li><a href="../runtimes/overview.html">Runtimes</a></li><li><a href="../runtimes/qarm-run.html">qarm-run and qarm-cc</a></li><li><a href="../runtimes/qarm-exec.html">qarm_exec.py</a></li><li><a href="../runtimes/qemu.html">The QEMU plugin</a></li><li><a href="../runtimes/libqarm.html">libqarm</a></li><li><a href="../runtimes/backends.html">Backends</a></li><li><a href="../runtimes/transpiler.html">The device compiler</a></li><li><a href="../runtimes/writing-a-runtime.html">Writing a Q-ARM runtime</a></li></ul></div><div class="nav-section"><div class="nav-title">Reference</div><ul><li><a href="../reference/isa.html">Q-ARM ISA 1.4 reference</a></li><li><a href="../reference/c-api.html" class="active" aria-current="page">C API</a></li><li><a href="../reference/cli.html">Command-line tools</a></li><li><a href="../reference/configuration.html">Configuration</a></li><li><a href="../reference/examples.html">Examples</a></li><li><a href="../reference/testing.html">Testing</a></li><li><a href="../reference/benchmarks.html">Benchmarks</a></li><li><a href="../reference/status.html">Status and limits</a></li><li><a href="../reference/releases.html">Releases</a></li><li><a href="../reference/glossary.html">Glossary</a></li></ul></div></aside>
+  <aside class="sidebar"><div class="nav-section"><div class="nav-title">Start</div><ul><li><a href="../index.html">Home</a></li><li><a href="../getting-started.html">Getting started</a></li><li><a href="../concepts.html">Concepts</a></li></ul></div><div class="nav-section"><div class="nav-title">Quantum CPU</div><ul><li><a href="../quantum-cpu/running-binaries.html">Running binaries on the quantum CPU</a></li><li><a href="../quantum-cpu/machine.html">The machine</a></li><li><a href="../quantum-cpu/grover-shor.html">Grover and Shor with compiled C</a></li><li><a href="../quantum-cpu/qcpucc.html">__qcpu__ functions and qcpucc</a></li><li><a href="../quantum-cpu/export-and-search.html">Oracles for quantum programs</a></li><li><a href="../quantum-cpu/qcpu-run.html">On a real quantum computer</a></li><li><a href="../quantum-cpu/dll.html">QPU libraries</a></li></ul></div><div class="nav-section"><div class="nav-title">QISA</div><ul><li><a href="../qarm/overview.html">QISA overview</a></li><li><a href="../qarm/oracles.html">Oracle instructions</a></li><li><a href="../qarm/circuits.html">Circuits, random bytes and capabilities</a></li><li><a href="../qarm/dynamic-circuits.html">Dynamic circuits</a></li><li><a href="../qarm/vqe.html">VQE, QAOA and molecules</a></li><li><a href="../qarm/evolution.html">Time evolution</a></li><li><a href="../qarm/async.html">Asynchronous execution</a></li><li><a href="../qarm/auto.html">QArmAuto</a></li><li><a href="../qarm/patch.html">Patching built binaries</a></li><li><a href="../qarm/x86-64.html">QISA on x86-64</a></li><li><a href="../qarm/v1.html">QISA v1</a></li></ul></div><div class="nav-section"><div class="nav-title">Runtimes</div><ul><li><a href="../runtimes/overview.html">Runtimes</a></li><li><a href="../runtimes/qarm-run.html">qarm-run and qarm-cc</a></li><li><a href="../runtimes/qarm-exec.html">qarm_exec.py</a></li><li><a href="../runtimes/qemu.html">The QEMU plugin</a></li><li><a href="../runtimes/libqarm.html">libqarm</a></li><li><a href="../runtimes/backends.html">Backends</a></li><li><a href="../runtimes/transpiler.html">The device compiler</a></li><li><a href="../runtimes/writing-a-runtime.html">Writing a QISA runtime</a></li></ul></div><div class="nav-section"><div class="nav-title">Reference</div><ul><li><a href="../reference/isa.html">QISA 1.4 reference</a></li><li><a href="../reference/c-api.html" class="active" aria-current="page">C API</a></li><li><a href="../reference/cli.html">Command-line tools</a></li><li><a href="../reference/configuration.html">Configuration</a></li><li><a href="../reference/examples.html">Examples</a></li><li><a href="../reference/testing.html">Testing</a></li><li><a href="../reference/benchmarks.html">Benchmarks</a></li><li><a href="../reference/status.html">Status and limits</a></li><li><a href="../reference/releases.html">Releases</a></li><li><a href="../reference/glossary.html">Glossary</a></li></ul></div></aside>
   <main>
     <article><h1 id="c-api">C API</h1>
 <p>All headers are in <code>include/</code>. They are header-only C (C99), usable from C++ as well.</p>
@@ -30,7 +30,7 @@
 <tbody>
 <tr>
 <td><code>qarm.h</code></td>
-<td>the Q-ARM instructions with their classical paths</td>
+<td>the QISA instructions with their classical paths</td>
 </tr>
 <tr>
 <td><code>qarm_isa.h</code></td>
@@ -54,7 +54,7 @@
 </tr>
 <tr>
 <td><code>qarm.inc</code></td>
-<td>assembler macros for <a href="../qarm/v1.html">Q-ARM v1</a></td>
+<td>assembler macros for <a href="../qarm/v1.html">QISA v1</a></td>
 </tr>
 <tr>
 <td><code>runtime/qcpu.h</code></td>
@@ -417,7 +417,7 @@ typedef void (*qarm_report_fn)(int iteration, double energy, double gradient_nor
 </tbody>
 </table></div>
 <p>See <a href="../quantum-cpu/qcpucc.html">qcpucc</a> and <a href="../quantum-cpu/export-and-search.html">Export and search</a>.</p></article>
-    <nav class="pager"><a class="prev" href="../reference/isa.html"><span class="lbl">Previous</span>Q-ARM ISA 1.4 reference</a><a class="next" href="../reference/cli.html"><span class="lbl">Next</span>Command-line tools</a></nav>
+    <nav class="pager"><a class="prev" href="../reference/isa.html"><span class="lbl">Previous</span>QISA 1.4 reference</a><a class="next" href="../reference/cli.html"><span class="lbl">Next</span>Command-line tools</a></nav>
     <footer>Copyright 2026 Quantag IT Solutions GmbH · Apache License 2.0 ·
       <a href="https://github.com/quantag/cpu-qpu/blob/main/docs/site/reference/c-api.md" target="_blank" rel="noopener">Source of this page</a></footer>
   </main>

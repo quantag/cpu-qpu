@@ -3,7 +3,7 @@
 **Adjoint differentiation.** A gradient of an energy from one forward and one backward pass over the state vector,
 whatever the number of parameters. `QGRAD` uses it on exact backends.
 
-**Ansatz.** A parameterized state preparation, |ψ(θ)⟩. In Q-ARM a table of `qarm_op` operations from a basis state.
+**Ansatz.** A parameterized state preparation, |ψ(θ)⟩. In QISA a table of `qarm_op` operations from a basis state.
 
 **Backend.** Where a runtime sends quantum work: `exact`, `simulator`, `aer`, `preview`, `ibm`, `qdmi`, `cudaq`.
 
@@ -55,10 +55,14 @@ Open, Dynamic, Parity.
 **QDMI.** The Quantum Device Management Interface of the Munich Quantum Software Stack: a C interface between software
 and quantum devices.
 
+**QNative.** The platform described here, formerly published as cpu-qpu: QISA, the quantum CPU, the toolchain, the
+runtimes and the backends.
+
 **qoracle.** The tool (github.com/quantag/qoracle) that builds a reversible circuit from a function's AArch64 or x86-64
 machine code and verifies it on every input.
 
-**Q-ARM.** The instruction set for quantum work inside ordinary ARM64 and x86-64 programs. Q-ARM v1 is the older
+**QISA.** Quantum Instruction Set Architecture: the QNative instruction set for quantum work inside ordinary ARM64 and
+x86-64 programs, formerly called Q-ARM. QISA v1 is the older
 gate-level packet format inside the quantum CPU.
 
 **Quantum CPU (qcpu).** A whole von Neumann machine as a reversible circuit: program memory, PC, decoder, ALU and data
@@ -85,5 +89,5 @@ applied with some probability (`QLINDBLAD`).
 **W-bit model.** The quantum CPU's registers are W bits (8–16) standing for sign-extended 64-bit values. A run is exact
 when every value has that form.
 
-**`W0`.** The status of a Q-ARM instruction: 0 not executed, 1 done, 2 negative result or refused, 3 `QRAND` from a
+**`W0`.** The status of a QISA instruction: 0 not executed, 1 done, 2 negative result or refused, 3 `QRAND` from a
 simulator.

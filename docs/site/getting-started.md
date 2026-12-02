@@ -2,16 +2,16 @@
 
 There are two ways in:
 
-- **Q-ARM only:** install the release tarball or the container image. You get `qarm-cc` and `qarm-run`, QEMU with
-  the Q-ARM plugin, and the examples. Nothing to build.
+- **QISA only:** install the release tarball or the container image. You get `qarm-cc` and `qarm-run`, QEMU with
+  the QISA plugin, and the examples. Nothing to build.
 - **Everything:** clone the repository. You get the quantum CPU (`cpu_qpu.py`, `qcpucc`, `grover.py`, `shor.py`,
-  ...) and every Q-ARM runtime, including `qarm_exec.py` and libqarm.
+  ...) and every QISA runtime, including `qarm_exec.py` and libqarm.
 
-## Install Q-ARM from a release
+## Install QISA from a release
 
 Each release (tag `v*`) has a tarball for Linux on x86-64 and ARM64, and a container image.
 
-**The tarball** holds QEMU 10.2.4's user-mode emulators with plugins, the Q-ARM plugin with libqarm, the
+**The tarball** holds QEMU 10.2.4's user-mode emulators with plugins, the QISA plugin with libqarm, the
 headers, the tools and the examples. It runs on Ubuntu 22.04+ and Debian 12+, and needs `libglib2.0-0`,
 `libcurl4` and `libgomp1`.
 
@@ -33,7 +33,7 @@ The oracle instructions (`QSEARCH`, `QMIN` and the rest of the Oracle profile) b
 qoracle, which is Python: `python3 -m pip install qoracle lief capstone numpy`. Without it, `qarm-run` does
 not claim those instructions, and programs take their classical paths. The image has it.
 
-## First Q-ARM program
+## First QISA program
 
 `examples/qarm/codebreaker_search.c` solves a Code Breaker game with `qarm_search()`: Grover's search where a
 runtime exists, a loop where it does not.
@@ -41,7 +41,7 @@ runtime exists, a loop where it does not.
 ```bash
 qarm-cc examples/qarm/codebreaker_search.c -o codebreaker_search   # -O1, qarm.h's headers, -lm; AArch64 by default
 qarm-run --cpu ./codebreaker_search     # QEMU alone, as a plain CPU: the classical loop
-qarm-run ./codebreaker_search           # with the Q-ARM plugin: QSEARCH on the exact simulator
+qarm-run ./codebreaker_search           # with the QISA plugin: QSEARCH on the exact simulator
 ```
 
 ```
@@ -160,7 +160,7 @@ report: hello.main.report.md
 
 - The quantum CPU in depth: [Running binaries](quantum-cpu/running-binaries.md), [The machine](quantum-cpu/machine.md).
 - A program with some functions on the quantum CPU: [`__qcpu__` and qcpucc](quantum-cpu/qcpucc.md).
-- Q-ARM in depth: [Overview](qarm/overview.md), then the instruction families.
+- QISA in depth: [Overview](qarm/overview.md), then the instruction families.
 - A real IBM device: copy `config.example.json` to `config.json`, add your API key
   ([Configuration](reference/configuration.md)), then `qarm-run -c config.json ./h2_vqe` or
   `python3 qarm_exec.py --qpu tiny_search`.

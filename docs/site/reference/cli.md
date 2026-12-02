@@ -123,7 +123,7 @@ python3 qpu_dll.py mathlib.c --header mathlib.h -o libmathlib_qpu.so
 
 See [The quantum CPU as a library](../quantum-cpu/dll.md).
 
-## Q-ARM
+## QISA
 
 ### `qarm-run`, `qarm-cc`
 
@@ -181,14 +181,14 @@ The oracle helper of the QEMU plugin: builds the phase or compute oracle of a fu
 Output: a header line (`qarm-oracle 1 ...` or `qarm-oracle 2 ...`), then one gate per line: `x q`, `cx c t`,
 `ccx c1 c2 t`, `z q`.
 
-### `qarm.py`: Q-ARM v1
+### `qarm.py`: QISA v1
 
 ```
 python3 qarm.py compile SOURCE.qasm -o PREFIX [--symbol NAME]
 python3 qarm.py run IMAGE.bin [--qubits N] [--steps N] [--width 6..16] [--shots N] [--seed N]
 ```
 
-See [Q-ARM v1](../qarm/v1.md).
+See [QISA v1](../qarm/v1.md).
 
 ### Other tools
 

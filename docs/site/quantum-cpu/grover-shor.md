@@ -150,5 +150,5 @@ with a classical FFT (`tests/test_shor.py`).
   the interpreter needs 6,592, almost all of them history. The speedup belongs to Shor's algorithm. What the
   machine adds is that the classical part comes straight from compiled code.
 - For circuits thousands of times smaller, build the function as its own circuit with qoracle:
-  [`__qcpu__` in qoracle mode](qcpucc.md#two-modes-qcpu-or-qoracle), and Q-ARM's `QPERIOD`
+  [`__qcpu__` in qoracle mode](qcpucc.md#two-modes-qcpu-or-qoracle), and QISA's `QPERIOD`
   ([Oracle instructions](../qarm/oracles.md#qperiod-qsimon-and-qbv)).

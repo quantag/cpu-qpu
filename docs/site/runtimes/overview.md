@@ -1,6 +1,6 @@
-# Runtimes: where Q-ARM instructions run
+# Runtimes: where QISA instructions run
 
-A Q-ARM program is an ordinary binary. What happens at its packets depends on what runs it. On a plain CPU every
+A QISA program is an ordinary binary. What happens at its packets depends on what runs it. On a plain CPU every
 packet is skipped and the program's classical paths run. A **runtime** stops at each packet, does the instruction's
 work on a quantum backend, and lets the program continue.
 
@@ -22,7 +22,7 @@ work on a quantum backend, and lets the program continue.
 | Build | The quantum calls | Where |
 | --- | --- | --- |
 | plain, any compiler | the classical paths: exact state vector, classical loops, all in the header | any CPU |
-| AArch64 or x86-64, GCC or clang | Q-ARM packets: classical on a CPU, quantum under a runtime | ARM or x86-64, natively or emulated |
+| AArch64 or x86-64, GCC or clang | QISA packets: classical on a CPU, quantum under a runtime | ARM or x86-64, natively or emulated |
 | `-DQARM_RUNTIME` + libqarm | direct calls into libqarm | any CPU, native |
 
 ## Backends

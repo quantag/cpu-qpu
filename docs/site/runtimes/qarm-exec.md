@@ -1,7 +1,7 @@
 # `qarm_exec.py`: the Python runtime
 
 `python3 qarm_exec.py PROGRAM [ARGS]` runs an ordinary arm64 executable, macOS (Mach-O, as built on an Apple
-Silicon Mac) or Linux (ELF, dynamically linked, PIE or not), and executes its Q-ARM packets. It implements every
+Silicon Mac) or Linux (ELF, dynamically linked, PIE or not), and executes its QISA packets. It implements every
 profile of ISA 1.4 and is the reference for the Qiskit and CUDA-Q backends.
 
 ## Options

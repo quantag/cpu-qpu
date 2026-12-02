@@ -4,13 +4,13 @@ All headers are in `include/`. They are header-only C (C99), usable from C++ as 
 
 | Header | For |
 | --- | --- |
-| `qarm.h` | the Q-ARM instructions with their classical paths |
+| `qarm.h` | the QISA instructions with their classical paths |
 | `qarm_isa.h` | the ISA's constants and table layouts (normative, self-contained) |
 | `qarm_sv.h` | the exact state vector: the classical path of VQE, circuits, dynamic circuits, evolution |
 | `qarm_opt.h` | optimizers: L-BFGS and SPSA |
 | `qarm_auto.h` | `QARM_AUTO`, `QARM_ESTIMATE`, `qarm_auto_error()` for the QArmAuto pass |
 | `qarm_rt.h` | libqarm's entry points (used by `qarm.h` with `-DQARM_RUNTIME`) |
-| `qarm.inc` | assembler macros for [Q-ARM v1](../qarm/v1.md) |
+| `qarm.inc` | assembler macros for [QISA v1](../qarm/v1.md) |
 | `runtime/qcpu.h` | `__qcpu__` functions for qcpucc ([qcpucc](../quantum-cpu/qcpucc.md)) |
 | `runtime/qpu_dll.h` | the quantum CPU as a library ([DLL](../quantum-cpu/dll.md)) |
 

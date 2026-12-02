@@ -8,7 +8,7 @@ What works, what is simulated, and what is not claimed, as of release v1.4.1 (IS
 | --- | --- |
 | Quantum CPU: AArch64, RV64IM, RV32IM, x86-64 | the circuit reproduces the CPU's result exactly whenever every value fits the W-bit model; values that do not are detected and reported, never returned as exact |
 | `__qcpu__` functions (qcpucc) | every call checked against the native body (E1) by default |
-| Q-ARM ISA 1.4 | specification, header, conformance program; all nine profiles in `qarm_exec.py` and the QEMU plugin |
+| QISA 1.4 | specification, header, conformance program; all nine profiles in `qarm_exec.py` and the QEMU plugin |
 | Runtimes | `qarm_exec.py`, QEMU plugin (AArch64, x86-64), libqarm native, `runtime/minimal` |
 | Backends | exact, simulator, Aer, IBM noise models, CUDA-Q; IBM and QDMI tested against local stand-ins |
 | Platforms | Linux (x86-64, ARM64), macOS on Apple Silicon, Windows |
@@ -37,7 +37,7 @@ What works, what is simulated, and what is not claimed, as of release v1.4.1 (IS
   verified bridge from binaries to circuits: reversible oracles, resource estimation, and a test bed for quantum
   control flow.
 
-**Q-ARM.**
+**QISA.**
 
 - **Oracle size.** Oracles built from machine code keep the CPU's register widths: a 12-bit key check takes 92
   qubits, Code Breaker's predicate about 1,100. Only small oracles fit today's devices, and even those are deep after
@@ -65,5 +65,5 @@ What works, what is simulated, and what is not claimed, as of release v1.4.1 (IS
 
 - No quantum speed-up for any example at its size.
 - No result from physical quantum hardware is reported in this documentation.
-- Q-ARM is not an Arm architecture extension: packets are ordinary branches over data, and the name refers to the
+- QISA is not an Arm architecture extension: packets are ordinary branches over data, and the name refers to the
   AArch64 packet form.
