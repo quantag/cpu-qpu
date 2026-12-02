@@ -1,9 +1,4 @@
-# QNative (cpu-qpu): run ARM64, RISC-V and x86-64 binaries on a quantum computer
-
-**QNative** is the platform in this repository (published so far as cpu-qpu). Its instruction set is **QISA**, the
-Quantum Instruction Set Architecture, formerly called Q-ARM: it is not an Arm architecture extension and runs on
-x86-64 too. The C API, the tools and the packet's magic word keep their `qarm` names (`qarm.h`, `qarm-run`,
-`"QARM"`), so programs and binaries are unchanged.
+# QNative: run ARM64, RISC-V and x86-64 binaries on a quantum computer
 
 Write an ordinary C program, compile it to an AArch64, RISC-V or x86-64 binary with clang or gcc, and run that
 binary on a **quantum stored-program (von Neumann) processor** made entirely of quantum gates.

@@ -7,15 +7,10 @@ runtime is present, its quantum instructions run on a simulator or a quantum com
 the same answers classically.</p>
 <p class="cta"><a class="btn" href="getting-started.md">Get started</a>
 <a class="btn alt" href="https://github.com/quantag/cpu-qpu">GitHub</a>
-<span class="ver">Release v1.4.1 · QISA 1.4 · Apache-2.0 · Quantag IT Solutions GmbH · repository quantag/cpu-qpu</span></p>
+<span class="ver">Release v1.4.1 · QISA 1.4 · Apache-2.0 · Quantag IT Solutions GmbH</span></p>
 </div>
 
 ![The QNative platform: your software, the toolchain, one binary, the runtimes and the quantum backends](../images/platform.svg)
-
-**Names.** QNative is the platform, formerly published as cpu-qpu (the repository keeps that name). QISA, the
-Quantum Instruction Set Architecture, is its instruction set, formerly Q-ARM: it is not an Arm architecture extension
-and runs on x86-64 as well. The C API, the tools and the packet's magic word keep their `qarm` names
-(`qarm.h`, `qarm-run`, `"QARM"`), so existing programs and binaries are unchanged.
 
 ## The idea
 
