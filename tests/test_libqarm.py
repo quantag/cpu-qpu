@@ -19,8 +19,8 @@
      checks every circuit is an ISA circuit for ibm_fez: the 3-qubit ansatz (a triangle of gates, so a SWAP) within 5 standard
      errors, readout calibration on the qubits the circuits are measured on; h2_vqe with Fez's calibrated errors, readout corrected, within 20 mHa; a session; the Open Plan's
      refusal of sessions; the async program polling while the job is queued. Placement and routing: ghz_dynamic.c
-     in 8 CZ (no SWAP), Toffoli's table in 9 at most (one SWAP), and a random U then U^-1 on 7 qubits that reads its input in
-     every shot.
+     in 8 CZ (no SWAP), Toffoli's table in 7 at most (its SWAP merged), and a random U then U^-1 on 7 qubits that
+     reads its input in every shot. 6b: two-qubit blocks resynthesized (tests/qarm_resynth_driver.c).
 Run: python3 -m tests.test_libqarm"""
 import json, os, re, shutil, subprocess, sys, tempfile
 from tests.test_qarm_vqe import ALL_OPS, EXACT, MAXCUT, VSAMPLE, SPIN, table, ising_exact
@@ -28,7 +28,7 @@ from tests.test_qarm_vqe import ALL_OPS, EXACT, MAXCUT, VSAMPLE, SPIN, table, is
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 INC = os.path.join(ROOT, "include")
 LIB = [os.path.join(ROOT, "runtime", "libqarm", f) for f in ("qarm_rt.c", "qarm_sim.c", "qarm_json.c", "qarm_ibm.c",
-                                                                  "qarm_search.c")]
+                                                                  "qarm_resynth.c", "qarm_search.c")]
 H2 = os.path.join(ROOT, "examples", "qarm", "h2_vqe.c")
 GHZ = os.path.join(ROOT, "examples", "qarm", "ghz.c")
 BADCIRC = r"""
@@ -413,6 +413,15 @@ def main():
               f" no answer reported. QMIN: x xor 5 least at 5. QCOUNT: {n} +- {b:.1f} of 4. QPERIOD: x mod 4 has period 4; "
               f"QSIMON: x0 xor x1 has shift 3; QBV: x0 xor x2 gives 5; QAMPEST: the mean of x, {mean} +- {mb} of 1.5; "
               f"QCOLLISION: x mod 4 at {c[2]}, {c[3]}, the identity has none")
+        rs = os.path.join(d, "resynth")                  # two-qubit blocks with the fewest CZ
+        sh(cc + ["-O2", "-iquote", INC, "-iquote", os.path.join(ROOT, "runtime", "libqarm"),
+                 os.path.join(ROOT, "tests", "qarm_resynth_driver.c")]
+           + [os.path.join(ROOT, "runtime", "libqarm", f) for f in ("qarm_resynth.c", "qarm_sim.c", "qarm_json.c")]
+           + ["-o", rs] + ([] if os.name == "nt" else ["-lm"]))
+        bad, before, after, h0, h1, h2, h3, pairs = (int(v) for v in sh([rs]).stdout.split())
+        assert bad == 0 and after < before and h0 + h1 + h2 + h3 == pairs, (bad, before, after)
+        print(f"6b) two-qubit blocks resynthesized: 400 random circuits act as before (up to phase), two-qubit gates "
+              f"{before} -> {after}; the {pairs} on one pair end with 0/1/2/3 CZ: {h0}/{h1}/{h2}/{h3}")
 
         try:
             import qiskit, qiskit_aer, qiskit_ibm_runtime  # noqa: F401
@@ -438,7 +447,7 @@ def main():
         assert "readout correction" in p.stderr and len(re.findall(r"job mock-\w+ sent to ibm_fez", p.stderr)) == 2
         qasm = [pub[0] for meth, path, b in mock.log if path == "/api/v1/jobs" for pub in json.loads(b)["params"]["pubs"]]
         cz = max(q.count("cz ") for q in qasm)            # 6 two-qubit gates in a triangle: heavy-hex has none, so
-        assert cz >= 8, cz                                # a move (2 CX) or a SWAP (3)
+        assert 6 <= cz <= 9, cz                           # a SWAP, merged with a gate on the same pair or not
         measured = lambda q: set(re.findall(r"measure \$(\d+)", q))
         for job in [json.loads(b)["params"]["pubs"] for meth, path, b in mock.log if path == "/api/v1/jobs"]:
             assert len(job) > 2 and measured(job[-1][0]) == measured(job[-2][0]) == set().union(
@@ -451,9 +460,9 @@ def main():
         assert len(re.findall(r"QCIRC: .* shots on ibm_fez \(job mock-", p.stderr)) == 5 and "QRAND: 16 bytes" in p.stderr
         qasm = [pub[0] for meth, path, b in mock.log if path == "/api/v1/jobs" for pub in json.loads(b)["params"]["pubs"]]
         ccx = [q.count("cz ") for q in qasm[-6:]]          # GHZ: a CX chain, 4; Toffoli's table: 6 CX on 3 qubits
-        assert 4 in ccx and max(ccx) <= 9, ccx            # heavy-hex has no triangle: 6 and one SWAP at most
-        print(f"5d) ghz.c on ibm (mock): GHZ {g[1]}/{g[2]}/{g[3]} (4 CZ), Toffoli's table ({max(ccx)} CZ: 6 and one "
-              "SWAP at most), QRAND measured, QCAPS: hardware")
+        assert 4 in ccx and max(ccx) <= 7, ccx            # 6 CX on a triangle, which heavy-hex lacks: 7 at most
+        print(f"5d) ghz.c on ibm (mock): GHZ {g[1]}/{g[2]}/{g[3]} (4 CZ), Toffoli's table ({max(ccx)} CZ: "
+              "a SWAP merged with a gate on the same pair), QRAND measured, QCAPS: hardware")
         p = sh([exe["ff", True]], {"QARM_CONFIG": cfg})
         feedforward_ok(p.stdout)
         assert len(re.findall(r"QDCIRC: .* shots on ibm_fez \(job mock-", p.stderr)) == 8, p.stderr

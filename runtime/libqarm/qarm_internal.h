@@ -20,6 +20,8 @@ void qc_add(qcirc *c, int kind, int q0, int q1, double a);
 void qc_add_if(qcirc *c, int kind, int q0, int q1, double a, uint32_t cond);
 void qc_add_parity(qcirc *c, int dst, uint64_t mask, uint32_t cond);
 void qc_free(qcirc *c);
+/* two-qubit blocks rewritten with the fewest CZ they need (qarm_resynth.c); returns the two-qubit gates saved */
+int qc_resynth(qcirc *r);
 
 /* a state vector of 2^n amplitudes; the probabilities of the basis states after the circuit */
 int qsv_probabilities(const qcirc *c, double *p, char *err, size_t errlen);
