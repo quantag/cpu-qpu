@@ -26,7 +26,7 @@
  *   QCAPS     X1 = a qarm_capabilities: libqarm's backend, with this plugin's feature bits
  *   QSUBMIT, QPOLL, QWAIT   X1 = a qarm_request. QEXPECTN is submitted to libqarm and runs while the guest does
  *             (a QPU job on ibm); every other instruction runs at QSUBMIT, on the request's registers
- *   QVLOAD, QEXPECT, QEXPECTN, QGRAD, QVSAMPLE, QSESSION, QVFREE    on libqarm's backend (exact, simulator, ibm)
+ *   QVLOAD, QEXPECT, QEXPECTN, QGRAD, QVSAMPLE, QSESSION, QVFREE    on libqarm's backend (exact, simulator, ibm, qdmi, qrmi)
  *   QEVOLVE   X1 = a qarm_evolution, X2 = k doubles out (ISA 1.1): libqarm's plan (exact, a product formula, qDRIFT):
  *             W0 = 1, D0 = the error bound, D1 = the standard error, W3 = method | order << 8, X4 = steps; 2: refused
  *   QLINDBLAD X1 = a qarm_lindblad, X2 = k doubles out (ISA 1.2): the same outputs, on libqarm's exact backend

@@ -72,6 +72,24 @@ int qibm_status(qibm *b, const char *job_id, char *err, size_t errlen);    /* 1 
 int qibm_results(qibm *b, const char *job_id, int count, uint64_t **samples, char *err, size_t errlen);
 int qibm_session(qibm *b, int open, char *err, size_t errlen);              /* 1 open, 0 not available */
 
+/* IBM's JSON (qarm_ibm.c, built with or without libcurl): the target from a backend's configuration and
+ * properties, a Sampler V2 job's params, and its results */
+int qibm_target_json(qtarget *t, const qj *conf, const qj *props, int qubits, const char *dev, char *err, size_t errlen);
+void qibm_sampler_params(qbuf *b, char **qasm, int count, int shots);
+int qibm_results_json(const qj *v, int count, uint64_t **samples, char *err, size_t errlen);
+
+/* qrmi: a quantum resource behind QRMI, the Quantum Resource Management Interface (qarm_qrmi.c) */
+typedef struct qqrmi qqrmi;
+qqrmi *qqrmi_open(const qj *opts, int qubits, char *err, size_t errlen);
+void qqrmi_close(qqrmi *b);
+const char *qqrmi_device(const qqrmi *b);
+char *qqrmi_qasm(qqrmi *b, const qcirc *c, int *final, int *twoq);
+char *qqrmi_cal_qasm(const qqrmi *b, const int *phys, int count, int ones);
+int qqrmi_submit(qqrmi *b, char **qasm, int count, int shots, char *job_id, size_t idlen, char *err, size_t errlen);
+int qqrmi_status(qqrmi *b, const char *job_id, char *err, size_t errlen);
+int qqrmi_results(qqrmi *b, const char *job_id, int count, uint64_t **samples, char *err, size_t errlen);
+int qqrmi_session(qqrmi *b, int open, char *err, size_t errlen);
+
 /* qdmi: a device behind QDMI, the Quantum Device Management Interface (qarm_qdmi.c); the same calls as ibm's */
 typedef struct qqdmi qqdmi;
 qqdmi *qqdmi_open(const qj *opts, int qubits, char *err, size_t errlen);

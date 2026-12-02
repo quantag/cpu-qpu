@@ -938,14 +938,16 @@ asynchronous job per batch, and corrects the readout:
 $ cc -O2 -DQARM_RUNTIME -iquote include -iquote runtime/libqarm/qdmi examples/qarm/h2_vqe.c runtime/libqarm/*.c \
      -o h2_vqe -lcurl -lm -ldl
 $ ./h2_vqe                                  # exact
-$ QARM_CONFIG=config.json ./h2_vqe          # config.json's device: IBM, or QDMI's
+$ QARM_CONFIG=config.json ./h2_vqe          # config.json's device: IBM, QDMI's or QRMI's
 ```
 
 `qarm.h` also gains an asynchronous form, `qarm_expect_n_async`, `qarm_job_ready` and `qarm_job_wait`,
 so the CPU keeps working while a job is queued. The `ibm` backend is tested against a local mock of
 IBM's API that rejects any non-ISA circuit. The `qdmi` backend is tested through QDMI's own example
 driver, on a test device that refuses what hardware would; an unmodified AArch64 binary reaches it
-under QEMU too. Neither has run on a real device yet. How to connect a QDMI device: [README-qdmi.md](README-qdmi.md)
+under QEMU too. The `qrmi` backend runs on QPUs that HPC centres schedule with QRMI and Slurm, through QRMI's own
+library. None has run on a real device yet. How to connect a QDMI device: [README-qdmi.md](README-qdmi.md); a QRMI
+resource: [README-qrmi.md](README-qrmi.md)
 ([`docs/qarm_v2.md`](docs/qarm_v2.md#7-the-native-runtime-libqarm)).
 
 ### Under QEMU: the same arm64 binary, with the real C library
@@ -1314,6 +1316,7 @@ python3 -m tests.test_qarm_exec                  # Q-ARM v2: one arm64 binary on
 python3 -m tests.test_qarm_vqe                   # Q-ARM v2 VQE: H2 on a CPU, the runtime, Aer, IBM noise models
 python3 -m tests.test_libqarm                    # libqarm, native: exact, simulator, ibm against a mock of IBM's API
 python3 -m tests.test_qdmi                       # libqarm's qdmi backend through QDMI's example driver (QDMI_SRC: a checkout)
+python3 -m tests.test_qrmi                       # libqarm's qrmi backend through QRMI's library (QRMI_LIBRARY, or built with cargo)
 QARM_QEMU=~/qemu/bin/qemu-aarch64 python3 -m tests.test_qarm_qemu   # Q-ARM in QEMU 10.1+ (the plugin of runtime/qemu)
 python3 -m tests.test_qarm_molecule              # molecules: the generator (PySCF), QGRAD, L-BFGS to LiH's exact energy
 python3 -m tests.test_qcpu_run                   # qcpu_run.py: Bernstein-Vazirani and Grover on simulators and IBM device models

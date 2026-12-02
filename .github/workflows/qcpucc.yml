@@ -4,7 +4,7 @@
 name: qcpucc
 on:
   push:
-    branches: [main]
+    branches: [main, qrmi-backend]
   pull_request:
   workflow_dispatch:
 jobs:
@@ -121,6 +121,23 @@ jobs:
         run: QARM_QEMU=$HOME/qemu/bin/qemu-aarch64 python -m tests.test_qarm_qemu
       - name: test_qdmi with QEMU (the AArch64 binary under the plugin, on a QDMI device)
         run: QARM_QEMU=$HOME/qemu/bin/qemu-aarch64 QARM_QEMU_INCLUDE=$HOME/qemu/include python -m tests.test_qdmi
+      - name: QRMI 0.28.1's C library (cached)
+        id: qrmi
+        uses: actions/cache@v5
+        with:
+          path: ~/qrmi-lib
+          key: qrmi-3c65a4dc81f5-${{ runner.os }}-1
+      - name: Build QRMI
+        if: steps.qrmi.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get install -y -q libssl-dev pkg-config
+          git init -q /tmp/qrmi && cd /tmp/qrmi
+          git fetch -q --depth 1 https://github.com/qiskit-community/qrmi.git 3c65a4dc81f5cbf1a06a5130b4c34d10b757039a
+          git checkout -q FETCH_HEAD
+          cargo build --release --lib
+          mkdir -p ~/qrmi-lib && cp target/release/libqrmi.so ~/qrmi-lib/
+      - name: test_qrmi (libqarm's qrmi backend through QRMI's library and the mock of IBM's API; QEMU too)
+        run: QRMI_LIBRARY=$HOME/qrmi-lib/libqrmi.so QARM_QEMU=$HOME/qemu/bin/qemu-aarch64 QARM_QEMU_INCLUDE=$HOME/qemu/include python -m tests.test_qrmi
       - name: test_qarm_oracle_bench (the oracle study's benchmark, widths 4 and 6)
         run: QARM_QEMU=$HOME/qemu/bin/qemu-aarch64 QARM_QEMU_INCLUDE=$HOME/qemu/include python -m tests.test_qarm_oracle_bench
       - name: test_qarm_isa with QEMU (runtime/minimal passes Core and Circuit)

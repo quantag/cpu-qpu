@@ -11,12 +11,14 @@ It serves the calls libqarm makes, with IBM's paths, headers and JSON:
     GET  /api/v1/jobs/<id>                    Queued, Running, then Completed: the client has to poll
     GET  /api/v1/jobs/<id>/results            data.c.samples, as hex strings
 Dynamic circuits (mid-circuit measure, reset, if on classical bits) are accepted and run as such.
-    POST /api/v1/sessions, PATCH /api/v1/sessions/<id>
+    POST /api/v1/sessions, GET and PATCH /api/v1/sessions/<id>, DELETE /api/v1/sessions/<id>/close
+    GET  /api/v1/jobs                         the job list (QRMI asks for a session's pending jobs)
 The circuits run on Aer: ideal, or with the fake device's noise model (noise=True)."""
 import json
 import re
 import os
 import threading
+import time
 import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -78,6 +80,7 @@ def load_libqarm_qasm(text):
 class Mock:
     def __init__(self, noise=False, sessions=True, polls=2):
         self.noise, self.sessions, self.polls = noise, sessions, polls
+        self.session_list = {}
         self.jobs, self.log = {}, []
         from qiskit import qasm3                          # imported first on the main thread: qiskit's first import
         from qiskit_aer import AerSimulator               # in a server thread crashes
@@ -163,14 +166,21 @@ class Mock:
     def _handler(self):
         mock = self
 
+        def job_json(jid, j, status):                      # a job as IBM's API returns it (the fields QRMI requires)
+            st = {"status": status}
+            if status == "Failed":
+                st["reason"] = j["error"]
+            return {"id": jid, "backend": j["backend"], "state": st, "status": status, "program": {"id": "sampler"},
+                    "created": j["created"], "cost": 0, "session_id": j["session"]}
+
         class H(BaseHTTPRequestHandler):
             def log_message(self, *a):
                 pass
 
-            def reply(self, code, obj=None):
+            def reply(self, code, obj=None, ctype="application/json"):
                 body = json.dumps(obj).encode() if obj is not None else b""
                 self.send_response(code)
-                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Type", ctype)
                 self.send_header("Content-Length", str(len(body)))
                 self.end_headers()
                 self.wfile.write(body)
@@ -180,8 +190,8 @@ class Mock:
                 return self.rfile.read(n).decode() if n else ""
 
             def api_auth(self):
-                ok = (self.headers.get("Authorization") == f"Bearer {TOKEN}" and self.headers.get("Service-CRN") == CRN
-                      and self.headers.get("IBM-API-Version"))
+                # IBM-API-Version is optional on IBM's API (libqarm sends it; QRMI's client does not)
+                ok = self.headers.get("Authorization") == f"Bearer {TOKEN}" and self.headers.get("Service-CRN") == CRN
                 if not ok:
                     self.reply(401, {"errors": [{"message": "bad credentials or headers"}]})
                 return ok
@@ -192,7 +202,9 @@ class Mock:
                 if method == "POST" and path == "/identity/token":
                     if f"apikey={KEY}" not in data or "grant-type%3Aapikey" not in data:
                         return self.reply(400, {"errorMessage": "Provided API key could not be found."})
-                    return self.reply(200, {"access_token": TOKEN, "expires_in": 3600, "token_type": "Bearer"})
+                    return self.reply(200, {"access_token": TOKEN, "refresh_token": "not_supported", "token_type": "Bearer",
+                                            "expires_in": 3600, "expiration": int(time.time()) + 3600,
+                                            "scope": "ibm openid"})     # as IBM Cloud IAM answers
                 if method == "POST" and path == "/v3/resources/search":
                     if self.headers.get("Authorization") != f"Bearer {TOKEN}":
                         return self.reply(401, {"message": "unauthorized"})
@@ -218,7 +230,8 @@ class Mock:
                     except Exception as e:
                         return self.reply(400, {"errors": [{"message": str(e)}]})
                     jid = "mock-" + uuid.uuid4().hex[:12]
-                    entry = {"polls": 0, "results": None, "error": None, "session": job.get("session_id")}
+                    entry = {"polls": 0, "results": None, "error": None, "session": job.get("session_id"),
+                             "backend": job["backend"], "created": time.strftime("%Y-%m-%dT%H:%M:%S.000Z", time.gmtime())}
                     mock.jobs[jid] = entry
 
                     def work():                                # the job runs after the POST has returned
@@ -231,18 +244,39 @@ class Mock:
                 if parts[0] == "jobs" and len(parts) >= 2 and parts[1] in mock.jobs and method == "GET":
                     j = mock.jobs[parts[1]]
                     if len(parts) == 3 and parts[2] == "results":
-                        return self.reply(200, {"results": j["results"], "metadata": {}})
+                        # IBM's API sends the results as text/plain (a JSON document as a string)
+                        return self.reply(200, {"results": j["results"], "metadata": {}}, "text/plain")
                     j["polls"] += 1
                     if j["error"]:
-                        return self.reply(200, {"id": parts[1], "state": {"status": "Failed", "reason": j["error"]}})
+                        return self.reply(200, job_json(parts[1], j, "Failed"))
                     status = "Queued" if j["polls"] <= mock.polls // 2 else "Running" if j["polls"] <= mock.polls \
                         or j["results"] is None else "Completed"
-                    return self.reply(200, {"id": parts[1], "state": {"status": status}})
+                    return self.reply(200, job_json(parts[1], j, status))
+                if parts == ["jobs"] and method == "GET":         # the list: QRMI asks for a session's pending jobs
+                    q = dict(x.split("=", 1) for x in (self.path.split("?") + [""])[1].split("&") if "=" in x)
+                    jobs = [job_json(k, j, "Completed" if j["results"] is not None else "Running")
+                            for k, j in mock.jobs.items() if q.get("session_id") in (None, j["session"])]
+                    if q.get("pending") == "true":
+                        jobs = [x for x in jobs if x["status"] in ("Queued", "Running")]
+                    return self.reply(200, {"jobs": jobs, "count": len(jobs), "offset": 0, "limit": 200})
                 if parts == ["sessions"] and method == "POST":
                     if not mock.sessions:
                         return self.reply(403, {"errors": [{"message": "sessions are not available on the Open Plan"}]})
-                    return self.reply(200, {"id": "session-" + uuid.uuid4().hex[:8], "mode": json.loads(data)["mode"]})
+                    req = json.loads(data)
+                    sid = "session-" + uuid.uuid4().hex[:8]
+                    mock.session_list[sid] = {"id": sid, "backend_name": req.get("backend") or req.get("backend_name"),
+                                              "mode": req.get("mode", "dedicated"), "state": "open",
+                                              "accepting_jobs": True}
+                    return self.reply(200, mock.session_list[sid])
+                if parts[0] == "sessions" and len(parts) == 2 and method == "GET" and parts[1] in mock.session_list:
+                    return self.reply(200, mock.session_list[parts[1]])
                 if parts[0] == "sessions" and method == "PATCH":
+                    if parts[1] in mock.session_list:
+                        mock.session_list[parts[1]]["accepting_jobs"] = False
+                    return self.reply(204)
+                if parts[0] == "sessions" and len(parts) == 3 and parts[2] == "close" and method == "DELETE":
+                    if parts[1] in mock.session_list:
+                        mock.session_list[parts[1]]["state"] = "closed"
                     return self.reply(204)
                 return self.reply(404, {"errors": [{"message": f"{method} {path}: not in the mock"}]})
 
@@ -254,4 +288,7 @@ class Mock:
 
             def do_PATCH(self):
                 self.handle_any("PATCH")
+
+            def do_DELETE(self):
+                self.handle_any("DELETE")
         return H

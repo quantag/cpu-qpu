@@ -803,7 +803,7 @@ absent, and `qdmi` still works: it needs nothing at build time (`-ldl` on Linux 
 |---|---|---|
 | plain, any compiler | the classical path: an exact state vector in the header | any CPU |
 | arm64, GCC or clang | Q-ARM packets: classical on a CPU, quantum under `qarm_exec.py` | ARM, or emulated |
-| `-DQARM_RUNTIME` + libqarm | libqarm: exact, simulator, ibm or qdmi | any CPU, native |
+| `-DQARM_RUNTIME` + libqarm | libqarm: exact, simulator, ibm, qdmi or qrmi | any CPU, native |
 
 **Backends.** libqarm reads a config file only when `QARM_CONFIG` names one, in `config.json`'s format,
 so no run spends QPU time unless asked. `QARM_BACKEND` overrides the file's `"backend"`.
@@ -812,6 +812,7 @@ so no run spends QPU time unless asked. `QARM_BACKEND` overrides the file's `"ba
   a run repeatable.
 - `ibm`: IBM Quantum's REST API, over libcurl.
 - `qdmi`: any device behind QDMI, the device interface of the Munich Quantum Software Stack (below).
+- `qrmi`: a QPU scheduled by QRMI, the resource interface HPC centres use with Slurm (below).
 - `aer` and `preview` are Qiskit and need Python: use `qarm_exec.py`.
 
 **The `ibm` backend, step by step:**
@@ -932,6 +933,28 @@ On every variant, all 400 shots of a 7-qubit U then U⁻¹ read back the input. 
 - an unmodified AArch64 binary runs under `qemu-aarch64` with the plugin.
 
 It has not run on a production QDMI device yet.
+
+**The `qrmi` backend.** QRMI, the Quantum Resource Management Interface
+([github.com/qiskit-community/qrmi](https://github.com/qiskit-community/qrmi)), makes QPUs schedulable
+resources on HPC systems: a Slurm job asks for a QPU, and QRMI's plugin gives the job the resource and its
+session. libqarm is a QRMI client. It loads QRMI's C library (`libqrmi.so`) at run time, so nothing is
+needed at build time, and:
+
+1. **Finds the resource**: `resource` and `type` in `config.json`, or the job's (`QRMI_JOB_QPU_RESOURCES`,
+   `QRMI_JOB_QPU_TYPES`). Its settings come from `settings` in `config.json` or, as QRMI reads them, from
+   `<resource>_QRMI_*` in the environment.
+2. **Reads the device** with `qrmi_resource_target` (IBM's configuration and properties) and compiles for
+   it with the same compiler as `ibm` and `qdmi`.
+3. **Acquires it once per program** (an IBM session), unless the job holds one already
+   (`QRMI_JOB_ACQUISITION_TOKEN`); then the job's session is used and left open.
+4. **Runs each batch as one QRMI task**, a Qiskit Sampler V2 payload of OpenQASM 3 circuits, polled
+   asynchronously; dynamic circuits included.
+
+Only QRMI's IBM resource types are taken, since they accept Sampler payloads; others are refused with the
+reason. `tests/test_qrmi.py` runs QRMI's real library against the mock of IBM's API: GHZ, Toffoli's table,
+dynamic circuits, routing on ibm_fez, `h2_vqe.c` within 5 mHa on ibm_fez's noise, a Slurm job's environment
+with and without its session, and the AArch64 binary under QEMU. It has not run on a real QPU through QRMI
+yet. Details: [README-qrmi.md](../README-qrmi.md).
 
 **Async in C.** `qarm.h` now has an asynchronous form of `QEXPECTN` in all three builds:
 

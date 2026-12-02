@@ -17,6 +17,71 @@
 #define M_PI 3.14159265358979323846
 #endif
 
+/* ---- IBM's JSON, shared with the qrmi backend (QRMI's IBM resources speak it too) ---- */
+
+/* the target from IBM's backend configuration and properties: needs cz, rz and sx; errors from the calibration */
+int qibm_target_json(qtarget *t, const qj *conf, const qj *props, int qubits, const char *dev, char *err, size_t errlen)
+{
+    int nq = (int)qj_num(qj_get(conf, "n_qubits"), 0), have = 0;
+    const qj *basis = qj_get(conf, "basis_gates");
+    for (int i = 0; i < qj_len(basis); i++) {
+        const char *g = qj_str(qj_at(basis, i), "");
+        have |= (!strcmp(g, "cz")) << 0 | (!strcmp(g, "rz")) << 1 | (!strcmp(g, "sx")) << 2;
+    }
+    if (have != 7) { snprintf(err, errlen, "%s: libqarm needs the gates cz, rz and sx (a Heron device)", dev); return 0; }
+    if (nq < qubits) { snprintf(err, errlen, "%d qubits, %s has %d", qubits, dev, nq); return 0; }
+    if (!qt_alloc(t, nq, qubits)) { snprintf(err, errlen, "out of memory"); return 0; }
+    const qj *cm = qj_get(conf, "coupling_map");
+    for (int i = 0; i < qj_len(cm); i++)
+        qt_couple(t, (int)qj_num(qj_at(qj_at(cm, i), 0), -1), (int)qj_num(qj_at(qj_at(cm, i), 1), -1));
+    for (int q = 0; q < t->nq; q++) {
+        const qj *pq = qj_at(qj_get(props, "qubits"), q);
+        for (int k = 0; k < qj_len(pq); k++)
+            if (!strcmp(qj_str(qj_get(qj_at(pq, k), "name"), ""), "readout_error"))
+                t->ro[q] = qj_num(qj_get(qj_at(pq, k), "value"), 0.05);
+    }
+    const qj *gates = qj_get(props, "gates");
+    for (int i = 0; i < qj_len(gates); i++) {
+        const qj *g = qj_at(gates, i);
+        if (strcmp(qj_str(qj_get(g, "gate"), ""), "cz")) continue;
+        const qj *qs = qj_get(g, "qubits"), *ps = qj_get(g, "parameters");
+        double e = 0.01;
+        for (int k = 0; k < qj_len(ps); k++)
+            if (!strcmp(qj_str(qj_get(qj_at(ps, k), "name"), ""), "gate_error")) e = qj_num(qj_get(qj_at(ps, k), "value"), 0.01);
+        qt_coupler_error(t, (int)qj_num(qj_at(qs, 0), -1), (int)qj_num(qj_at(qs, 1), -1), e);
+    }
+    return qt_finish(t, dev, err, errlen);
+}
+
+/* a Sampler V2 job's params: every circuit a pub with the shots */
+void qibm_sampler_params(qbuf *b, char **qasm, int count, int shots)
+{
+    qb_add(b, "{\"version\": 2, \"options\": {}, \"pubs\": [");
+    for (int i = 0; i < count; i++) {
+        qb_add(b, i ? ", [" : "[");
+        qb_json_str(b, qasm[i]);
+        qb_printf(b, ", null, %d]", shots);
+    }
+    qb_add(b, "]}");
+}
+
+/* each pub's data.c.samples (hex strings) as integers; returns the shots, or -1 */
+int qibm_results_json(const qj *v, int count, uint64_t **samples, char *err, size_t errlen)
+{
+    const qj *res = qj_get(v, "results");
+    int shots = -1;
+    if (qj_len(res) != count) { snprintf(err, errlen, "%d results for %d circuits", qj_len(res), count); return -1; }
+    for (int i = 0; i < count; i++) {
+        const qj *smp = qj_path(qj_at(res, i), "data.c.samples");
+        int ns = qj_len(smp);
+        if (!smp || (shots >= 0 && ns != shots)) { snprintf(err, errlen, "result %d: no data.c.samples", i); return -1; }
+        shots = ns;
+        samples[i] = malloc(sizeof **samples * (size_t)(ns ? ns : 1));
+        for (int s = 0; s < ns; s++) samples[i][s] = strtoull(qj_str(qj_at(smp, s), "0"), NULL, 16);
+    }
+    return shots;
+}
+
 #ifdef QARM_NO_CURL
 struct qibm { int unused; };
 qibm *qibm_open(const qj *opts, int qubits, char *err, size_t errlen)
@@ -191,32 +256,6 @@ static int find_crn(qibm *b, const char *instance, const char *search, char *err
     return 0;
 }
 
-/* the device's graph from IBM's configuration and calibration, then the chain */
-static int choose_chain(qibm *b, const qj *conf, const qj *props, char *err, size_t errlen)
-{
-    qtarget *t = &b->t;
-    const qj *cm = qj_get(conf, "coupling_map");
-    for (int i = 0; i < qj_len(cm); i++)
-        qt_couple(t, (int)qj_num(qj_at(qj_at(cm, i), 0), -1), (int)qj_num(qj_at(qj_at(cm, i), 1), -1));
-    for (int q = 0; q < t->nq; q++) {
-        const qj *pq = qj_at(qj_get(props, "qubits"), q);
-        for (int k = 0; k < qj_len(pq); k++)
-            if (!strcmp(qj_str(qj_get(qj_at(pq, k), "name"), ""), "readout_error"))
-                t->ro[q] = qj_num(qj_get(qj_at(pq, k), "value"), 0.05);
-    }
-    const qj *gates = qj_get(props, "gates");
-    for (int i = 0; i < qj_len(gates); i++) {
-        const qj *g = qj_at(gates, i);
-        if (strcmp(qj_str(qj_get(g, "gate"), ""), "cz")) continue;
-        const qj *qs = qj_get(g, "qubits"), *ps = qj_get(g, "parameters");
-        double e = 0.01;
-        for (int k = 0; k < qj_len(ps); k++)
-            if (!strcmp(qj_str(qj_get(qj_at(ps, k), "name"), ""), "gate_error")) e = qj_num(qj_get(qj_at(ps, k), "value"), 0.01);
-        qt_coupler_error(t, (int)qj_num(qj_at(qs, 0), -1), (int)qj_num(qj_at(qs, 1), -1), e);
-    }
-    return qt_finish(t, b->dev, err, errlen);
-}
-
 static const char *opt(const qj *o, const char *a, const char *b2, const char *dflt)
 {
     const char *v = qj_str(qj_get(o, a), NULL);
@@ -252,20 +291,10 @@ qibm *qibm_open(const qj *opts, int qubits, char *err, size_t errlen)
     snprintf(path, sizeof path, "/backends/%s/configuration", b->dev);
     qj *conf = api(b, "GET", path, NULL, err, errlen);
     if (!conf) goto fail;
-    int nq = (int)qj_num(qj_get(conf, "n_qubits"), 0);
-    const qj *basis = qj_get(conf, "basis_gates");
-    int have = 0;
-    for (int i = 0; i < qj_len(basis); i++) {
-        const char *g = qj_str(qj_at(basis, i), "");
-        have |= (!strcmp(g, "cz")) << 0 | (!strcmp(g, "rz")) << 1 | (!strcmp(g, "sx")) << 2;
-    }
-    if (have != 7) { snprintf(err, errlen, "%s: libqarm needs the gates cz, rz and sx (a Heron device)", b->dev); qj_free(conf); goto fail; }
-    if (nq < qubits) { snprintf(err, errlen, "%d qubits, %s has %d", qubits, b->dev, nq); qj_free(conf); goto fail; }
-    if (!qt_alloc(&b->t, nq, qubits)) { snprintf(err, errlen, "out of memory"); qj_free(conf); goto fail; }
     snprintf(path, sizeof path, "/backends/%s/properties", b->dev);
     char perr[300];
     qj *props = api(b, "GET", path, NULL, perr, sizeof perr);     /* without them every qubit counts the same */
-    int ok = choose_chain(b, conf, props, err, errlen);
+    int ok = qibm_target_json(&b->t, conf, props, qubits, b->dev, err, errlen);
     qj_free(conf);
     qj_free(props);
     if (!ok) goto fail;
@@ -294,13 +323,9 @@ int qibm_submit(qibm *b, char **qasm, int count, int shots, char *job_id, size_t
     qb_add(&body, "{\"program_id\": \"sampler\", \"backend\": ");
     qb_json_str(&body, b->dev);
     if (b->session[0]) { qb_add(&body, ", \"session_id\": "); qb_json_str(&body, b->session); }
-    qb_add(&body, ", \"params\": {\"version\": 2, \"options\": {}, \"pubs\": [");
-    for (int i = 0; i < count; i++) {
-        qb_add(&body, i ? ", [" : "[");
-        qb_json_str(&body, qasm[i]);
-        qb_printf(&body, ", null, %d]", shots);
-    }
-    qb_add(&body, "]}}");
+    qb_add(&body, ", \"params\": ");
+    qibm_sampler_params(&body, qasm, count, shots);
+    qb_add(&body, "}");
     qj *v = api(b, "POST", "/jobs", body.s, err, errlen);
     qb_free(&body);
     const char *id = qj_str(qj_get(v, "id"), NULL);
@@ -334,22 +359,7 @@ int qibm_results(qibm *b, const char *job_id, int count, uint64_t **samples, cha
     snprintf(path, sizeof path, "/jobs/%s/results", job_id);
     qj *v = api(b, "GET", path, NULL, err, errlen);
     if (!v) return -1;
-    const qj *res = qj_get(v, "results");
-    int shots = -1;
-    if (qj_len(res) != count) snprintf(err, errlen, "%d results for %d circuits", qj_len(res), count);
-    else
-        for (int i = 0; i < count; i++) {
-            const qj *smp = qj_path(qj_at(res, i), "data.c.samples");
-            int ns = qj_len(smp);
-            if (!smp || (shots >= 0 && ns != shots)) {
-                snprintf(err, errlen, "result %d: no data.c.samples", i);
-                shots = -1;
-                break;
-            }
-            shots = ns;
-            samples[i] = malloc(sizeof **samples * (size_t)(ns ? ns : 1));
-            for (int s = 0; s < ns; s++) samples[i][s] = strtoull(qj_str(qj_at(smp, s), "0"), NULL, 16);
-        }
+    int shots = qibm_results_json(v, count, samples, err, errlen);
     qj_free(v);
     return shots;
 }

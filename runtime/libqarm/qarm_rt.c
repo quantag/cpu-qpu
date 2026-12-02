@@ -17,54 +17,48 @@
 #include <stdlib.h>
 #include <string.h>
 
-enum { B_EXACT, B_SIMULATOR, B_IBM, B_QDMI };
-#define REMOTE(b) ((b) == B_IBM || (b) == B_QDMI)          /* a device that takes jobs: IBM over REST, or QDMI */
+enum { B_EXACT, B_SIMULATOR, B_IBM, B_QDMI, B_QRMI };
+#define REMOTE(b) ((b) == B_IBM || (b) == B_QDMI || (b) == B_QRMI)   /* a device that takes jobs: IBM over REST, QDMI, QRMI */
 
-/* a remote device: the same calls for both kinds */
-typedef struct { int kind; qibm *ibm; qqdmi *qdmi; } qremote;
-static const char *rq_kind(int kind) { return kind == B_QDMI ? "qdmi" : "ibm"; }
+/* a remote device: the same calls for every kind */
+typedef struct { int kind; qibm *ibm; qqdmi *qdmi; qqrmi *qrmi; } qremote;
+static const char *rq_kind(int kind) { return kind == B_QDMI ? "qdmi" : kind == B_QRMI ? "qrmi" : "ibm"; }
 static qremote *rq_open(int kind, const qj *opts, int qubits, char *err, size_t errlen)
 {
     qremote *q = calloc(1, sizeof *q);
     q->kind = kind;
     if (kind == B_QDMI) q->qdmi = qqdmi_open(opts, qubits, err, errlen);
+    else if (kind == B_QRMI) q->qrmi = qqrmi_open(opts, qubits, err, errlen);
     else q->ibm = qibm_open(opts, qubits, err, errlen);
-    if (!q->ibm && !q->qdmi) { free(q); return NULL; }
+    if (!q->ibm && !q->qdmi && !q->qrmi) { free(q); return NULL; }
     return q;
 }
 static void rq_close(qremote *q)
 {
     if (!q) return;
-    if (q->qdmi) qqdmi_close(q->qdmi); else qibm_close(q->ibm);
+    if (q->qdmi) qqdmi_close(q->qdmi);
+    else if (q->qrmi) qqrmi_close(q->qrmi);
+    else qibm_close(q->ibm);
     free(q);
 }
-static const char *rq_device(const qremote *q) { return q->qdmi ? qqdmi_device(q->qdmi) : qibm_device(q->ibm); }
-static char *rq_qasm(qremote *q, const qcirc *c, int *final, int *twoq)
+#define RQ(q, call, ...) ((q)->qdmi ? qqdmi_##call((q)->qdmi, __VA_ARGS__)                                           \
+                          : (q)->qrmi ? qqrmi_##call((q)->qrmi, __VA_ARGS__) : qibm_##call((q)->ibm, __VA_ARGS__))
+static const char *rq_device(const qremote *q)
 {
-    return q->qdmi ? qqdmi_qasm(q->qdmi, c, final, twoq) : qibm_qasm(q->ibm, c, final, twoq);
+    return q->qdmi ? qqdmi_device(q->qdmi) : q->qrmi ? qqrmi_device(q->qrmi) : qibm_device(q->ibm);
 }
-static char *rq_cal_qasm(const qremote *q, const int *phys, int count, int ones)
-{
-    return q->qdmi ? qqdmi_cal_qasm(q->qdmi, phys, count, ones) : qibm_cal_qasm(q->ibm, phys, count, ones);
-}
+static char *rq_qasm(qremote *q, const qcirc *c, int *final, int *twoq) { return RQ(q, qasm, c, final, twoq); }
+static char *rq_cal_qasm(const qremote *q, const int *phys, int count, int ones) { return RQ(q, cal_qasm, phys, count, ones); }
 static int rq_submit(qremote *q, char **qasm, int count, int shots, char *id, size_t idlen, char *err, size_t errlen)
 {
-    return q->qdmi ? qqdmi_submit(q->qdmi, qasm, count, shots, id, idlen, err, errlen)
-                   : qibm_submit(q->ibm, qasm, count, shots, id, idlen, err, errlen);
+    return RQ(q, submit, qasm, count, shots, id, idlen, err, errlen);
 }
-static int rq_status(qremote *q, const char *id, char *err, size_t errlen)
-{
-    return q->qdmi ? qqdmi_status(q->qdmi, id, err, errlen) : qibm_status(q->ibm, id, err, errlen);
-}
+static int rq_status(qremote *q, const char *id, char *err, size_t errlen) { return RQ(q, status, id, err, errlen); }
 static int rq_results(qremote *q, const char *id, int count, uint64_t **samples, char *err, size_t errlen)
 {
-    return q->qdmi ? qqdmi_results(q->qdmi, id, count, samples, err, errlen)
-                   : qibm_results(q->ibm, id, count, samples, err, errlen);
+    return RQ(q, results, id, count, samples, err, errlen);
 }
-static int rq_session(qremote *q, int open, char *err, size_t errlen)
-{
-    return q->qdmi ? qqdmi_session(q->qdmi, open, err, errlen) : qibm_session(q->ibm, open, err, errlen);
-}
+static int rq_session(qremote *q, int open, char *err, size_t errlen) { return RQ(q, session, open, err, errlen); }
 #define MAX_QUBITS 24                  /* 6 vectors of 2^24 doubles: 768 MB */
 
 typedef struct { uint64_t x, z; double c; } term;
@@ -148,8 +142,9 @@ static void config(void)
         else if (!strcmp(backend, "simulator")) cfg.backend = B_SIMULATOR;
         else if (!strcmp(backend, "ibm")) cfg.backend = B_IBM;
         else if (!strcmp(backend, "qdmi")) cfg.backend = B_QDMI;
+        else if (!strcmp(backend, "qrmi")) cfg.backend = B_QRMI;
         else {
-            qarm_note("backend \"%s\" needs Python (qarm_exec.py); libqarm has exact, simulator, ibm and qdmi. "
+            qarm_note("backend \"%s\" needs Python (qarm_exec.py); libqarm has exact, simulator, ibm, qdmi and qrmi. "
                       "Using the exact simulator", backend);
             cfg.backend = B_EXACT;
         }
@@ -164,10 +159,12 @@ static void config(void)
     }
 }
 
-/* is the configured remote device quantum hardware: IBM's always; a QDMI device when config.json says so */
+/* is the configured remote device quantum hardware: IBM's always; a QRMI resource (IBM QPUs) unless config.json
+ * says "hardware": 0; a QDMI device when config.json says so */
 static int cfg_hardware(void)
 {
     if (cfg.backend == B_IBM) return 1;
+    if (cfg.backend == B_QRMI) return qj_num(qj_get(cfg.opts, "hardware"), 1) != 0;
     return cfg.backend == B_QDMI && qj_get(cfg.opts, "hardware") && qj_num(qj_get(cfg.opts, "hardware"), 0) != 0;
 }
 
@@ -878,8 +875,9 @@ int qarm_rt_caps(qarm_capabilities *caps)
         caps->flags = (cfg_hardware() ? QARM_CAPS_HARDWARE : 0) | QARM_CAPS_MEASURED | QARM_CAPS_ASYNC;
         const char *dev = qj_str(qj_get(cfg.opts, "device"), NULL);
         if (!dev) dev = qj_str(qj_get(cfg.opts, "backend"), NULL);
+        if (!dev) dev = qj_str(qj_get(cfg.opts, "resource"), NULL);
         snprintf(caps->backend, sizeof caps->backend, "libqarm: %s %s", name,
-                 dev ? dev : cfg.backend == B_QDMI ? "(the session's device)" : "(least busy)");
+                 dev ? dev : cfg.backend == B_QDMI ? "(the session's device)" : cfg.backend == B_QRMI ? "(the job's QPU)" : "(least busy)");
     } else {
         caps->flags = cfg.backend == B_SIMULATOR ? QARM_CAPS_MEASURED : 0;
         snprintf(caps->backend, sizeof caps->backend, "libqarm: %s", name);
