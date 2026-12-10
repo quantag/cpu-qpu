@@ -57,6 +57,15 @@ The Linux tarball has `libqarm.so` in `lib/qarm`, and the Windows zip has `qarm.
 in `share/qarm/bindings`. `tests/test_libqarm_shared.py` checks the exports, a C program, and the three bindings
 (VQE to −1.137306 Ha) on Linux, macOS and Windows.
 
+## In Excel
+
+`bindings/excel` builds `qnative.xll`, an add-in for 64-bit Excel on Windows with libqarm linked into it. It adds
+worksheet functions: `=QRAND()`, `=QCOUNTS("h 0; cx 0 1", 1000)`, `=QENERGY(...)`, `=QVQE(...)` and `=QEVOLVE(...)`.
+Circuits and Hamiltonians are ranges of cells or text, and the backend is an argument (`exact` when left out), so a
+workbook sends nothing to a quantum computer unless a cell says `ibm` or `qdmi`. `QNative-demo.xlsx` is a demo
+workbook with charts. The Windows zip has both in `excel\`. `tests/test_excel_xll.py` runs the add-in under a
+stand-in for Excel on Linux, macOS and Windows; it has not been run in Excel itself by the tests.
+
 ## Sources
 
 | File | Contents |

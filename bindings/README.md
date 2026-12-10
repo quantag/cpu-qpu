@@ -82,6 +82,13 @@ must be on `PATH` at run time.
 QARM_LIB_DIR=build/libqarm cargo run --example demo
 ```
 
+## Excel: `excel/`
+
+`qnative.xll` is an add-in for 64-bit Excel on Windows, with libqarm built in: `=QRAND()`,
+`=QCOUNTS("h 0; cx 0 1", 1000)`, `=QENERGY(...)`, `=QVQE(...)` and `=QEVOLVE(...)` in worksheet cells. Circuits and
+Hamiltonians are ranges or text, and the backend is an argument. `QNative-demo.xlsx` is a demo workbook with
+charts. See [excel/README.md](excel/README.md).
+
 ## C and C++
 
 `#include "qarm_lib.h"` and link the shared library. With CMake, use `target_link_libraries(prog qarm_shared)`,

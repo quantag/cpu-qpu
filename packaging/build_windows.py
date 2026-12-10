@@ -13,6 +13,7 @@
                                         when the compiler has it)
     lib\\qarm\\qarm.dll, qarm_imp.lib     libqarm as a shared library (include\\qarm_lib.h), for Python, C#, Rust,
                                         ...: share\\qarm\\bindings
+    excel\\qnative.xll, QNative-demo.xlsx  the Excel add-in (libqarm inside) and its demo workbook (bindings\\excel)
     include\\qarm\\                      qarm.h and the headers it includes
     share\\qarm\\                        qarm_exec.py and its modules, tools\\, examples\\, the conformance program
     share\\doc\\qarm\\                   the specification, the runtime guide, LICENSE, NOTICE
@@ -49,6 +50,18 @@ def build_lib(work):
     return found
 
 
+def build_xll(work):
+    """The Excel add-in (bindings/excel) with CMake, Release: qnative.xll's path."""
+    b = os.path.join(work, "excel")
+    subprocess.run(["cmake", "-S", os.path.join(ROOT, "bindings", "excel"), "-B", b], check=True)
+    subprocess.run(["cmake", "--build", b, "--config", "Release", "--target", "qnative_xll"], check=True)
+    path = next((os.path.join(d, "qnative.xll") for d in (os.path.join(b, "Release"), b)
+                 if os.path.exists(os.path.join(d, "qnative.xll"))), None)
+    if not path:
+        sys.exit("build_windows.py: the add-in was built, but no qnative.xll in " + b)
+    return path
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--out", default=os.path.join(ROOT, "dist"))
@@ -80,8 +93,15 @@ def main():
         if not a.no_lib:
             for f in build_lib(work):
                 shutil.copy(f, dirs["lib/qarm"])
+        excel = os.path.join(p, "excel")              # the Excel add-in, its demo workbook, how to load it
+        os.makedirs(excel)
+        if not a.no_lib:
+            shutil.copy(build_xll(work), excel)
+        for f in ("QNative-demo.xlsx", "README.md"):
+            shutil.copy(os.path.join(ROOT, "bindings", "excel", f), excel)
+        shutil.copy(os.path.join(ROOT, "config.example.json"), excel)
         bind = os.path.join(p, "share", "qarm", "bindings")
-        for sub in ("python", "csharp", "rust"):
+        for sub in ("python", "csharp", "rust", "excel"):
             shutil.copytree(os.path.join(ROOT, "bindings", sub), os.path.join(bind, sub),
                             ignore=shutil.ignore_patterns("__pycache__", "*.pyc", "bin", "obj", "target", "Cargo.lock"))
         shutil.copy(os.path.join(ROOT, "bindings", "README.md"), bind)
@@ -117,6 +137,8 @@ def main():
                     "qarm-run needs Python 3.10+ with: pip install -r share\\qarm\\requirements.txt\n"
                     "qarm-cc --native needs clang (winget install -e --id LLVM.LLVM) or Visual Studio's cl.\n"
                     "lib\\qarm\\qarm.dll is libqarm for other languages: share\\qarm\\bindings (Python, C#, Rust).\n"
+                    "excel\\qnative.xll adds quantum functions to Excel cells (64-bit Excel): excel\\README.md, and\n"
+                    "excel\\QNative-demo.xlsx to try them.\n"
                     "x86-64 programs, --minimal, --cpu and --auto run under QEMU, on Linux: use WSL2 or the container\n"
                     "image (ghcr.io/quantag/qarm). Specification: share\\doc\\qarm\\qarm_isa.md.\n")
         zpath = os.path.join(a.out, name + ".zip")

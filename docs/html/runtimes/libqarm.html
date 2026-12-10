@@ -87,6 +87,13 @@ q.set(&quot;QARM_BACKEND&quot;, &quot;simulator&quot;)
 <p>The Linux tarball has <code>libqarm.so</code> in <code>lib/qarm</code>, and the Windows zip has <code>qarm.dll</code> there, both with the bindings
 in <code>share/qarm/bindings</code>. <code>tests/test_libqarm_shared.py</code> checks the exports, a C program, and the three bindings
 (VQE to −1.137306 Ha) on Linux, macOS and Windows.</p>
+<h2 id="in-excel">In Excel</h2>
+<p><code>bindings/excel</code> builds <code>qnative.xll</code>, an add-in for 64-bit Excel on Windows with libqarm linked into it. It adds
+worksheet functions: <code>=QRAND()</code>, <code>=QCOUNTS("h 0; cx 0 1", 1000)</code>, <code>=QENERGY(...)</code>, <code>=QVQE(...)</code> and <code>=QEVOLVE(...)</code>.
+Circuits and Hamiltonians are ranges of cells or text, and the backend is an argument (<code>exact</code> when left out), so a
+workbook sends nothing to a quantum computer unless a cell says <code>ibm</code> or <code>qdmi</code>. <code>QNative-demo.xlsx</code> is a demo
+workbook with charts. The Windows zip has both in <code>excel\</code>. <code>tests/test_excel_xll.py</code> runs the add-in under a
+stand-in for Excel on Linux, macOS and Windows; it has not been run in Excel itself by the tests.</p>
 <h2 id="sources">Sources</h2>
 <div class="table"><table>
 <thead>
@@ -234,7 +241,7 @@ configuration and properties of <code>ibm_fez</code>:</p>
     <footer>Copyright 2026 Quantag IT Solutions GmbH · Apache License 2.0 ·
       <a href="https://github.com/quantag/cpu-qpu/blob/main/docs/site/runtimes/libqarm.md" target="_blank" rel="noopener">Source of this page</a></footer>
   </main>
-  <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li><a href="#build">Build</a></li><li><a href="#environment">Environment</a></li><li><a href="#as-a-shared-library-for-other-languages">As a shared library, for other languages</a></li><li><a href="#sources">Sources</a></li><li><a href="#what-it-runs">What it runs</a></li><li><a href="#the-ibm-backend-step-by-step">The ibm backend, step by step</a></li><li><a href="#the-qdmi-backend">The qdmi backend</a></li><li><a href="#tests">Tests</a></li></ul></nav>
+  <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li><a href="#build">Build</a></li><li><a href="#environment">Environment</a></li><li><a href="#as-a-shared-library-for-other-languages">As a shared library, for other languages</a></li><li><a href="#in-excel">In Excel</a></li><li><a href="#sources">Sources</a></li><li><a href="#what-it-runs">What it runs</a></li><li><a href="#the-ibm-backend-step-by-step">The ibm backend, step by step</a></li><li><a href="#the-qdmi-backend">The qdmi backend</a></li><li><a href="#tests">Tests</a></li></ul></nav>
 </div>
 <script>window.QDOCS_ROOT = "../";</script>
 <script src="../assets/search-index.js"></script>

@@ -29,3 +29,4 @@ examples/dll/*.lib
 examples/dll/*.exp
 examples/dll/*.exe
 dist/
+~$*.xlsx
