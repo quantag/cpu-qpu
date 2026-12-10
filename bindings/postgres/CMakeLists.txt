@@ -46,7 +46,8 @@ add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/../../runtime/libqarm libqarm)
 add_library(qnative_pg MODULE qnative_pg.c ../core/qnative_core.c)
 target_include_directories(qnative_pg PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../core)
 target_include_directories(qnative_pg SYSTEM PRIVATE ${PG_includedir_server})
-set_target_properties(qnative_pg PROPERTIES OUTPUT_NAME qnative PREFIX "" C_STANDARD 99)
+# C11: the headers of PostgreSQL 19 use _Noreturn and alignas
+set_target_properties(qnative_pg PROPERTIES OUTPUT_NAME qnative PREFIX "" C_STANDARD 11)
 target_link_libraries(qnative_pg PRIVATE qarm)
 if(WIN32)                                            # the server's functions come from postgres.exe
   if(NOT EXISTS "${PG_libdir}/postgres.lib")
