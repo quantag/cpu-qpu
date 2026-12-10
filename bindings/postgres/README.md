@@ -19,8 +19,12 @@ SQL does not mind the case of a name, so `SELECT QRAND()` works as in Excel.
 
 ## Install
 
-There are no ready-made packages yet: build it on the server, for the PostgreSQL that runs there. On Linux you need
-CMake, a C compiler and the server's headers (Debian and Ubuntu: `postgresql-server-dev-NN`).
+Each release has ready-made packages for PostgreSQL 15 to 19, on Linux (x86-64, ARM64) and Windows, with an
+installer inside: see [Download and install](https://quantag.github.io/cpu-qpu/runtimes/postgres.html#download-and-install).
+`packaging/build_postgres.py` makes them.
+
+To build it yourself, for the PostgreSQL that runs on the server: on Linux you need CMake, a C compiler and the
+server's headers (Debian and Ubuntu: `postgresql-server-dev-NN`).
 
 ```
 cmake -S bindings/postgres -B build/postgres -DCMAKE_BUILD_TYPE=Release

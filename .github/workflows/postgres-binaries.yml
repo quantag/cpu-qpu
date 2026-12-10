@@ -1,0 +1,87 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Quantag IT Solutions GmbH
+# The ready-made packages of QNative for PostgreSQL (packaging/build_postgres.py): for each supported major version
+# of PostgreSQL, on Linux x86-64 and ARM64 (built on Ubuntu 22.04 against the packages of apt.postgresql.org) and on
+# Windows x64 (built with Visual Studio against the installer's binaries, from EDB). Each package is unpacked,
+# installed with its own installer into that PostgreSQL, and tested with tests/test_postgres.py on a real server; the
+# Linux ones also in the official Docker image postgres:<major>.
+# Called by release.yml (the packages go onto the GitHub release). A push to the branch pg-binaries, or a manual run,
+# builds and tests them without a release.
+name: postgres-binaries
+on:
+  workflow_call:
+    inputs:
+      version:
+        type: string
+        required: true
+  workflow_dispatch:
+  push:
+    branches: [pg-binaries]
+jobs:
+  linux:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-22.04, ubuntu-22.04-arm]     # glibc 2.35: Ubuntu 22.04+, Debian 12+, the postgres images
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: PostgreSQL 15 to 19 with their server headers (apt.postgresql.org)
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q curl ca-certificates cmake gcc libcurl4-openssl-dev lsb-release
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list
+          sudo apt-get update -q
+          sudo apt-get install -y -q $(for v in 15 16 17 18 19; do echo postgresql-$v postgresql-server-dev-$v; done)
+      - name: Python packages (the stand-in for IBM's REST API needs Qiskit)
+        run: python -m pip install numpy openpyxl qiskit qiskit-aer qiskit-ibm-runtime qiskit-qasm3-import
+      - name: Build, package, install and test, for each PostgreSQL; then in the official Docker images
+        run: python packaging/build_postgres.py --out dist --version "${{ inputs.version || 'test' }}" --test --docker 15 16 17 18 19
+      - uses: actions/upload-artifact@v6
+        with:
+          name: tarball-postgres-${{ matrix.runner }}
+          path: dist/qnative-postgres-*
+  windows:
+    strategy:
+      fail-fast: false
+      matrix:
+        pg: [15, 16, 17, 18, 19]
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: PostgreSQL ${{ matrix.pg }} for Windows (the binaries of the installer, from EDB; the latest minor version)
+        shell: pwsh
+        run: |
+          $major = "${{ matrix.pg }}"
+          $minor = ((Invoke-RestMethod https://www.postgresql.org/versions.json) | Where-Object { $_.major -eq $major }).latestMinor
+          if ($null -eq $minor) { throw "PostgreSQL $major is not in versions.json" }
+          $ok = $false
+          foreach ($build in 1, 2, 3) {
+            $url = "https://get.enterprisedb.com/postgresql/postgresql-$major.$minor-$build-windows-x64-binaries.zip"
+            try { Invoke-WebRequest -Uri $url -OutFile "$env:RUNNER_TEMP\pg.zip"; $ok = $true; Write-Host "downloaded $url"; break }
+            catch { Write-Host "not there: $url" }
+          }
+          if (-not $ok) { throw "no binaries of PostgreSQL $major.$minor at get.enterprisedb.com" }
+          New-Item -ItemType Directory -Force C:\pg | Out-Null
+          tar -xf "$env:RUNNER_TEMP\pg.zip" -C C:\pg --exclude "pgsql/pgAdmin*" --exclude "pgsql/doc" --exclude "pgsql/symbols"
+          & C:\pg\pgsql\bin\pg_config.exe --version
+          Add-Content $env:GITHUB_ENV "QNATIVE_PG=C:\pg\pgsql\bin\pg_config.exe"
+      - name: Python packages (the stand-in for IBM's REST API needs Qiskit)
+        run: python -m pip install numpy openpyxl qiskit qiskit-aer qiskit-ibm-runtime qiskit-qasm3-import
+      - name: Build, package, install and test
+        shell: pwsh
+        run: python packaging/build_postgres.py --out dist --version "${{ inputs.version || 'test' }}" --test $env:QNATIVE_PG
+      - uses: actions/upload-artifact@v6
+        with:
+          name: tarball-postgres-windows-pg${{ matrix.pg }}
+          path: dist/qnative-postgres-*
