@@ -132,7 +132,8 @@ and without OpenMP, so the file needs only DLLs that are part of Windows. Excel'
 
 | file | |
 |---|---|
-| `qnative_xll.c` | the add-in: the worksheet functions, and reading circuits and tables from cells |
+| `qnative_xll.c` | the add-in: Excel's values to the functions and back, and their registration with Excel |
+| `../core/qnative_core.c` | the functions themselves, and reading circuits and tables; shared with [PostgreSQL](../postgres/README.md) |
 | `excel_capi.h` | the part of Excel's C API an XLL of functions needs |
 | `mock_excel.c` | a stand-in for Excel, for the tests |
 | `make_demo.py` | writes `QNative-demo.xlsx` (needs openpyxl) |

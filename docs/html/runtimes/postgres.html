@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PostgreSQL extension · QNative documentation</title>
+<meta name="description" content="The extension qnative adds quantum functions to SQL. They are the same functions as in the Excel add-in, with the same names, arguments and defaults, because both are adapters of one core (bindings/co">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="top">
+  <button class="menu" aria-label="Menu" aria-expanded="false">&#9776;</button>
+  <a class="brand" href="../index.html">QNative <span>docs</span></a>
+  <div class="search"><input type="search" placeholder="Search the docs" aria-label="Search" autocomplete="off">
+    <div class="results" hidden></div></div>
+  <a class="gh" href="https://github.com/quantag/cpu-qpu" target="_blank" rel="noopener">GitHub</a>
+</header>
+<div class="layout">
+  <aside class="sidebar"><div class="nav-section"><div class="nav-title">Start</div><ul><li><a href="../index.html">Home</a></li><li><a href="../getting-started.html">Getting started</a></li><li><a href="../concepts.html">Concepts</a></li></ul></div><div class="nav-section"><div class="nav-title">Quantum CPU</div><ul><li><a href="../quantum-cpu/running-binaries.html">Running binaries on the quantum CPU</a></li><li><a href="../quantum-cpu/machine.html">The machine</a></li><li><a href="../quantum-cpu/grover-shor.html">Grover and Shor with compiled C</a></li><li><a href="../quantum-cpu/qcpucc.html">__qcpu__ functions and qcpucc</a></li><li><a href="../quantum-cpu/export-and-search.html">Oracles for quantum programs</a></li><li><a href="../quantum-cpu/qcpu-run.html">On a real quantum computer</a></li><li><a href="../quantum-cpu/dll.html">QPU libraries</a></li></ul></div><div class="nav-section"><div class="nav-title">QISA</div><ul><li><a href="../qarm/overview.html">QISA overview</a></li><li><a href="../qarm/oracles.html">Oracle instructions</a></li><li><a href="../qarm/circuits.html">Circuits, random bytes and capabilities</a></li><li><a href="../qarm/dynamic-circuits.html">Dynamic circuits</a></li><li><a href="../qarm/vqe.html">VQE, QAOA and molecules</a></li><li><a href="../qarm/evolution.html">Time evolution</a></li><li><a href="../qarm/async.html">Asynchronous execution</a></li><li><a href="../qarm/auto.html">QArmAuto</a></li><li><a href="../qarm/patch.html">Patching built binaries</a></li><li><a href="../qarm/x86-64.html">QISA on x86-64</a></li><li><a href="../qarm/v1.html">QISA v1</a></li></ul></div><div class="nav-section"><div class="nav-title">Runtimes</div><ul><li><a href="../runtimes/overview.html">Runtimes</a></li><li><a href="../runtimes/qarm-run.html">qarm-run and qarm-cc</a></li><li><a href="../runtimes/qarm-exec.html">qarm_exec.py</a></li><li><a href="../runtimes/qemu.html">The QEMU plugin</a></li><li><a href="../runtimes/libqarm.html">libqarm</a></li><li><a href="../runtimes/excel.html">Excel add-in</a></li><li><a href="../runtimes/postgres.html" class="active" aria-current="page">PostgreSQL extension</a></li><li><a href="../runtimes/backends.html">Backends</a></li><li><a href="../runtimes/transpiler.html">The device compiler</a></li><li><a href="../runtimes/writing-a-runtime.html">Writing a QISA runtime</a></li></ul></div><div class="nav-section"><div class="nav-title">Reference</div><ul><li><a href="../reference/isa.html">QISA 1.4 reference</a></li><li><a href="../reference/c-api.html">C API</a></li><li><a href="../reference/cli.html">Command-line tools</a></li><li><a href="../reference/configuration.html">Configuration</a></li><li><a href="../reference/examples.html">Examples</a></li><li><a href="../reference/testing.html">Testing</a></li><li><a href="../reference/benchmarks.html">Benchmarks</a></li><li><a href="../reference/status.html">Status and limits</a></li><li><a href="../reference/releases.html">Releases</a></li><li><a href="../reference/prior-work.html">Prior work</a></li><li><a href="../reference/glossary.html">Glossary</a></li></ul></div></aside>
+  <main>
+    <article><h1 id="postgresql-extension">PostgreSQL extension</h1>
+<p>The extension <code>qnative</code> adds quantum functions to SQL. They are the same functions as in the
+<a href="excel.html">Excel add-in</a>, with the same names, arguments and defaults, because both are adapters of one
+core (<code>bindings/core</code>). libqarm is linked into the extension's library, so the server needs nothing else.</p>
+<pre><code class="language-sql">CREATE EXTENSION qnative;
+
+SELECT qnative();                                        -- what is loaded
+SELECT qrand();                                          -- a random number from 0 to 1
+SELECT * FROM qcounts('h 0; cx 0 1', 1000);              -- a circuit run 1000 times: outcome, count
+SELECT qenergy('ZZ 0.5; XI 0.2', 'ry 0 p0; cx 0 1', ARRAY[0.4]);        -- an energy
+SELECT * FROM qvqe('ZZ 1; XI 0.5; IX 0.5', 'ry 0 p0; ry 1 p1; cx 0 1'); -- the lowest energy and its parameters
+SELECT * FROM qevolve('X 1', 'Z', ARRAY[0, 0.25, 0.5]);  -- an observable at each time
+</code></pre>
+<p>SQL does not mind the case of a name, so <code>SELECT QRAND()</code> works as in Excel.</p>
+<h2 id="install">Install</h2>
+<p>There are no ready-made packages yet: build it on the server, for the PostgreSQL that runs there. You need CMake, a
+C compiler and the server's headers (Debian and Ubuntu: <code>postgresql-server-dev-NN</code>).</p>
+<pre><code>cmake -S bindings/postgres -B build/postgres -DCMAKE_BUILD_TYPE=Release
+cmake --build build/postgres
+sudo cmake --install build/postgres
+</code></pre>
+<p>That puts <code>qnative.so</code> into PostgreSQL's library directory, and <code>qnative.control</code> and <code>qnative--1.0.sql</code> into its
+<code>extension</code> directory (<code>pg_config</code> says where; <code>-DPG_CONFIG=/path/to/pg_config</code> chooses another PostgreSQL). Then,
+once in each database, as a superuser:</p>
+<pre><code class="language-sql">CREATE EXTENSION qnative;
+SELECT qnative();
+-- QNative for PostgreSQL 1.0 (libqarm 1.0.0, QISA 1.4); backend exact: exact results on this computer; config: none
+</code></pre>
+<p>A library built for one major version of PostgreSQL is not loaded by another. Managed PostgreSQL services do not
+take extensions of your own, so this is for a server you run yourself.</p>
+<h2 id="the-functions">The functions</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>function</th>
+<th>returns</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>qnative([backend])</code></td>
+<td>text: the version, the backend, the config file in use</td>
+</tr>
+<tr>
+<td><code>qrand([backend])</code></td>
+<td>one number from 0 to 1</td>
+</tr>
+<tr>
+<td><code>qrand(n, [backend])</code></td>
+<td><code>n</code> numbers, as rows, from one call of the backend</td>
+</tr>
+<tr>
+<td><code>qcounts(circuit, [shots], [backend], [outcomes])</code></td>
+<td>rows <code>(outcome text, count bigint)</code>; <code>shots</code> is 1000</td>
+</tr>
+<tr>
+<td><code>qenergy(hamiltonian, ansatz, [parameters], [shots], [backend])</code></td>
+<td>one energy</td>
+</tr>
+<tr>
+<td><code>qvqe(hamiltonian, ansatz, [start], [backend], [iterations])</code></td>
+<td>one row <code>(energy, parameters float8[])</code></td>
+</tr>
+<tr>
+<td><code>qevolve(hamiltonian, observable, times, [initial], [accuracy], [backend])</code></td>
+<td>rows <code>(t, value)</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>An argument left out, or <code>NULL</code>, takes its default. Arguments can be given by name:
+<code>qcounts('h 0', backend =&gt; 'simulator')</code>.</p>
+<p>What differs from Excel is only what a sheet has and SQL has not:</p>
+<ul>
+<li>A range of cells is text here (<code>'h 0; cx 0 1'</code>), and a list of numbers is an array (<code>ARRAY[0, 0.5, 1]</code>).</li>
+<li>A result that fills cells is rows here: <code>SELECT * FROM qcounts(...)</code>.</li>
+<li><code>qrand</code> has no rows and columns: it gives one number, or <code>n</code> rows.</li>
+<li><code>qenergy</code> gives one energy for one set of parameters. Call it for each row of a query to get many.</li>
+<li>With <code>outcomes</code>, <code>qcounts</code> gives a row for each outcome asked for, with the count 0 when it did not come.</li>
+</ul>
+<h2 id="circuits-and-hamiltonians">Circuits and Hamiltonians</h2>
+<p>They are written as in Excel; see <a href="excel.html#writing-circuits-and-hamiltonians">Writing circuits and Hamiltonians</a>. A statement
+ends at a semicolon or a new line. The last character of a Pauli string, and of an outcome, is qubit 0.</p>
+<pre><code class="language-sql">SELECT * FROM qcounts('h 0; cx 0 1; ry 1 pi/2');
+SELECT qenergy('II -1.0524; IZ 0.3979; ZI -0.3979; ZZ -0.0113; XX 0.1809; II 0.7200',   -- H2
+               'ry 0 p0; x 1; cx 0 1', ARRAY[-2.9184]);
+</code></pre>
+<p>A Hamiltonian that is a table becomes that text with <code>string_agg</code>, which is plain SQL:</p>
+<pre><code class="language-sql">CREATE TABLE h2 (pauli text, coeff float8);
+SELECT * FROM qvqe((SELECT string_agg(pauli || ' ' || coeff, '; ') FROM h2), 'ry 0 p0; x 1; cx 0 1');
+--        energy        |      parameters
+--  -1.1373060357534008 | {-2.9180556553221355}
+
+SELECT theta, qenergy((SELECT string_agg(pauli || ' ' || coeff, '; ') FROM h2), 'ry 0 p0; x 1; cx 0 1', ARRAY[theta])
+FROM generate_series(-3.2, -2.6, 0.1) AS theta;                     -- the energy curve, a row for each angle
+</code></pre>
+<h2 id="backends-and-settings">Backends and settings</h2>
+<p>The backend is the last argument of each function: <code>exact</code> (the default), <code>simulator</code>, <code>ibm</code> or <code>qdmi</code>. Three
+settings decide the rest. They are ordinary PostgreSQL settings.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>setting</th>
+<th>who sets it</th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>qnative.backend</code></td>
+<td>anyone</td>
+<td>the backend of a call that names none; <code>exact</code> by default</td>
+</tr>
+<tr>
+<td><code>qnative.backends</code></td>
+<td>a superuser</td>
+<td>the backends this server allows; <code>exact,simulator</code> by default</td>
+</tr>
+<tr>
+<td><code>qnative.config</code></td>
+<td>a superuser</td>
+<td>the <code>config.json</code> with the devices and their API keys, a file on the server</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Nothing goes to a quantum computer by default.</strong> <code>ibm</code> and <code>qdmi</code> are refused until a superuser adds them to
+<code>qnative.backends</code>:</p>
+<pre><code class="language-sql">LOAD 'qnative';                 -- ALTER SYSTEM knows the settings once the library is loaded
+ALTER SYSTEM SET qnative.backends = 'exact,simulator,ibm';
+ALTER SYSTEM SET qnative.config = '/etc/qnative/config.json';
+SELECT pg_reload_conf();
+</code></pre>
+<p>After that, every role that may call the functions may use the device, and each call is a job on the account of
+the API key. To allow it for some roles only, leave the server's list as it is and set it for a role
+(<code>ALTER ROLE alice SET qnative.backends = 'exact,simulator,ibm'</code>, tested on PostgreSQL 16), or take the functions
+away from <code>PUBLIC</code> with <code>REVOKE EXECUTE</code>.</p>
+<p><code>config.json</code> is the file of the Excel add-in (<code>bindings/excel/config.example.json</code>; see <a href="excel.html#3-what-goes-in-the-file">what goes in the file</a>). Its own
+<code>"backend"</code> is not used: a call's argument or <code>qnative.backend</code> chooses. Keep it readable by the server's
+operating-system user only, since it holds the API key.</p>
+<h2 id="what-to-know">What to know</h2>
+<ul>
+<li><strong>The functions run inside the server</strong>, in the process of your connection, like every C function. A fault in
+  them would end the server's sessions. The same code is tested under Excel's stand-in and on a real server.</li>
+<li><strong>A call waits for its result.</strong> A job on a quantum computer can wait in a queue for minutes, and the connection
+  and its transaction wait with it. A cancel, or <code>statement_timeout</code>, takes effect when the call returns.</li>
+<li><strong>A function in a query runs for each row.</strong> On <code>ibm</code> that is a job for each row. <code>qrand(n)</code> gets <code>n</code> numbers
+  with one job.</li>
+<li><strong><code>qvqe</code> needs its <code>iterations</code></strong> on <code>ibm</code> and <code>qdmi</code>, where each step of the optimizer is a job.</li>
+<li>On <code>exact</code> and <code>simulator</code>, a circuit has up to 24 qubits.</li>
+<li>Linux. The build file has what macOS needs, but that is not tested; Windows is not built yet.</li>
+</ul>
+<h2 id="files">Files</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>file in <code>bindings/postgres</code></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>qnative_pg.c</code></td>
+<td>the adapter: SQL values to the core's, results to rows, the settings</td>
+</tr>
+<tr>
+<td><code>qnative--1.0.sql</code></td>
+<td>the SQL functions of version 1.0</td>
+</tr>
+<tr>
+<td><code>qnative.control</code></td>
+<td>the extension's description for PostgreSQL</td>
+</tr>
+<tr>
+<td><code>bindings/core/qnative_core.c</code></td>
+<td>the functions themselves, the same for every host</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>tests/test_postgres.py</code> builds the extension, starts a server of its own and calls every function. It also runs
+the same calls through the Excel add-in and checks that both give the same numbers.</p></article>
+    <nav class="pager"><a class="prev" href="../runtimes/excel.html"><span class="lbl">Previous</span>Excel add-in</a><a class="next" href="../runtimes/backends.html"><span class="lbl">Next</span>Backends</a></nav>
+    <footer>Copyright 2026 Quantag IT Solutions GmbH · Apache License 2.0 ·
+      <a href="https://github.com/quantag/cpu-qpu/blob/main/docs/site/runtimes/postgres.md" target="_blank" rel="noopener">Source of this page</a></footer>
+  </main>
+  <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li><a href="#install">Install</a></li><li><a href="#the-functions">The functions</a></li><li><a href="#circuits-and-hamiltonians">Circuits and Hamiltonians</a></li><li><a href="#backends-and-settings">Backends and settings</a></li><li><a href="#what-to-know">What to know</a></li><li><a href="#files">Files</a></li></ul></nav>
+</div>
+<script>window.QDOCS_ROOT = "../";</script>
+<script src="../assets/search-index.js"></script>
+<script src="../assets/site.js"></script>
+</body>
+</html>

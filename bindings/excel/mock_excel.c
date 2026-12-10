@@ -111,7 +111,7 @@ static void show(const XLOPER12 *x)
 {
     char buf[2048];
     switch (XLTYPE(x)) {
-    case xltypeNum: printf("%.12g", x->val.num); break;
+    case xltypeNum: printf("%.17g", x->val.num); break;
     case xltypeStr: text_of(x, buf, sizeof buf); printf("\"%s\"", buf); break;
     case xltypeErr: printf("#ERR%d", (int)x->val.err); break;
     case xltypeMulti:
