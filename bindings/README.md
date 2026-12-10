@@ -63,7 +63,8 @@ q.on_message(print)                                                # the runtime
 ## JavaScript: `js/`
 
 libqarm compiled to WebAssembly, for browsers and Node.js 18+: an ES module (`libqarm.js`, `wasi.js`) and the
-210 KB `libqarm.wasm`, with no native library and nothing to install. It has the exact and simulator backends; IBM
+250 KB `libqarm.wasm`, with no native library and nothing to install. It has the QNative functions of Excel and
+PostgreSQL too (`q.QCOUNTS("h 0; cx 0 1", 1000)`). It has the exact and simulator backends; IBM
 Quantum and QDMI need the native library. `node bindings/js/examples/demo.mjs` runs the demo, and the documentation's
 playground runs it in the browser. Details: `js/README.md`.
 

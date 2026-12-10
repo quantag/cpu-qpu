@@ -64,4 +64,25 @@ assert.throws(() => q.circuit(2, [["cx", 0, 0]], { shots: 10 }), (e) => e instan
 const r = q.rand(16);
 assert.equal(r.bytes.length, 16);
 assert.equal(r.quantum, false);
+
+// the QNative functions of Excel and PostgreSQL (bindings/core)
+assert.match(q.QNATIVE(), /^QNative for JavaScript .* backend exact/);
+const qc = q.QCOUNTS("h 0; cx 0 1", 1000);
+assert.deepEqual(qc.map((row) => row[0]), ["00", "11"]);
+assert.equal(qc[0][1] + qc[1][1], 1000);
+assert.deepEqual(q.QCOUNTS([["x", 0], ["cx", 0, 1]], 10), [["11", 10]]);
+assert.deepEqual(q.QCOUNTS("x 0", 10, "exact", ["0", "1"]), [[0, 10]]);
+assert.ok(Math.abs(q.QENERGY("ZZ 0.5; XI 0.2", "ry 0 p0; cx 0 1", [0.4]) - 0.5) < 1e-12);
+assert.ok(Math.abs(q.QENERGY("II -1.052373245772859; IZ 0.39793742484318045; ZI -0.39793742484318045; " +
+  "ZZ -0.01128010425623538; XX 0.18093119978423156; II 0.7199689944489797", "ry 0 p0; x 1; cx 0 1", [-2.9180556553221355])
+  + 1.137306) < 1e-6);
+const [vq] = q.QVQE("ZZ 1; XI 0.5; IX 0.5", "ry 0 p0; ry 1 p1; cx 0 1");
+assert.ok(Math.abs(vq[0] + Math.SQRT2) < 1e-6, String(vq));
+const [evo] = q.QEVOLVE("X 1", "Z", [0, 0.25, 0.5]);
+evo.forEach((val, i) => assert.ok(Math.abs(val - Math.cos(2 * [0, 0.25, 0.5][i])) < 1e-3));
+const qr = q.QRAND(2, 3);
+assert.ok(qr.length === 2 && qr[0].length === 3 && qr.flat().every((x) => x >= 0 && x < 1));
+assert.throws(() => q.QCOUNTS("hh 0"), (e) => e instanceof QarmError && /unknown gate "hh"/.test(e.message));
+assert.throws(() => q.QCOUNTS("h 0", 10, "ibm"), QarmError);
+console.log("qnative functions: QCOUNTS, QENERGY (H2 -1.137306), QVQE (-1.414214), QEVOLVE, QRAND, QNATIVE");
 console.log("ok");

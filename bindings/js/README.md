@@ -1,10 +1,13 @@
 # libqarm for JavaScript
 
 libqarm, the QISA runtime of QNative, compiled to WebAssembly. One ES module for browsers and Node.js 18+, with
-nothing else to install: `libqarm.js`, `wasi.js` and the 210 KB `libqarm.wasm`.
+nothing else to install: `libqarm.js`, `wasi.js` and the 250 KB `libqarm.wasm`.
 
-It runs circuits, dynamic circuits, VQE with gradients, time evolution with proven error bounds, and the oracle
-instructions on the **exact** and **simulator** backends, in the browser or in Node.js. IBM Quantum and QDMI devices
+It has the QNative functions of the Excel add-in and the PostgreSQL extension (`q.QCOUNTS("h 0; cx 0 1", 1000)`,
+`QRAND`, `QENERGY`, `QVQE`, `QEVOLVE`, `QNATIVE`), and under them libqarm's API: circuits, dynamic circuits, VQE with
+gradients, time evolution with proven error bounds, and the oracle instructions, on the **exact** and **simulator**
+backends, in the browser or in Node.js. The documentation's [WebAssembly page](https://quantag.github.io/cpu-qpu/runtimes/webassembly.html)
+describes it all. IBM Quantum and QDMI devices
 need the native library (`libqarm.so`, `qarm.dll`; see `bindings/README.md`). Try it on the documentation's
 [playground](https://quantag.github.io/cpu-qpu/playground.html).
 
@@ -33,9 +36,22 @@ node test.mjs                    # the binding's checks
 In a page, serve the three files from your site and import `libqarm.js` as a module (`<script type="module">`).
 `Library.load(url)` takes another location of `libqarm.wasm`, a path in Node.js, or the module's bytes.
 
+## The QNative functions
+
+The same names, arguments and results as in Excel and SQL (`bindings/core`): a string or an array of rows for a
+circuit or a Hamiltonian, an array for a list of numbers; a one-cell result is a value, a larger one an array of rows.
+
+```js
+q.QCOUNTS("h 0; cx 0 1", 1000)                         // [["00", 507], ["11", 493]]
+q.QENERGY("ZZ 0.5; XI 0.2", "ry 0 p0; cx 0 1", [0.4])  // 0.5
+q.QVQE("ZZ 1; XI 0.5; IX 0.5", "ry 0 p0; ry 1 p1; cx 0 1")   // [[-1.4142, 1.5708, -2.3562]]
+q.QEVOLVE("X 1", "Z", [0, 0.25, 0.5])                  // [[1, 0.8776, 0.5403]]
+q.QRAND(2, 3); q.QNATIVE(); q.call("QCOUNTS", "h 0")
+```
+
 ## API
 
-The functions are those of the Python, C# and Rust bindings.
+The functions of the Python, C# and Rust bindings.
 
 | Call | Returns |
 | --- | --- |

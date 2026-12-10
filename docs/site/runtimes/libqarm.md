@@ -60,8 +60,9 @@ in `share/qarm/bindings`. `tests/test_libqarm_shared.py` checks the exports, a C
 ## In JavaScript: WebAssembly
 
 `bindings/js` has libqarm compiled to WebAssembly (with wasi-sdk), for browsers and Node.js: an ES module with the
-same functions as the Python binding, and no native library. It runs the exact and simulator backends; IBM Quantum and
-QDMI need the native library. The [Playground](../playground.md) runs it in this site.
+QNative functions of Excel and PostgreSQL (`q.QCOUNTS("h 0; cx 0 1", 1000)`) and the API of the Python binding, and
+no native library. It runs the exact and simulator backends; IBM Quantum and QDMI need the native library. The
+[Playground](../playground.md) runs it in this site. See [WebAssembly](webassembly.md).
 
 ```js
 import { Library, Hamiltonian, Ansatz } from "./libqarm.js";
@@ -82,7 +83,7 @@ worksheet functions such as `=QRAND()`, `=QCOUNTS("h 0; cx 0 1", 1000)` and `=QV
 
 `bindings/postgres` builds the extension `qnative`: the same functions in SQL, such as
 `SELECT * FROM qcounts('h 0; cx 0 1', 1000)`. The Excel add-in and the extension are two adapters of one core,
-`bindings/core`, so a function has the same name, arguments and results in both. See
+`bindings/core`, so a function has the same name, arguments and results in both, and in JavaScript. See
 [PostgreSQL extension](postgres.md).
 
 ## Sources

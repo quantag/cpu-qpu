@@ -41,6 +41,7 @@ export function wasiImports(getMemory, { env = {}, write = () => {} } = {}) {
       clock_res_get(_id, out) { view().setBigUint64(out, 1000n, true); return ESUCCESS; },
       random_get(buf, len) {
         const b = bytes().subarray(buf, buf + len);
+        if (!globalThis.crypto?.getRandomValues) { for (let i = 0; i < len; i++) b[i] = Math.random() * 256; return ESUCCESS; }
         for (let i = 0; i < len; i += 65536) globalThis.crypto.getRandomValues(b.subarray(i, Math.min(len, i + 65536)));
         return ESUCCESS;
       },

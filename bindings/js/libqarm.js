@@ -261,7 +261,75 @@ export class Library {
 
   /** An oracle as tools/qarm_oracle.py writes it (from a C function's machine code). */
   oracle(text) { return new Oracle(this, text); }
+
+  // ------------------------------------------------------------- the QNative functions (bindings/core)
+  /** One of the QNative functions of the Excel add-in and the PostgreSQL extension, by name, with the same
+   *  arguments in the same order: a number, a string, null or undefined (left out), an array (one row) or an array
+   *  of rows (a grid). Returns the value when the result is one cell, else an array of rows. */
+  call(name, ...args) {
+    const f = QN_FUNCTIONS.indexOf(String(name).toUpperCase());
+    if (f < 0) throw new Error(`unknown function ${name} (one of ${QN_FUNCTIONS.join(", ")})`);
+    if (!this._qnReady) {                          // the host's name, kept for the module's lifetime
+      const h = this._str("JavaScript");
+      this._call(this._x.qn_init, h, 0, 0);
+      this._qnReady = true;
+    }
+    while (args.length && args[args.length - 1] === undefined) args.pop();
+    const enc = new TextEncoder();
+    return this._with((a) => {
+      const argp = a(4 * 6), res = a(604);
+      args.forEach((v, i) => {
+        if (v == null) return;                       // left out: a NULL argument
+        const grid = Array.isArray(v);
+        const rows = grid ? (Array.isArray(v[0]) ? v : [v]) : [[v]];
+        const cols = Math.max(...rows.map((r) => r.length));
+        const cells = a(24 * Math.max(1, rows.length * cols)), arg = a(16);
+        rows.forEach((r, ri) => {
+          for (let ci = 0; ci < cols; ci++) {
+            const c = cells + 24 * (ri * cols + ci), x = r[ci];
+            if (x == null || x === "") { this._dv.setInt32(c, 0, true); continue; }
+            if (typeof x === "string") {
+              const b = enc.encode(x + "\0"), t = a(b.length);
+              this._u8.set(b, t);
+              this._dv.setInt32(c, 2, true); this._dv.setUint32(c + 16, t, true);
+            } else {
+              this._dv.setInt32(c, 1, true); this._dv.setFloat64(c + 8, Number(x), true);
+            }
+          }
+        });
+        const dv = this._dv;
+        dv.setUint32(arg, cells, true); dv.setInt32(arg + 4, rows.length, true); dv.setInt32(arg + 8, cols, true);
+        dv.setInt32(arg + 12, grid ? 1 : 0, true);
+        dv.setUint32(argp + 4 * i, arg, true);
+      });
+      const ok = this._call(this._x.qn_call, f, argp, res);
+      try {
+        if (!ok) throw new QarmError(this._cstr(res + 12) || "out of memory");
+        const dv = this._dv, rows = dv.getInt32(res, true), cols = dv.getInt32(res + 4, true), c = dv.getUint32(res + 8, true);
+        const out = [];
+        for (let r = 0; r < rows; r++) {
+          const row = [];
+          for (let k = 0; k < cols; k++) {
+            const p = c + 24 * (r * cols + k), kind = dv.getInt32(p, true);
+            row.push(kind === 1 ? dv.getFloat64(p + 8, true) : kind === 2 ? this._cstr(dv.getUint32(p + 16, true))
+                     : kind === 3 ? new QarmError("#VALUE") : null);
+          }
+          out.push(row);
+        }
+        return rows === 1 && cols === 1 ? out[0][0] : out;
+      } finally { this._x.qn_free(res); }
+    });
+  }
+  QNATIVE(backend) { return this.call("QNATIVE", backend); }
+  QRAND(rows, columns, backend) { return this.call("QRAND", rows, columns, backend); }
+  QCOUNTS(circuit, shots, backend, outcomes) { return this.call("QCOUNTS", circuit, shots, backend, outcomes); }
+  QENERGY(hamiltonian, ansatz, parameters, shots, backend) { return this.call("QENERGY", hamiltonian, ansatz, parameters, shots, backend); }
+  QVQE(hamiltonian, ansatz, start, backend, iterations) { return this.call("QVQE", hamiltonian, ansatz, start, backend, iterations); }
+  QEVOLVE(hamiltonian, observable, times, initial, accuracy, backend) { return this.call("QEVOLVE", hamiltonian, observable, times, initial, accuracy, backend); }
 }
+
+/** The QNative functions, in the order of bindings/core's enum (QN_F_NATIVE, ...). */
+export const QN_FUNCTIONS = ["QNATIVE", "QRAND", "QCOUNTS", "QENERGY", "QVQE", "QEVOLVE"];
 
 /** A Hamiltonian and an ansatz loaded on the backend; close() frees it. */
 export class VQE {
