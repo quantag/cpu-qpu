@@ -65,5 +65,11 @@ jobs:
           \`qemu-10.2.4.tar.xz\` below. The specification: docs/qarm_isa.md.
           EOT
           if [ -f "src/docs/releases/$v.md" ]; then printf '\n' >> notes.md; cat "src/docs/releases/$v.md" >> notes.md; fi
-          gh release create "$v" --repo "${{ github.repository }}" --title "Q-ARM $v" --notes-file notes.md \
-            dist/qarm-* dist/qnative-excel-* dist/qemu-10.2.4.tar.xz
+          assets="dist/qarm-* dist/qnative-excel-* dist/qemu-10.2.4.tar.xz"
+          if gh release view "$v" --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            # made on GitHub's page (Draft a new release): its notes and files are filled in
+            gh release edit "$v" --repo "${{ github.repository }}" --title "Q-ARM $v" --notes-file notes.md
+            gh release upload "$v" --repo "${{ github.repository }}" --clobber $assets
+          else
+            gh release create "$v" --repo "${{ github.repository }}" --title "Q-ARM $v" --notes-file notes.md $assets
+          fi
