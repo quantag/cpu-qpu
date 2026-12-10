@@ -6,7 +6,8 @@ The test builds the extension for the PostgreSQL it finds, starts a server of it
 (a new cluster; a Unix socket and no network on Linux, localhost on Windows), and calls the functions with psql as
 a client would. On Windows the extension is built with Visual Studio against the installer's PostgreSQL.
 
-  1. The extension: CREATE EXTENSION qnative (when the test may install the files: as root, or with
+  1. The extension: CREATE EXTENSION qnative (QNATIVE_PG_INSTALLED=1: of a package that its installer has put
+     into this PostgreSQL, see packaging/build_postgres.py; nothing is built. Else, when the test may install the files: as root, or with
      QNATIVE_PG_INSTALL=1, with sudo on Linux and as an administrator on Windows; QNATIVE_PG_INSTALL=0: never), else the extension's SQL script against the built library. The functions are
      the core's (bindings/core), with its names and its arguments in its order, each with a comment.
   2. QNATIVE, QRAND: the versions of the headers; the backend of the server's environment is not used; one number,
@@ -154,7 +155,8 @@ def main():
         return
     version, bindir = out([pg_config, "--version"]), out([pg_config, "--bindir"])
     asked = os.environ.get("QNATIVE_PG_INSTALL")
-    install = asked == "1" or (IS_ROOT and asked != "0")
+    prebuilt = os.environ.get("QNATIVE_PG_INSTALLED") == "1"     # a package's installer has put the extension there
+    install = prebuilt or asked == "1" or (IS_ROOT and asked != "0")
     sudo = [] if IS_ROOT or WIN else ["sudo", "-n"]
     d = tempfile.mkdtemp(prefix="qn", dir=os.environ.get("RUNNER_TEMP"))
     srv, installed = None, []
@@ -163,18 +165,19 @@ def main():
         if WIN:                                   # an administrator's server runs with fewer rights: as one of Users
             subprocess.run(["icacls", d, "/grant", "*S-1-5-32-545:(OI)(CI)F", "/Q"], capture_output=True)
         b = os.path.join(d, "build")
-        p = subprocess.run(["cmake", "-S", PG, "-B", b, "-DCMAKE_BUILD_TYPE=Release", f"-DPG_CONFIG={pg_config}"],
-                           capture_output=True, text=True)
-        assert p.returncode == 0, p.stdout[-3000:] + p.stderr[-3000:]
-        p = subprocess.run(["cmake", "--build", b, "--config", "Release"], capture_output=True, text=True)
-        assert p.returncode == 0, p.stdout[-6000:] + p.stderr[-3000:]
-        cache = open(os.path.join(b, "CMakeCache.txt"), errors="replace").read()
-        compiler = (re.search(r"CMAKE_GENERATOR:INTERNAL=(.*)", cache) or [None, "?"])[1].strip()
-        lib = None
-        for base, _, files in os.walk(b):
-            if "qnative.dll" in files or "qnative.so" in files:
-                lib = os.path.join(base, "qnative.dll" if WIN else "qnative.so").replace("\\", "/")
-        assert lib, os.listdir(b)
+        lib, compiler = None, ""
+        if not prebuilt:
+            p = subprocess.run(["cmake", "-S", PG, "-B", b, "-DCMAKE_BUILD_TYPE=Release", f"-DPG_CONFIG={pg_config}"],
+                               capture_output=True, text=True)
+            assert p.returncode == 0, p.stdout[-3000:] + p.stderr[-3000:]
+            p = subprocess.run(["cmake", "--build", b, "--config", "Release"], capture_output=True, text=True)
+            assert p.returncode == 0, p.stdout[-6000:] + p.stderr[-3000:]
+            cache = open(os.path.join(b, "CMakeCache.txt"), errors="replace").read()
+            compiler = ", " + (re.search(r"CMAKE_GENERATOR:INTERNAL=(.*)", cache) or [None, "?"])[1].strip()
+            for base, _, files in os.walk(b):
+                if "qnative.dll" in files or "qnative.so" in files:
+                    lib = os.path.join(base, "qnative.dll" if WIN else "qnative.so").replace("\\", "/")
+            assert lib, os.listdir(b)
         home = os.path.join(d, "pg")
         os.mkdir(home)
         # QARM_BACKEND in the server's environment must not reach a call: only its argument, or qnative.backend
@@ -182,7 +185,11 @@ def main():
                                     "NO_PROXY": "127.0.0.1,localhost", "no_proxy": "127.0.0.1,localhost"})
 
         # 1. the extension
-        if install:
+        if prebuilt:
+            srv.sql("CREATE EXTENSION qnative;")
+            assert srv.one("SELECT extversion FROM pg_extension WHERE extname = 'qnative';") == "1.0"
+            how = "CREATE EXTENSION qnative, from the files a package's installer put into this PostgreSQL"
+        elif install:
             p = subprocess.run(sudo + ["cmake", "--install", b, "--config", "Release"], capture_output=True, text=True)
             assert p.returncode == 0, p.stdout[-2000:] + p.stderr[-2000:]
             installed = [f.strip() for f in re.findall(r"-- (?:Installing|Up-to-date): (.+)", p.stdout)]
@@ -208,7 +215,7 @@ def main():
                 assert sql_args in (["backend"], ["n", "backend"]), sql_args
             else:
                 assert sql_args == table[name.upper()], (name, sql_args, table[name.upper()])
-        print(f"1) {version}{' (Windows, ' + compiler + ')' if WIN else ''}: {how}; the functions are the core's {', '.join(FUNCTIONS)}, with its arguments in its "
+        print(f"1) {version}{' (Windows' + compiler + ')' if WIN else ''}: {how}; the functions are the core's {', '.join(FUNCTIONS)}, with its arguments in its "
               "order (QRAND: one number, or n as rows), each with a comment")
 
         # 2. QNATIVE, QRAND
