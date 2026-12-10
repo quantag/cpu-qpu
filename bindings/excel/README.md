@@ -86,10 +86,24 @@ The last argument of each function names where it runs. Left out, it is `exact`.
 | `ibm` | an IBM quantum computer |
 | `qdmi` | a device behind QDMI (Munich Quantum Software Stack) |
 
-`ibm` and `qdmi` read their settings (the API key, the device) from `config.json` in the folder of `qnative.xll`,
-or from the file that the environment variable `QARM_CONFIG` names. `config.example.json` shows the format. The
-file's own `"backend"` is not used: a workbook sends nothing to a quantum computer unless a cell's backend
-argument says `ibm` or `qdmi`.
+`ibm` and `qdmi` read their settings from **`config.json` in the same folder as `qnative.xll`** (not the
+workbook's folder), or from the file that the environment variable `QARM_CONFIG` names. Copy `config.example.json`
+there as `config.json` and fill in the section of your device:
+
+```json
+{
+  "shots": 1024,
+  "ibm": { "ibm_token": "env:IBM_TOKEN", "instance": "your instance (CRN or name)", "device": "ibm_fez" },
+  "qdmi": { "driver": "C:\\QDMI\\your_driver.dll", "device": "your-device", "hardware": true }
+}
+```
+
+The IBM device must be named and must have IBM's Heron gate set (`cz`, `rz`, `sx`). `env:IBM_TOKEN` reads the API
+key from that environment variable; the key itself works too. The add-in reads the file when Excel loads it, so
+restart Excel after a change. `=QNATIVE()` shows which file it found, and `=QNATIVE("ibm")` the device. The file's
+own `"backend"` is not used: a workbook sends nothing to a quantum computer unless a cell's backend argument says
+`ibm` or `qdmi`. The [Excel add-in](https://quantag.github.io/cpu-qpu/runtimes/excel.html#configuration) page has
+the details.
 
 Things to know before using a quantum computer from a worksheet:
 

@@ -24,7 +24,7 @@ on an IBM quantum computer when it says `ibm`:
 
 Excel talks to IBM Quantum's REST API itself. There is no Python, no Qiskit, no Jupyter, and no server in between:
 the add-in compiles the circuit for the device, sends the job and reads back the measurements. Put your IBM
-Quantum API key in `config.json` beside the add-in (see [Backends](#backends)), and any cell can use the hardware.
+Quantum API key in `config.json` beside the add-in (see [Configuration](#configuration)), and any cell can use the hardware.
 
 It is for people who work in spreadsheets and want to try quantum computing without code: teaching, demos, and
 finance or engineering users who want to see what a circuit or a variational algorithm does. Every function runs on
@@ -37,6 +37,38 @@ this computer by default, and only a cell that says `ibm` or `qdmi` sends work t
 It is the latest release's add-in, for 64-bit Excel on Windows. The zip holds `qnative.xll` (the add-in),
 `QNative-demo.xlsx` (the demo workbook), `README.md` and `config.example.json`. Earlier versions are on the
 [releases page](https://github.com/quantag/cpu-qpu/releases). Then follow [Install](#install).
+
+## Quick start: IBM Quantum from Excel
+
+1. **Download and unzip.** [Download qnative-excel.zip](https://github.com/quantag/cpu-qpu/releases/latest/download/qnative-excel.zip) and unzip it into a folder of your own, such as
+   `C:\Users\you\QNative-Excel`. Right-click `qnative.xll`, choose **Properties**, tick **Unblock** and press **OK**.
+2. **Add the add-in.** In Excel: **File > Options > Add-ins > Manage: Excel Add-ins > Go > Browse**, choose
+   `qnative.xll`, and press **OK**. Type `=QNATIVE()` in a cell: it shows the version.
+3. **Get an API key.** On IBM Quantum Platform (quantum.cloud.ibm.com), create an API key, and copy your instance's
+   CRN or name.
+4. **Write it into `config.json`.** In the same folder as `qnative.xll`, copy `config.example.json` to `config.json`
+   and fill in the `"ibm"` section: the key, your instance, and a device such as `ibm_fez`.
+
+   ```json
+   {
+     "shots": 1024,
+     "ibm": {
+       "ibm_token": "your API key",
+       "instance": "your instance (CRN or name)",
+       "device": "ibm_fez"
+     }
+   }
+   ```
+
+5. **Restart Excel**, so that the add-in reads the file. `=QNATIVE("ibm")` now shows
+   `backend ibm: ibm ibm_fez, quantum hardware`, and no job is sent yet.
+6. **Open `QNative-demo.xlsx`**, go to the **Circuit** sheet, set **Shots** (B4) to `100`, and choose `ibm` in
+   **Backend** (B3). Excel sends the circuit to IBM (two jobs: the table of gates, and the same circuit as text),
+   waits for them, and fills the counts and the chart with measurements of real qubits. Next to `000` and `111` a few
+   other outcomes now appear: the device's noise.
+
+Any cell can do the same: `=QCOUNTS("h 0; cx 0 1", 100, "ibm")`. Each call is a job that uses your account's
+quantum time. [Configuration](#configuration) has the details, and how to keep the key out of the file.
 
 ## The demo workbook
 
@@ -135,58 +167,116 @@ energy, then each parameter.
 method that keeps every value within `accuracy` of the exact one (default 0.001): exact evolution, a product formula,
 or qDRIFT. See [Time evolution](../qarm/evolution.md).
 
-## Backends
+## Configuration
+
+Two things decide where a function runs: the **backend argument** of the cell, and, for a quantum computer, the
+**configuration file** that holds your account's settings.
+
+### 1. The backend: in each cell
 
 The last argument of each function says where it runs. When it is left out, it is `exact`.
 
-| backend | |
-| --- | --- |
-| `exact` | exact results, computed on this computer |
-| `simulator` | measurements sampled on this computer, with shot noise |
-| `ibm` | an IBM quantum computer |
-| `qdmi` | a device behind QDMI (Munich Quantum Software Stack) |
+| backend | where it runs | needs |
+| --- | --- | --- |
+| `exact` | this computer: exact results | nothing |
+| `simulator` | this computer: measurements sampled, with shot noise | nothing |
+| `ibm` | an IBM quantum computer | the configuration file |
+| `qdmi` | a device behind QDMI (Munich Quantum Software Stack) | the configuration file |
 
-The demo workbook has a Backend cell on each sheet with a list of the four, so one change moves a whole sheet to
-another backend.
+```
+=QCOUNTS("h 0; cx 0 1", 1000)                   exact, on this computer
+=QCOUNTS("h 0; cx 0 1", 1000, "simulator")      sampled, on this computer
+=QCOUNTS("h 0; cx 0 1", 1000, "ibm")            on IBM Quantum hardware
+=QCOUNTS("h 0; cx 0 1", 1000, $B$3)             wherever cell B3 says
+```
 
-### IBM Quantum from Excel
+The workbook itself holds no settings, only these arguments. To switch a whole sheet, point its formulas at one
+cell, as the demo workbook does: each of its sheets has a yellow **Backend** cell (B3) with a list of the four, and
+every formula on the sheet refers to it.
 
-1. Get an API key and the name of your instance from your IBM Quantum account.
-2. Copy `config.example.json` to `config.json`, in the same folder as `qnative.xll`, and fill it in:
+Nothing goes to a quantum computer unless a cell says `ibm` or `qdmi`. The configuration file cannot change that:
+its own `"backend"` key is ignored by the add-in.
 
-   ```json
-   {
-     "backend": "ibm",
-     "shots": 1024,
-     "options": {
-       "ibm_token": "your IBM Quantum API key",
-       "instance": "your instance (CRN or name)",
-       "device": "ibm_aachen"
-     }
-   }
-   ```
+### 2. The configuration file: beside the add-in
 
-   Name the device: the add-in does not pick one for you. It needs a device with IBM's Heron gate set (`cz`, `rz`,
-   `sx`), such as `ibm_aachen`, `ibm_fez`, `ibm_torino`, `ibm_marrakesh` or `ibm_kingston`. Instead of writing the
-   key into the file, `"ibm_token": "env:IBM_TOKEN"` reads it from that environment variable.
-3. Restart Excel, so that the add-in reads the file, and check with `=QNATIVE("ibm")`: it names the device.
-4. Use `"ibm"` as the backend of a cell, or choose `ibm` in a Backend cell of the demo workbook.
+`ibm` and `qdmi` read their settings (an API key, the device) from a file named **`config.json` in the same folder
+as `qnative.xll`**. It is not looked for beside the workbook: one file serves every workbook.
 
-Each call is one job on IBM's queue, and it uses your account's quantum time. Start with small shot counts and one
-cell at a time.
+```
+C:\Users\you\QNative-Excel\
+    qnative.xll              the add-in, as added in Excel
+    config.json              your settings: here
+    config.example.json      a template
+    QNative-demo.xlsx        workbooks can be anywhere
+```
 
-### Settings
+To keep the file somewhere else, set the environment variable `QARM_CONFIG` to its full path (Windows: Settings >
+System > About > Advanced system settings > Environment Variables) and start Excel after setting it. When
+`QARM_CONFIG` is set, the file beside the add-in is not read.
 
-`ibm` and `qdmi` read their settings, such as the API key and the device, from `config.json` in the folder of
-`qnative.xll`, or from the file that the environment variable `QARM_CONFIG` names. `config.example.json` shows the
-format; see [Configuration](../reference/configuration.md). The file's own `"backend"` is not used, so a workbook sends
-nothing to a quantum computer unless a cell's backend argument says `ibm` or `qdmi`.
+**The add-in reads the file when Excel loads it.** After you create or change `config.json`, close Excel completely
+and start it again.
 
-Before you use a quantum computer from a worksheet:
+**Check what it found** with `=QNATIVE()`, which ends with `config:` and the file's path, or `config: none`.
+`=QNATIVE("ibm")` names the IBM device it will use, without sending a job.
 
+### 3. What goes in the file
+
+A section for each device backend, with the shots used when a function's `shots` is left out:
+
+```json
+{
+  "shots": 1024,
+  "ibm": {
+    "ibm_token": "env:IBM_TOKEN",
+    "instance": "your instance (CRN or name)",
+    "device": "ibm_fez"
+  },
+  "qdmi": {
+    "driver": "C:\\QDMI\\my_driver.dll",
+    "device": "my-device",
+    "hardware": true
+  }
+}
+```
+
+The Excel zip's `config.example.json` is this file: copy it to `config.json` and fill it in. Only the sections you use
+are needed; for IBM alone, leave out `"qdmi"`. (The other tools' `config.example.json` has one `"options"` section
+instead. The add-in reads that too, but then gives the same options to `ibm` and `qdmi`, so use it for one device
+only.)
+
+| key | in | meaning |
+| --- | --- | --- |
+| `shots` | the top | measurements per circuit when a function's `shots` is left out (default 1024). `QCOUNTS` has its own default, 1000 |
+| `ibm_token` | `ibm` | your IBM Quantum API key, or `env:NAME` to read it from that environment variable |
+| `instance` | `ibm` | your IBM Quantum instance: its CRN, or its name |
+| `device` | `ibm` | the device, such as `ibm_fez`. It must be named, and it must have IBM's Heron gate set (`cz`, `rz`, `sx`): `ibm_aachen`, `ibm_fez`, `ibm_torino`, `ibm_marrakesh`, `ibm_kingston` |
+| `driver` | `qdmi` | the QDMI driver library (`.dll`), as a full path |
+| `device` | `qdmi` | the device's name, when the driver has more than one |
+| `token` | `qdmi` | the device's token, or `env:NAME` |
+| `hardware` | `qdmi` | `true` when the device is quantum hardware: `QNATIVE` and `QRAND` then say so |
+| `readout_mitigation` | either | readout correction of energies, from calibration circuits in the same job (default `true`) |
+| `poll_seconds` | either | how often a job's status is asked for (default 5) |
+
+All keys are described in [Configuration](../reference/configuration.md).
+
+### Keep the API key safe
+
+The file is yours, not the workbook's, so sharing a workbook does not share the key. Do not put `config.json` in a
+shared folder. To keep the key out of the file, put it in an environment variable `IBM_TOKEN` (Settings > System >
+About > Advanced system settings > Environment Variables > New) and write `"ibm_token": "env:IBM_TOKEN"`; then
+restart Excel.
+
+If something is missing, a cell says what, for example `#QNATIVE! QCIRC refused: ibm: no ibm_token in config.json's
+options`.
+
+### Before you use a quantum computer from a worksheet
+
+- **Each call is a job** on the device's queue, and it uses your account's quantum time. Start with small shot
+  counts and one cell at a time.
 - **Excel waits while a job runs.** A job can sit in a device's queue for minutes.
 - **Each calculation sends the job again.** The functions are not volatile: Excel calls one again only when its
-  inputs change, or on Ctrl+Alt+F9.
+  inputs change, or on Ctrl+Alt+F9. To keep a device's result, copy the cells and paste them as values.
 - **Nothing is sent while the Function Arguments or Replace dialog is open.** Excel calls a function at every
   keystroke there.
 - **`QVQE` needs `iterations` on `ibm` and `qdmi`**, because each step of its optimizer is a job. A practical way is

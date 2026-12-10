@@ -1,0 +1,13 @@
+{
+  "shots": 1024,
+  "ibm": {
+    "ibm_token": "env:IBM_TOKEN",
+    "instance": "your IBM Quantum instance (CRN or name)",
+    "device": "ibm_fez"
+  },
+  "qdmi": {
+    "driver": "C:\\QDMI\\your_driver.dll",
+    "device": "your-device",
+    "hardware": true
+  }
+}

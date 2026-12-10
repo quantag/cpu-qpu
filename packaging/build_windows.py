@@ -102,7 +102,7 @@ def main():
             shutil.copy(build_xll(work), excel)
         for f in ("QNative-demo.xlsx", "README.md"):
             shutil.copy(os.path.join(ROOT, "bindings", "excel", f), excel)
-        shutil.copy(os.path.join(ROOT, "config.example.json"), excel)
+        shutil.copy(os.path.join(ROOT, "bindings", "excel", "config.example.json"), excel)   # ibm and qdmi sections
         bind = os.path.join(p, "share", "qarm", "bindings")
         for sub in ("python", "csharp", "rust", "excel"):
             shutil.copytree(os.path.join(ROOT, "bindings", sub), os.path.join(bind, sub),
