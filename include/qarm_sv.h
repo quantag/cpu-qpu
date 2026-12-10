@@ -37,6 +37,10 @@ static int qarm_sv_odd(uint64_t v) { v ^= v >> 32; v ^= v >> 16; v ^= v >> 8; v 
 static int qarm_sv_popcount(uint64_t v) { int n = 0; while (v) { v &= v - 1; n++; } return n; }
 static int qarm_sv_top(uint64_t v) { int t = 63; while (!(v >> t & 1)) t--; return t; }   /* v != 0 */
 
+#ifndef QARM_SV_GETENV
+#define QARM_SV_GETENV getenv                    /* libqarm: its settings (qarm_lib_set), then the environment */
+#endif
+
 /* The loop variable of each parallel loop is declared before its pragma, in a block of its own: MSVC's OpenMP
  * (/openmp:llvm) takes no declaration in the for. */
 #ifdef _OPENMP
@@ -421,7 +425,7 @@ static qarm_sv_cache *qarm_sv_cached(const qarm_sv *s, const qarm_hamiltonian *h
         order[k] = v;
     }
     double budget = (double)QARM_SV_CACHE_MB * 1048576, used = 0;
-    const char *env = getenv("QARM_SV_CACHE_MB");
+    const char *env = QARM_SV_GETENV("QARM_SV_CACHE_MB");
     if (env) budget = atof(env) * 1048576;
     for (uint32_t a = 0; a < c->g.groups; a++) {
         uint32_t gi = order[a];

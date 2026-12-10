@@ -70,6 +70,23 @@ target (it defines <code>QARM_RUNTIME</code>). OpenMP is turned on when the comp
 </tr>
 </tbody>
 </table></div>
+<p>A program can also set these itself with <code>qarm_lib_set(name, value)</code>, which takes precedence over the environment.
+This is the way to set them from a language runtime, or from a DLL whose C runtime cannot see the host's
+environment.</p>
+<h2 id="as-a-shared-library-for-other-languages">As a shared library, for other languages</h2>
+<p>CMake builds libqarm a second time as a shared library: <code>qarm.dll</code> (with its import library <code>qarm_imp.lib</code>),
+<code>libqarm.so</code> or <code>libqarm.dylib</code>. Its interface is <code>include/qarm_lib.h</code>: the <code>qarm_rt_*</code> functions and
+<code>qarm_lib_*</code> (version, settings, reports to a callback). Its data are the tables of <code>qarm_isa.h</code>, with the layouts
+the specification fixes. It exports nothing else. <code>bindings/</code> has a binding and a demo for each of Python
+(ctypes, one file), C# (P/Invoke) and Rust (a crate):</p>
+<pre><code class="language-python">import libqarm
+q = libqarm.Library()                                         # QARM_LIB, or found beside it / in the installation
+print(q.counts(2, [(&quot;h&quot;, 0), (&quot;cx&quot;, 0, 1)], shots=1000))      # {'00': 507, '11': 493}
+q.set(&quot;QARM_BACKEND&quot;, &quot;simulator&quot;)
+</code></pre>
+<p>The Linux tarball has <code>libqarm.so</code> in <code>lib/qarm</code>, and the Windows zip has <code>qarm.dll</code> there, both with the bindings
+in <code>share/qarm/bindings</code>. <code>tests/test_libqarm_shared.py</code> checks the exports, a C program, and the three bindings
+(VQE to −1.137306 Ha) on Linux, macOS and Windows.</p>
 <h2 id="sources">Sources</h2>
 <div class="table"><table>
 <thead>
@@ -217,7 +234,7 @@ configuration and properties of <code>ibm_fez</code>:</p>
     <footer>Copyright 2026 Quantag IT Solutions GmbH · Apache License 2.0 ·
       <a href="https://github.com/quantag/cpu-qpu/blob/main/docs/site/runtimes/libqarm.md" target="_blank" rel="noopener">Source of this page</a></footer>
   </main>
-  <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li><a href="#build">Build</a></li><li><a href="#environment">Environment</a></li><li><a href="#sources">Sources</a></li><li><a href="#what-it-runs">What it runs</a></li><li><a href="#the-ibm-backend-step-by-step">The ibm backend, step by step</a></li><li><a href="#the-qdmi-backend">The qdmi backend</a></li><li><a href="#tests">Tests</a></li></ul></nav>
+  <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li><a href="#build">Build</a></li><li><a href="#environment">Environment</a></li><li><a href="#as-a-shared-library-for-other-languages">As a shared library, for other languages</a></li><li><a href="#sources">Sources</a></li><li><a href="#what-it-runs">What it runs</a></li><li><a href="#the-ibm-backend-step-by-step">The ibm backend, step by step</a></li><li><a href="#the-qdmi-backend">The qdmi backend</a></li><li><a href="#tests">Tests</a></li></ul></nav>
 </div>
 <script>window.QDOCS_ROOT = "../";</script>
 <script src="../assets/search-index.js"></script>

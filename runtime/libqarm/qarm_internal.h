@@ -27,6 +27,13 @@ int qc_resynth(qcirc *r);
 int qsv_probabilities(const qcirc *c, double *p, char *err, size_t errlen);
 
 void qarm_note(const char *fmt, ...);
+/* a setting: qarm_lib_set's value, else the environment's (getenv) */
+const char *qarm_env(const char *name);
+int qarm_env_set(const char *name, const char *value);   /* 0, or -1 (too many, or no memory) */
+extern unsigned qarm_seed_generation;                    /* changes when QARM_SEED or QCPU_SEED is set: reseed */
+typedef void (*qarm_note_fn)(const char *message, void *user);
+void qarm_note_to(qarm_note_fn fn, void *user);          /* reports to fn instead of stderr; NULL: stderr */
+const char *qarm_note_last(void);
 double qarm_now(void);
 void qarm_sleep(double seconds);
 

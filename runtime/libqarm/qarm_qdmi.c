@@ -242,7 +242,7 @@ qqdmi *qqdmi_open(const qj *opts, int qubits, char *err, size_t errlen)
     int rc = b->session_alloc(&b->session);
     if (rc != QDMI_SUCCESS) { snprintf(err, errlen, "QDMI session: %s", code(rc)); goto fail; }
     const char *token = opt(opts, "token", NULL);
-    if (token && !strncmp(token, "env:", 4)) token = getenv(token + 4) ? getenv(token + 4) : "";
+    if (token && !strncmp(token, "env:", 4)) token = qarm_env(token + 4) ? qarm_env(token + 4) : "";
     if (token) b->session_set_parameter(b->session, QDMI_SESSION_PARAMETER_TOKEN, strlen(token) + 1, token);
     rc = b->session_init(b->session);
     if (rc != QDMI_SUCCESS) {

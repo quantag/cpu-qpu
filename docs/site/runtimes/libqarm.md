@@ -34,6 +34,29 @@ target (it defines `QARM_RUNTIME`). OpenMP is turned on when the compiler has Op
 | `QARM_SV_CACHE_MB` | memory for the kept Hamiltonian factors of the state vector (default 1024) |
 | `OMP_NUM_THREADS` | threads of the state vector |
 
+A program can also set these itself with `qarm_lib_set(name, value)`, which takes precedence over the environment.
+This is the way to set them from a language runtime, or from a DLL whose C runtime cannot see the host's
+environment.
+
+## As a shared library, for other languages
+
+CMake builds libqarm a second time as a shared library: `qarm.dll` (with its import library `qarm_imp.lib`),
+`libqarm.so` or `libqarm.dylib`. Its interface is `include/qarm_lib.h`: the `qarm_rt_*` functions and
+`qarm_lib_*` (version, settings, reports to a callback). Its data are the tables of `qarm_isa.h`, with the layouts
+the specification fixes. It exports nothing else. `bindings/` has a binding and a demo for each of Python
+(ctypes, one file), C# (P/Invoke) and Rust (a crate):
+
+```python
+import libqarm
+q = libqarm.Library()                                         # QARM_LIB, or found beside it / in the installation
+print(q.counts(2, [("h", 0), ("cx", 0, 1)], shots=1000))      # {'00': 507, '11': 493}
+q.set("QARM_BACKEND", "simulator")
+```
+
+The Linux tarball has `libqarm.so` in `lib/qarm`, and the Windows zip has `qarm.dll` there, both with the bindings
+in `share/qarm/bindings`. `tests/test_libqarm_shared.py` checks the exports, a C program, and the three bindings
+(VQE to −1.137306 Ha) on Linux, macOS and Windows.
+
 ## Sources
 
 | File | Contents |

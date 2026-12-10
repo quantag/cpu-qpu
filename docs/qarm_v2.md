@@ -782,6 +782,9 @@ The exact value is available on the plain-CPU path of the same binary, for molec
 
 ## 7. The native runtime: libqarm
 
+(libqarm is also a shared library, `qarm.dll` / `libqarm.so` / `libqarm.dylib`, for programs in any language:
+`include/qarm_lib.h` and `bindings/`. See [bindings/README.md](../bindings/README.md).)
+
 `qarm_exec.py` emulates the ARM CPU, so a program under it runs at the speed of Unicorn plus Python.
 **libqarm** (`runtime/libqarm`, C) is the other way to run the same source. The program runs natively,
 at full speed, on any CPU: Apple Silicon, x86-64, ARM Linux. Its VQE calls go to a C runtime that talks
