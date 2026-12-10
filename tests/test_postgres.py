@@ -153,10 +153,12 @@ def main():
     asked = os.environ.get("QNATIVE_PG_INSTALL")
     install = asked == "1" or (IS_ROOT and asked != "0")
     sudo = [] if IS_ROOT or WIN else ["sudo", "-n"]
-    d = tempfile.mkdtemp(prefix="qn")
+    d = tempfile.mkdtemp(prefix="qn", dir=os.environ.get("RUNNER_TEMP"))
     srv, installed = None, []
     try:
         os.chmod(d, 0o755)                        # the server's user reads the library built here
+        if WIN:                                   # an administrator's server runs with fewer rights: as one of Users
+            subprocess.run(["icacls", d, "/grant", "*S-1-5-32-545:(OI)(CI)F", "/Q"], capture_output=True)
         b = os.path.join(d, "build")
         p = subprocess.run(["cmake", "-S", PG, "-B", b, "-DCMAKE_BUILD_TYPE=Release", f"-DPG_CONFIG={pg_config}"],
                            capture_output=True, text=True)
