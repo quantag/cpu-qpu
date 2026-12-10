@@ -13,6 +13,11 @@ to install.
 =QNATIVE()                                      what is loaded
 ```
 
+The same formulas run on an IBM quantum computer when their last argument says so: `=QCOUNTS("h 0; cx 0 1", 1000,
+"ibm")`. Excel then talks to IBM Quantum's REST API itself, with no Python, Qiskit or server in between. The add-in
+compiles the circuit for the device, sends the job and reads back the measurements. The documentation's
+[Excel add-in](https://quantag.github.io/cpu-qpu/runtimes/excel.html) page describes the setup, and how it works.
+
 `QNative-demo.xlsx` shows them at work: random numbers, an entangled circuit with a chart of its outcomes, the
 hydrogen molecule's energy curve with its minimum found by VQE, and a chain of spins evolving in time.
 
