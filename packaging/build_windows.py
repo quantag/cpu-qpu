@@ -104,7 +104,7 @@ def main():
             shutil.copy(os.path.join(ROOT, "bindings", "excel", f), excel)
         shutil.copy(os.path.join(ROOT, "bindings", "excel", "config.example.json"), excel)   # ibm and qdmi sections
         bind = os.path.join(p, "share", "qarm", "bindings")
-        for sub in ("python", "csharp", "rust", "excel"):
+        for sub in ("python", "csharp", "rust", "core", "excel", "postgres"):
             shutil.copytree(os.path.join(ROOT, "bindings", sub), os.path.join(bind, sub),
                             ignore=shutil.ignore_patterns("__pycache__", "*.pyc", "bin", "obj", "target", "Cargo.lock"))
         shutil.copy(os.path.join(ROOT, "bindings", "README.md"), bind)

@@ -89,6 +89,19 @@ QARM_LIB_DIR=build/libqarm cargo run --example demo
 Hamiltonians are ranges or text, and the backend is an argument. `QNative-demo.xlsx` is a demo workbook with
 charts. See [excel/README.md](excel/README.md).
 
+## PostgreSQL: `postgres/`
+
+The extension `qnative` has the same functions in SQL: `SELECT * FROM qcounts('h 0; cx 0 1', 1000)`,
+`SELECT qenergy(...)`, `SELECT * FROM qvqe(...)`. See [postgres/README.md](postgres/README.md).
+
+## One core, an adapter for each host: `core/`
+
+`core/qnative_core.c` has the QNative functions themselves (QNATIVE, QRAND, QCOUNTS, QENERGY, QVQE, QEVOLVE): how
+a circuit, a Hamiltonian and an ansatz are written, which backend a call runs on, the limits and the messages.
+It knows no host. `excel/qnative_xll.c` and `postgres/qnative_pg.c` are adapters: each turns its host's values
+into the core's (`qn_arg`), calls `qn_call`, and turns the result (`qn_result`) into what the host returns. A new
+host is a new adapter; a new function is added to the core once and each adapter gives it its host's form.
+
 ## C and C++
 
 `#include "qarm_lib.h"` and link the shared library. With CMake, use `target_link_libraries(prog qarm_shared)`,

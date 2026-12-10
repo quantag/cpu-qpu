@@ -58,7 +58,7 @@ cmake -S "$ROOT/runtime/libqarm" -B "$build/libqarm" -DCMAKE_BUILD_TYPE=Release 
 cmake --build "$build/libqarm" --parallel --target qarm_shared >/dev/null
 cp -P "$build/libqarm"/libqarm.so* "$build/libqarm"/libqarm*.dylib "$prefix/lib/qarm/" 2>/dev/null || true
 mkdir -p "$prefix/share/qarm/bindings"
-cp -R "$ROOT/bindings/python" "$ROOT/bindings/csharp" "$ROOT/bindings/rust" "$ROOT/bindings/excel" "$ROOT/bindings/README.md" "$prefix/share/qarm/bindings/"
+cp -R "$ROOT/bindings/python" "$ROOT/bindings/csharp" "$ROOT/bindings/rust" "$ROOT/bindings/core" "$ROOT/bindings/excel" "$ROOT/bindings/postgres" "$ROOT/bindings/README.md" "$prefix/share/qarm/bindings/"
 rm -rf "$prefix/share/qarm/bindings/python/__pycache__" "$prefix/share/qarm/bindings/csharp/bin" "$prefix/share/qarm/bindings/csharp/obj" \
        "$prefix/share/qarm/bindings/rust/target" "$prefix/share/qarm/bindings/rust/Cargo.lock"
 mkdir -p "$prefix/share/qarm/compiler"
