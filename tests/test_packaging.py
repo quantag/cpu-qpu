@@ -5,7 +5,7 @@
   1. The shell scripts parse (sh -n; dash too when it is there).
   1w. The Windows zip (packaging/build_windows.py): its layout, the launchers with the version and the ISA filled in;
      on Windows, libqarm built (MSVC) and the zip unpacked elsewhere, then: qarm-run --info; qarm-cc --native
-     ghz.c, a Windows program with libqarm, runs GHZ; with an AArch64 Linux compiler (the Arm GNU Toolchain),
+     ghz.c, a Windows program with libqarm, runs GHZ; the Python binding loads qarm.dll from the installation; with an AArch64 Linux compiler (the Arm GNU Toolchain),
      qarm-cc and qarm-run run ghz.c and the conformance program under qarm_exec.py; --print; a Windows program, an
      x86-64 option, a file that is not a program and an unknown option refused (exit 2) with the reason.
   2. (Linux, QEMU 10.1+ with plugins as for test_qarm_qemu) packaging/install.sh into a fresh prefix with that QEMU
@@ -13,7 +13,7 @@
      helper; qarm-cc and qarm-run run ghz.c; the conformance program passes all 16 tests on AArch64, and on x86-64
      on an x86-64 host; --minimal gives Core and Circuit; --cpu runs it as a plain CPU; --exec under qarm_exec.py;
      --print shows the plugin's options; through a symbolic link to qarm-run too; a file that is not a program, and
-     an unknown option, exit 2 with the reason.
+     an unknown option, exit 2 with the reason; libqarm.so in lib/qarm, which the Python binding finds by itself.
 Run: python3 -m tests.test_packaging"""
 import os, re, shutil, subprocess, sys, tempfile
 from tests.test_qarm_exec import ROOT, sh, toolchain
@@ -33,9 +33,12 @@ def windows_zip(d):
     import zipfile
     names = zipfile.ZipFile(z).namelist()
     top = "qarm-test-windows-x86_64/"
-    for f in ("bin/qarm-cc.cmd", "bin/qarm-cc.ps1", "bin/qarm-run.cmd", "bin/qarm-run.ps1", "include/qarm/qarm.h",
+    for f in (("bin/qarm-cc.cmd", "bin/qarm-cc.ps1", "bin/qarm-run.cmd", "bin/qarm-run.ps1", "include/qarm/qarm.h",
               "share/qarm/qarm_exec.py", "share/qarm/requirements.txt", "share/qarm/conformance/qarm_conformance.c",
-              "share/doc/qarm/LICENSE", "README.txt") + (("lib/qarm/qarm.lib",) if lib else ()):
+              "share/doc/qarm/LICENSE", "README.txt", "include/qarm/qarm_lib.h", "share/qarm/bindings/README.md",
+              "share/qarm/bindings/python/libqarm.py", "share/qarm/bindings/csharp/Qarm.cs",
+              "share/qarm/bindings/rust/src/lib.rs")
+              + (("lib/qarm/qarm.lib", "lib/qarm/qarm.dll", "lib/qarm/qarm_imp.lib") if lib else ())):
         assert top + f in names, (f, names)
     assert not [n for n in names if "__pycache__" in n or n.endswith(".pyc")], names
     run_ps1 = zipfile.ZipFile(z).read(top + "bin/qarm-run.ps1").decode("utf-8-sig")
@@ -67,6 +70,11 @@ def windows_zip(d):
         p = run("qarm-run", "ghz.exe", check=False)
         assert p.returncode == 2 and "is a Windows program: run it directly" in p.stderr, p.stderr
         done.append("qarm-cc --native (ghz.exe with libqarm: GHZ)")
+    if lib:                              # the Python binding finds qarm.dll in the installation by itself
+        pyb = os.path.join(share, "bindings", "python", "libqarm.py")
+        p = sh([sys.executable, pyb], cwd=work, env=dict(env, QARM_LIB="", QARM_QUIET="1"))
+        assert "libqarm 1.0.0" in p.stdout and "lib" in p.stdout and re.search(r"GHZ\(3\): \{'000': \d+, '111': \d+\}", p.stdout), p.stdout
+        done.append("qarm.dll from the Python binding (found in lib\\qarm)")
     tc = toolchain()
     if tc and tc[0][0] != "cc":
         run("qarm-cc", ghz_c, "-o", "ghz")
@@ -123,6 +131,10 @@ def main():
         assert os.path.join(prefix, "libexec", "qarm", "qemu-aarch64") in info and "libqarm-minimal.so" in info, info
         oracle = "oracle helper: off" not in info
         share = os.path.join(prefix, "share", "qarm")
+        assert os.path.exists(os.path.join(prefix, "lib", "qarm", "libqarm.so")), os.listdir(os.path.join(prefix, "lib", "qarm"))
+        p = sh([sys.executable, os.path.join(share, "bindings", "python", "libqarm.py")], cwd=work,
+               env=dict(os.environ, QARM_LIB="", QARM_QUIET="1"))
+        assert re.search(r"GHZ\(3\): \{'000': \d+, '111': \d+\}", p.stdout), p.stdout
         run("qarm-cc", os.path.join(share, "examples", "ghz.c"), "-o", "ghz")
         assert "other 0 of 2000 shots (on the coprocessor)" in run("qarm-run", "-q", "./ghz").stdout
         conf = os.path.join(share, "conformance", "qarm_conformance.c")

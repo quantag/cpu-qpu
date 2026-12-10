@@ -1,0 +1,95 @@
+# libqarm from other languages
+
+libqarm, the QISA runtime in C, is also built as a shared library. Any language that can call C can then
+use it. Run circuits, get quantum random bytes, do VQE, time evolution and the oracle instructions on the
+same backends as a QISA program: `exact`, `simulator`, `ibm` (IBM Quantum) and `qdmi` (a device behind QDMI).
+At run time you need nothing but the library itself: no Python, no Qiskit.
+
+| system | library | link with |
+|---|---|---|
+| Windows | `qarm.dll` | `qarm_imp.lib` (`qarm.lib` is the static library) |
+| Linux | `libqarm.so` | `-lqarm` |
+| macOS | `libqarm.dylib` | `-lqarm` |
+
+Build it with CMake (it is built beside the static library), or take it from a release: `lib/qarm` in the
+Linux tarball and in the Windows zip.
+
+```
+cmake -S runtime/libqarm -B build/libqarm -DCMAKE_BUILD_TYPE=Release
+cmake --build build/libqarm --config Release
+```
+
+The interface is `include/qarm_lib.h`. Its functions are the `qarm_rt_*` of `qarm_rt.h` and a few `qarm_lib_*`
+for the library itself. Its data are the tables of `qarm_isa.h`, whose layouts the QISA specification fixes
+(`docs/qarm_isa.md`, section 5): a gate is 16 bytes, a Pauli term 24, an ansatz operation 32. Only those
+functions are exported.
+
+| | |
+|---|---|
+| `qarm_rt_circuit`, `qarm_rt_dcircuit` | a circuit's shots (QCIRC); with mid-circuit measurements, resets, conditions and parity (QDCIRC) |
+| `qarm_rt_rand`, `qarm_rt_caps` | random bytes (QRAND, measured on a QPU); the runtime's capabilities (QCAPS) |
+| `qarm_rt_load`, `_expect_n`, `_grad`, `_vsample`, `_submit`/`_poll`/`_wait`, `_session`, `_free` | VQE: energies in batches (one job each on a QPU), gradients, samples, asynchronous jobs |
+| `qarm_rt_evolve`, `qarm_rt_lindblad` | time evolution with an error bound, closed and open systems |
+| `qarm_rt_oracle_parse`, `_search`, `_min`, `_count`, `_period`, `_simon`, `_bv`, ... | the oracle instructions on an oracle from `tools/qarm_oracle.py` |
+| `qarm_lib_version`, `qarm_lib_isa` | the library's version (1.0.0) and the QISA version it implements |
+| `qarm_lib_set`, `qarm_lib_get`, `qarm_lib_backend` | settings, by their environment variables' names: `QARM_BACKEND`, `QARM_CONFIG`, `QARM_SEED`, ... |
+| `qarm_lib_on_message`, `qarm_lib_last_message` | the runtime's reports (and the reasons it refuses a call) to your function instead of stderr |
+
+The settings matter for a DLL. On Windows the library has its own C runtime, so a variable that a host sets in
+its environment after starting, such as `os.environ` in Python, does not reach it. `qarm_lib_set` does.
+`QARM_BACKEND` and `QARM_CONFIG` change only while no VQE problem is loaded. The library is not thread-safe, so
+call it from one thread at a time.
+
+## Python: `python/libqarm.py`
+
+ctypes, one file, no dependencies. The library is found through `QARM_LIB`, then beside the file or in the
+installation's `lib/qarm`, then in the system's paths.
+
+```python
+import libqarm
+q = libqarm.Library()
+print(q.version, q.isa, q.backend)                                 # 1.0.0 1.4 exact
+print(q.counts(2, [("h", 0), ("cx", 0, 1)], shots=1000))           # {'00': 507, '11': 493}
+
+h2 = libqarm.Hamiltonian(2, [("II", -1.0524), ("IZ", 0.3979), ("ZI", -0.3979), ("ZZ", -0.0113), ("XX", 0.1809)],
+                         constant=0.7200)
+with q.vqe(h2, libqarm.Ansatz(2, 1, [("ry", 0, 0), ("x", 1), ("cx", 0, 1)])) as v:
+    print(v.energy([-2.9184]))                                     # (-1.1373..., 0.0)
+
+q.set("QARM_BACKEND", "simulator")                                 # or "ibm" with q.set("QARM_CONFIG", "config.json")
+q.on_message(print)                                                # the runtime's reports
+```
+
+## C#: `csharp/`
+
+`Qarm.cs` holds the binding (P/Invoke, .NET 6 or newer) and `Program.cs` is the demo: a Bell pair, QRAND, and H2
+by VQE. `dotnet run --project bindings/csharp` runs it. The library goes beside the program, or `QARM_LIB` names
+it.
+
+```csharp
+var q = new Quantag.Qarm.Runtime();
+var bell = q.Counts(2, new[] { Gate.H(0), Gate.CX(0, 1) }, 1000);
+using var vqe = q.Vqe(h2, new Ansatz(2, 1).RY(0, 0).X(1).CX(0, 1));
+var (e, err) = vqe.Energy(new[] { -2.9184 });
+```
+
+## Rust: `rust/`
+
+A crate named `qarm`, with no dependencies. `build.rs` links the library from `QARM_LIB_DIR`. On Windows, `qarm.dll`
+must be on `PATH` at run time.
+
+```
+QARM_LIB_DIR=build/libqarm cargo run --example demo
+```
+
+## C and C++
+
+`#include "qarm_lib.h"` and link the shared library. With CMake, use `target_link_libraries(prog qarm_shared)`,
+which defines `QARM_DLL`. A QISA program in C built with `-DQARM_RUNTIME` also runs against the shared library:
+
+```
+cc -O2 -DQARM_RUNTIME -DQARM_DLL -iquote include examples/qarm/ghz.c -Lbuild/libqarm -lqarm -o ghz
+```
+
+`tests/test_libqarm_shared.py` checks the exports, the C program, and the Python, C# and Rust bindings, on Linux,
+macOS and Windows.

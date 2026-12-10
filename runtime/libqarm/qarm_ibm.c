@@ -351,7 +351,7 @@ qibm *qibm_open(const qj *opts, int qubits, char *err, size_t errlen)
 {
     qibm *b = calloc(1, sizeof *b);
     const char *key = opt(opts, "ibm_token", "token", "");
-    if (!strncmp(key, "env:", 4)) key = getenv(key + 4) ? getenv(key + 4) : "";
+    if (!strncmp(key, "env:", 4)) key = qarm_env(key + 4) ? qarm_env(key + 4) : "";
     const char *instance = opt(opts, "instance", NULL, ""), *dev = opt(opts, "device", "backend", "");
     if (!*key) { snprintf(err, errlen, "no ibm_token in config.json's options"); goto fail; }
     if (!*instance) { snprintf(err, errlen, "no instance (a CRN or a name) in config.json's options"); goto fail; }

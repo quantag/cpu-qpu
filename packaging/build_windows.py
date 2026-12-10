@@ -11,6 +11,8 @@
                                         share\\qarm\\requirements.txt
     lib\\qarm\\qarm.lib                  libqarm (MSVC, static C runtime /MT, WinHTTP for the ibm backend; OpenMP
                                         when the compiler has it)
+    lib\\qarm\\qarm.dll, qarm_imp.lib     libqarm as a shared library (include\\qarm_lib.h), for Python, C#, Rust,
+                                        ...: share\\qarm\\bindings
     include\\qarm\\                      qarm.h and the headers it includes
     share\\qarm\\                        qarm_exec.py and its modules, tools\\, examples\\, the conformance program
     share\\doc\\qarm\\                   the specification, the runtime guide, LICENSE, NOTICE
@@ -22,7 +24,7 @@ import argparse, hashlib, os, re, shutil, subprocess, sys, tempfile, zipfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 WIN = os.path.join(ROOT, "packaging", "windows")
-HEADERS = ("qarm.h", "qarm_isa.h", "qarm_sv.h", "qarm_rt.h", "qarm_opt.h", "qarm.inc", "qarm_auto.h")
+HEADERS = ("qarm.h", "qarm_isa.h", "qarm_sv.h", "qarm_rt.h", "qarm_opt.h", "qarm.inc", "qarm_auto.h", "qarm_lib.h")
 
 
 def isa_version():
@@ -31,15 +33,20 @@ def isa_version():
 
 
 def build_lib(work):
-    """libqarm with CMake: static, the static C runtime (/MT, as clang and cl link by default), Release."""
+    """libqarm with CMake, Release, the static C runtime (/MT, as clang and cl link by default): the static library
+    qarm.lib, and the shared one, qarm.dll with its import library qarm_imp.lib. Their paths."""
     b = os.path.join(work, "libqarm")
     subprocess.run(["cmake", "-S", os.path.join(ROOT, "runtime", "libqarm"), "-B", b, "-DQARM_EXAMPLES=OFF",
                     "-DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded", "-DCMAKE_POLICY_DEFAULT_CMP0091=NEW"], check=True)
     subprocess.run(["cmake", "--build", b, "--config", "Release"], check=True)
-    for cand in (os.path.join(b, "Release", "qarm.lib"), os.path.join(b, "qarm.lib"), os.path.join(b, "libqarm.a")):
-        if os.path.exists(cand):
-            return cand
-    sys.exit("build_windows.py: libqarm was built, but no qarm.lib found in " + b)
+    found = []
+    for name in ("qarm.lib", "qarm.dll", "qarm_imp.lib"):
+        path = next((os.path.join(d, name) for d in (os.path.join(b, "Release"), b)
+                     if os.path.exists(os.path.join(d, name))), None)
+        if not path:
+            sys.exit(f"build_windows.py: libqarm was built, but no {name} in {b}")
+        found.append(path)
+    return found
 
 
 def main():
@@ -71,7 +78,13 @@ def main():
             with open(os.path.join(dirs["bin"], f), "w", encoding="ascii", newline="\r\n") as o:
                 o.write(text)
         if not a.no_lib:
-            shutil.copy(build_lib(work), os.path.join(dirs["lib/qarm"], "qarm.lib"))
+            for f in build_lib(work):
+                shutil.copy(f, dirs["lib/qarm"])
+        bind = os.path.join(p, "share", "qarm", "bindings")
+        for sub in ("python", "csharp", "rust"):
+            shutil.copytree(os.path.join(ROOT, "bindings", sub), os.path.join(bind, sub),
+                            ignore=shutil.ignore_patterns("__pycache__", "*.pyc", "bin", "obj", "target", "Cargo.lock"))
+        shutil.copy(os.path.join(ROOT, "bindings", "README.md"), bind)
         for h in HEADERS:
             shutil.copy(os.path.join(ROOT, "include", h), dirs["include/qarm"])
         for f in ("qarm_exec.py", "qarm_vqe.py", "qarm_evolve.py", "config.example.json"):
@@ -103,6 +116,7 @@ def main():
                     "on PATH: https://developer.arm.com/downloads/-/arm-gnu-toolchain-downloads.\n"
                     "qarm-run needs Python 3.10+ with: pip install -r share\\qarm\\requirements.txt\n"
                     "qarm-cc --native needs clang (winget install -e --id LLVM.LLVM) or Visual Studio's cl.\n"
+                    "lib\\qarm\\qarm.dll is libqarm for other languages: share\\qarm\\bindings (Python, C#, Rust).\n"
                     "x86-64 programs, --minimal, --cpu and --auto run under QEMU, on Linux: use WSL2 or the container\n"
                     "image (ghcr.io/quantag/qarm). Specification: share\\doc\\qarm\\qarm_isa.md.\n")
         zpath = os.path.join(a.out, name + ".zip")

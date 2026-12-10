@@ -96,6 +96,8 @@ jobs:
         run: python -m tests.test_qarm_vqe
       - name: test_libqarm (the native runtime; its ibm backend against a mock of IBM's API in the job below)
         run: python -m tests.test_libqarm
+      - name: test_libqarm_shared (libqarm as a shared library; C, Python, C# and Rust against it)
+        run: python -m tests.test_libqarm_shared
       - name: test_qarm_molecule (QGRAD, L-BFGS, LiH; the generator and Aer in the job below)
         run: python -m tests.test_qarm_molecule
       - name: test_qdmi (libqarm's qdmi backend through QDMI's example driver; .dll and .exe on Windows)

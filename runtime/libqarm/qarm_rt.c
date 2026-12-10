@@ -6,6 +6,8 @@
 #define QARM_RUNTIME
 #endif
 #include <stdint.h>
+const char *qarm_env(const char *name);
+#define QARM_SV_GETENV qarm_env                  /* qarm_sv.h's QARM_SV_CACHE_MB: a setting (qarm_lib_set) too */
 #include "qarm.h"
 #include "qarm_internal.h"
 #include "qarm_sv.h"
@@ -118,7 +120,7 @@ static void config(void)
     cfg.shots = 1024;
     cfg.mitigate = 1;
     cfg.poll = 5;
-    const char *path = getenv("QARM_CONFIG");            /* only when asked: no run spends QPU time by accident */
+    const char *path = qarm_env("QARM_CONFIG");            /* only when asked: no run spends QPU time by accident */
     snprintf(cfg.path, sizeof cfg.path, "%s", path && *path ? path : "");
     const char *backend = NULL;
     FILE *f = cfg.path[0] ? fopen(cfg.path, "rb") : NULL;
@@ -141,7 +143,7 @@ static void config(void)
         }
     } else if (path && *path)
         qarm_note("%s: not found; using the exact simulator", cfg.path);
-    const char *env = getenv("QARM_BACKEND");
+    const char *env = qarm_env("QARM_BACKEND");
     if (env && *env) backend = env;
     if (backend) {
         if (!strcmp(backend, "exact")) cfg.backend = B_EXACT;
@@ -279,10 +281,12 @@ static void moments(const qarm_rt *r, const group *g, const double *p, double *m
 }
 
 static uint64_t rng_state;
+static unsigned rng_generation;
 static double uniform(void)
 {
-    if (!rng_state) {
-        const char *s = getenv("QARM_SEED");
+    if (!rng_state || rng_generation != qarm_seed_generation) {
+        rng_generation = qarm_seed_generation;
+        const char *s = qarm_env("QARM_SEED");
         rng_state = s && *s ? strtoull(s, NULL, 10) * 0x9E3779B97F4A7C15ULL + 1
                             : (uint64_t)(qarm_now() * 1e6) ^ (uint64_t)(uintptr_t)&rng_state;
     }
@@ -942,7 +946,7 @@ int qarm_rt_evolve(const qarm_evolution *e, double *out, double *bound, double *
         double *buf = malloc(sizeof *buf * 6 * (size_t)N);
         if (!buf) { qarm_note("QEVOLVE refused: no memory for %u qubits", e->h->qubits); return -1; }
         qarm_sv s = {(int)e->h->qubits, buf, buf + N, buf + 2 * N, buf + 3 * N, buf + 4 * N, buf + 5 * N};
-        const char *seed = getenv("QCPU_SEED");
+        const char *seed = qarm_env("QCPU_SEED");
         p.seed = seed ? strtoull(seed, NULL, 10) : (uint64_t)(qarm_now() * 1e6);
         rc = qarm_sv_evolve(&s, e, &p, out, &se) < 0 ? -1 : 0;
         free(buf);
@@ -957,7 +961,7 @@ int qarm_rt_evolve(const qarm_evolution *e, double *out, double *bound, double *
                       (unsigned long long)p.steps, R, EVOLVE_MAX_OPS);
             return -1;
         }
-        const char *seed = getenv("QCPU_SEED");
+        const char *seed = qarm_env("QCPU_SEED");
         uint64_t st = seed ? strtoull(seed, NULL, 10) : (uint64_t)(qarm_now() * 1e6);
         qarm_op *ops = malloc(sizeof *ops * (p.steps + 1));
         double *th = malloc(sizeof *th * k), *errs = malloc(sizeof *errs * k), *v = malloc(sizeof *v * k),
@@ -1032,7 +1036,7 @@ int qarm_rt_lindblad(const qarm_lindblad *l, double *out, double *bound, double 
     if (l->e.h->qubits > MAX_QUBITS) { qarm_note("QLINDBLAD refused: %u qubits, at most %d", l->e.h->qubits, MAX_QUBITS); return -1; }
     qarm_lb_plan_t p;
     if (qarm_lb_plan(l, cfg.backend == B_EXACT, 0, &p) < 0) { qarm_note("QLINDBLAD refused: %s", p.why); return -1; }
-    const char *seed = getenv("QCPU_SEED");
+    const char *seed = qarm_env("QCPU_SEED");
     p.seed = seed ? strtoull(seed, NULL, 10) : (uint64_t)(qarm_now() * 1e6);
     qarm_dm dm;
     qarm_sv s;
@@ -1057,3 +1061,39 @@ int qarm_rt_lindblad(const qarm_lindblad *l, double *out, double *bound, double 
     *steps = p.steps;
     return 0;
 }
+
+/* ---------------------------------------------------------------- the library itself (qarm_lib_*) */
+uint32_t qarm_lib_version(void) { return QARM_LIB_VERSION; }
+uint32_t qarm_lib_isa(void) { return (uint32_t)QARM_ISA_VERSION_MAJOR << 8 | QARM_ISA_VERSION_MINOR; }
+
+int qarm_lib_set(const char *name, const char *value)
+{
+    if (!name || !*name) { qarm_note("qarm_lib_set: no name"); return -1; }
+    int conf = !strcmp(name, "QARM_CONFIG") || !strcmp(name, "QARM_BACKEND");
+    if (conf && g_live) {
+        qarm_note("qarm_lib_set(%s): a problem is loaded; free it first (qarm_rt_free)", name);
+        return -1;
+    }
+    if (qarm_env_set(name, value) < 0) { qarm_note("qarm_lib_set(%s): too many settings, or too long a name", name); return -1; }
+    if (conf && cfg.loaded) {                        /* read again at the next call */
+        qj_free(cfg.doc);
+        memset(&cfg, 0, sizeof cfg);
+    }
+    return 0;
+}
+
+const char *qarm_lib_get(const char *name) { return name ? qarm_env(name) : NULL; }
+
+const char *qarm_lib_backend(void)
+{
+    config();
+    switch (cfg.backend) {
+    case B_SIMULATOR: return "simulator";
+    case B_IBM: return "ibm";
+    case B_QDMI: return "qdmi";
+    default: return "exact";
+    }
+}
+
+void qarm_lib_on_message(qarm_lib_message_fn fn, void *user) { qarm_note_to(fn, user); }
+const char *qarm_lib_last_message(void) { return qarm_note_last(); }
