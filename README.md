@@ -144,7 +144,14 @@ dotnet run --project bindings/csharp
 cd bindings/rust && QARM_LIB_DIR=../../build/libqarm cargo run --example demo
 ```
 
-See [libqarm](https://quantag.github.io/cpu-qpu/runtimes/libqarm.html) and [bindings/README.md](bindings/README.md).
+In JavaScript, libqarm compiled to WebAssembly runs in browsers and Node.js, with nothing to install:
+
+```bash
+node bindings/js/examples/demo.mjs     # a Bell pair and the H2 ground state in Node.js
+```
+
+Or try it in the browser on the [playground](https://quantag.github.io/cpu-qpu/playground.html). See
+[libqarm](https://quantag.github.io/cpu-qpu/runtimes/libqarm.html) and [bindings/README.md](bindings/README.md).
 
 In Excel (64-bit, Windows), the add-in `qnative.xll` puts the same runtime in worksheet cells: `=QRAND()`,
 `=QCOUNTS("h 0; cx 0 1", 1000)`, `=QVQE(...)`, also on IBM Quantum hardware from a cell:
@@ -292,7 +299,7 @@ The full list, and the conformance program for QISA runtimes, are in
 | `examples/`, `examples/qarm/` | quantum-CPU programs; QISA programs |
 | `qarm_exec.py`, `runtime/qemu/`, `runtime/libqarm/`, `runtime/minimal/` | the QISA runtimes: Python, QEMU plugin, C library, a 200-line reference runtime |
 | `compiler/` | QArmAuto, the LLVM pass |
-| `bindings/` | libqarm for Python, C# and Rust; the Excel add-in (`bindings/excel`) |
+| `bindings/` | libqarm for Python, C#, Rust and JavaScript (WebAssembly); the Excel add-in (`bindings/excel`) |
 | `cpu_qpu.py`, `grover.py`, `shor.py`, `qcpucc.py`, `qcpu_run.py`, `qpu_dll.py`, `qcpu/` | the quantum CPU and its tools |
 | `tools/` | `qarm_patch.py`, `qarm_molecule.py`, the oracle helper, the documentation builder |
 | `docs/site/` | the documentation's sources; `docs/html/` is the built site |

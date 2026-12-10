@@ -157,6 +157,8 @@ jobs:
         run: python -m tests.test_qarm_vqe
       - name: test_libqarm with the mock of IBM's REST API
         run: python -m tests.test_libqarm
+      - name: test_js (libqarm.wasm rebuilt with wasi-sdk equals the committed one; the JavaScript binding in Node.js)
+        run: python -m tests.test_js
       - name: test_qarm_molecule with PySCF and Aer
         run: python -m tests.test_qarm_molecule
       - name: QEMU 10.2.4 with plugins (cached)

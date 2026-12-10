@@ -57,6 +57,21 @@ The Linux tarball has `libqarm.so` in `lib/qarm`, and the Windows zip has `qarm.
 in `share/qarm/bindings`. `tests/test_libqarm_shared.py` checks the exports, a C program, and the three bindings
 (VQE to −1.137306 Ha) on Linux, macOS and Windows.
 
+## In JavaScript: WebAssembly
+
+`bindings/js` has libqarm compiled to WebAssembly (with wasi-sdk), for browsers and Node.js: an ES module with the
+same functions as the Python binding, and no native library. It runs the exact and simulator backends; IBM Quantum and
+QDMI need the native library. The [Playground](../playground.md) runs it in this site.
+
+```js
+import { Library, Hamiltonian, Ansatz } from "./libqarm.js";
+const q = await Library.load();
+console.log(q.counts(2, [["h", 0], ["cx", 0, 1]], { shots: 1000 }));   // { '00': 507, '11': 493 }
+```
+
+`tests/test_js.py` rebuilds the module, checks that it equals the committed `bindings/js/libqarm.wasm`, and runs the
+binding's checks in Node.js.
+
 ## In Excel
 
 `bindings/excel` builds `qnative.xll`, an add-in for 64-bit Excel on Windows with libqarm linked into it. It adds

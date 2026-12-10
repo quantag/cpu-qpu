@@ -6,6 +6,7 @@ programs, compiled with clang or gcc, for AArch64 and x86-64. The program stays 
 runtime is present, its quantum instructions run on a simulator or a quantum computer; on every other CPU it computes
 the same answers classically.</p>
 <p class="cta"><a class="btn" href="getting-started.md">Get started</a>
+<a class="btn alt" href="playground.md">Try it in your browser</a>
 <a class="btn alt" href="https://github.com/quantag/cpu-qpu">GitHub</a>
 <span class="ver">Release v1.4.1 · QISA 1.4 · Apache-2.0 · Quantag IT Solutions GmbH</span></p>
 </div>

@@ -1,0 +1,23 @@
+{
+  "name": "libqarm",
+  "version": "1.0.0",
+  "description": "QNative's QISA runtime (libqarm) compiled to WebAssembly: quantum circuits, VQE, time evolution and oracles from JavaScript, in browsers and Node.js",
+  "type": "module",
+  "main": "./libqarm.js",
+  "exports": {
+    ".": "./libqarm.js",
+    "./libqarm.wasm": "./libqarm.wasm"
+  },
+  "files": ["libqarm.js", "wasi.js", "libqarm.wasm", "README.md"],
+  "scripts": {
+    "build": "sh build.sh",
+    "test": "node test.mjs",
+    "demo": "node examples/demo.mjs"
+  },
+  "engines": { "node": ">=18" },
+  "keywords": ["quantum", "quantum-computing", "webassembly", "qisa", "qnative", "vqe", "simulator"],
+  "license": "Apache-2.0",
+  "author": "Quantag IT Solutions GmbH",
+  "homepage": "https://quantag.github.io/cpu-qpu/",
+  "repository": { "type": "git", "url": "https://github.com/quantag/cpu-qpu.git", "directory": "bindings/js" }
+}

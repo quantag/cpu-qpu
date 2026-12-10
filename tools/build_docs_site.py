@@ -23,11 +23,12 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "docs", "site")
 OUT = os.path.join(ROOT, "docs", "html")
 IMAGES = os.path.join(ROOT, "docs", "images")
+JSDIR = os.path.join(ROOT, "bindings", "js")            # libqarm.wasm and its JavaScript, for the playground
 REPO = "https://github.com/quantag/cpu-qpu"
 
 # (section, [pages]); a page is its path below docs/site without .md
 NAV = [
-    ("Start", ["index", "getting-started", "concepts"]),
+    ("Start", ["index", "getting-started", "concepts", "playground"]),
     ("Quantum CPU", ["quantum-cpu/running-binaries", "quantum-cpu/machine", "quantum-cpu/grover-shor",
                      "quantum-cpu/qcpucc", "quantum-cpu/export-and-search", "quantum-cpu/qcpu-run",
                      "quantum-cpu/dll"]),
@@ -249,6 +250,20 @@ article img[src$="platform.svg"]{display:block;margin:8px 0 10px;width:100%;back
 .card{display:block;border:1px solid var(--line);border-radius:10px;padding:14px 16px;color:var(--fg);background:var(--bg)}
 .card:hover{border-color:var(--accent);text-decoration:none;box-shadow:0 2px 10px rgba(0,0,0,.06)}
 .card b{display:block;margin-bottom:4px;color:var(--accent)}.card span{font-size:14px;color:var(--muted);line-height:1.5}
+.pg-status{padding:10px 14px;border:1px solid var(--line);border-radius:8px;background:var(--soft);font-size:14px;margin:0 0 8px}
+.pg-row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:10px 0}
+.pg-row label{font-size:14px;color:var(--muted);display:flex;gap:6px;align-items:center}
+.pg input,.pg select{background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:4px 6px;font-size:14px}
+.pg input[type=number]{width:80px}
+.pg textarea{width:100%;font-family:var(--mono);font-size:13.5px;background:var(--code);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:10px}
+.pg button.btn{border:0;cursor:pointer;font-size:15px}.pg button.btn:disabled{opacity:.5;cursor:default}
+.pg-note{color:var(--muted);font-size:13.5px}
+.pg-hist{margin:6px 0 10px}.pg-bar{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;margin:3px 0}
+.pg-bar code{min-width:3ch}.pg-fill{display:block;height:16px;border-radius:4px;background:var(--accent);min-width:2px}
+.pg-n{font-size:13px;color:var(--muted);white-space:nowrap}
+.pg-log{font-size:12.5px;max-height:180px}
+.pg-plot{width:100%;max-width:640px;height:auto;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.pg-line{fill:none;stroke:var(--accent);stroke-width:2}.pg-ref{stroke:var(--muted);stroke-dasharray:4 4}.pg-ax{font-size:11px;fill:var(--muted)}
 footer{max-width:900px;margin-top:32px;padding-top:16px;border-top:1px solid var(--line);color:var(--muted);font-size:13px}
 @media (max-width:1180px){.layout{grid-template-columns:250px minmax(0,1fr)}.toc{display:none}}
 @media (max-width:820px){.layout{display:block}.menu{display:block}
@@ -382,6 +397,11 @@ def main():
     os.makedirs(os.path.join(OUT, "assets"))
     if os.path.isdir(IMAGES):
         shutil.copytree(IMAGES, os.path.join(OUT, "images"))
+    qa = os.path.join(OUT, "assets", "qarm")
+    os.makedirs(qa)
+    for f in ("libqarm.js", "wasi.js", "libqarm.wasm"):
+        shutil.copy(os.path.join(JSDIR, f), qa)
+    shutil.copy(os.path.join(SRC, "assets", "playground.js"), qa)
 
     records, rendered = [], {}
     for i, p in enumerate(ORDER):
