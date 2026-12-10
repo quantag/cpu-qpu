@@ -282,20 +282,12 @@ workbook (it needs openpyxl).</p>
 <td>writes <code>QNative-demo.xlsx</code></td>
 </tr>
 </tbody>
-</table></div>
-<h2 id="how-it-is-tested">How it is tested</h2>
-<p>CI's machines have no Excel. <code>tests/test_excel_xll.py</code> runs the add-in on Linux, macOS and Windows under
-<code>mock_excel</code>, which does Excel's part of the C API. It loads the add-in, lets it register its functions, calls them
-with values as Excel passes them (numbers, text, arrays, missing arguments), and frees the results the way Excel
-does. It also runs every formula of the demo workbook with the workbook's own cells as arguments. On Windows it checks
-that <code>qnative.xll</code> exports what an add-in must and imports only Windows' own DLLs.</p>
-<p>The add-in has also been loaded in Excel for Microsoft 365 on Windows, where <code>=QNATIVE()</code> and <code>=QRAND()</code> returned
-their results.</p></article>
+</table></div></article>
     <nav class="pager"><a class="prev" href="../runtimes/libqarm.html"><span class="lbl">Previous</span>libqarm: the native runtime</a><a class="next" href="../runtimes/backends.html"><span class="lbl">Next</span>Backends</a></nav>
     <footer>Copyright 2026 Quantag IT Solutions GmbH · Apache License 2.0 ·
       <a href="https://github.com/quantag/cpu-qpu/blob/main/docs/site/runtimes/excel.md" target="_blank" rel="noopener">Source of this page</a></footer>
   </main>
-  <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li><a href="#the-demo-workbook">The demo workbook</a></li><li><a href="#install">Install</a></li><li><a href="#the-functions">The functions</a></li><li><a href="#writing-circuits-and-hamiltonians">Writing circuits and Hamiltonians</a></li><li><a href="#backends">Backends</a></li><li><a href="#build-it">Build it</a></li><li><a href="#how-it-is-tested">How it is tested</a></li></ul></nav>
+  <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li><a href="#the-demo-workbook">The demo workbook</a></li><li><a href="#install">Install</a></li><li><a href="#the-functions">The functions</a></li><li><a href="#writing-circuits-and-hamiltonians">Writing circuits and Hamiltonians</a></li><li><a href="#backends">Backends</a></li><li><a href="#build-it">Build it</a></li></ul></nav>
 </div>
 <script>window.QDOCS_ROOT = "../";</script>
 <script src="../assets/search-index.js"></script>

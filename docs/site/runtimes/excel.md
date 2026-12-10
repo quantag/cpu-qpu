@@ -163,14 +163,3 @@ workbook (it needs openpyxl).
 | `excel_capi.h` | the part of Excel's C API an XLL of functions needs |
 | `mock_excel.c` | a stand-in for Excel, for the tests |
 | `make_demo.py` | writes `QNative-demo.xlsx` |
-
-## How it is tested
-
-CI's machines have no Excel. `tests/test_excel_xll.py` runs the add-in on Linux, macOS and Windows under
-`mock_excel`, which does Excel's part of the C API. It loads the add-in, lets it register its functions, calls them
-with values as Excel passes them (numbers, text, arrays, missing arguments), and frees the results the way Excel
-does. It also runs every formula of the demo workbook with the workbook's own cells as arguments. On Windows it checks
-that `qnative.xll` exports what an add-in must and imports only Windows' own DLLs.
-
-The add-in has also been loaded in Excel for Microsoft 365 on Windows, where `=QNATIVE()` and `=QRAND()` returned
-their results.
