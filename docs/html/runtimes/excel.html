@@ -41,17 +41,27 @@ Quantum API key in <code>config.json</code> beside the add-in (see <a href="#con
 <p>It is for people who work in spreadsheets and want to try quantum computing without code: teaching, demos, and
 finance or engineering users who want to see what a circuit or a variational algorithm does. Every function runs on
 this computer by default, and only a cell that says <code>ibm</code> or <code>qdmi</code> sends work to a quantum computer.</p>
-<h2 id="download">Download</h2>
+<h2 id="download-and-install">Download and install</h2>
 <p><strong><a href="https://github.com/quantag/cpu-qpu/releases/latest/download/qnative-excel.zip" target="_blank" rel="noopener">Download QNative for Excel (qnative-excel.zip)</a></strong></p>
-<p>It is the latest release's add-in, for 64-bit Excel on Windows. The zip holds <code>qnative.xll</code> (the add-in),
-<code>QNative-demo.xlsx</code> (the demo workbook), <code>README.md</code> and <code>config.example.json</code>. Earlier versions are on the
-<a href="https://github.com/quantag/cpu-qpu/releases" target="_blank" rel="noopener">releases page</a>. Then follow <a href="#install">Install</a>.</p>
+<p>The latest release's add-in, for 64-bit Excel on Windows (Excel 2010 or newer; Microsoft 365 is 64-bit by
+default). The zip holds <code>qnative.xll</code> (the add-in), <code>QNative-demo.xlsx</code> (the demo workbook), <code>README.md</code> and
+<code>config.example.json</code>. Earlier versions are on the <a href="https://github.com/quantag/cpu-qpu/releases" target="_blank" rel="noopener">releases page</a>, and
+you can also build the add-in yourself (<a href="#build-it">Build it</a>).</p>
+<ol>
+<li>Unzip it into a folder of your own, such as <code>C:\Users\you\QNative-Excel</code>.</li>
+<li>Unblock the add-in: right-click <code>qnative.xll</code>, choose <strong>Properties</strong>, tick <strong>Unblock</strong> and press <strong>OK</strong>. Excel does
+   not load add-ins that Windows has marked as coming from the internet.</li>
+<li>In Excel, go to <strong>File &gt; Options &gt; Add-ins &gt; Manage: Excel Add-ins &gt; Go &gt; Browse</strong>, and choose <code>qnative.xll</code>. The
+   list then shows "QNative: quantum functions (Quantag)".</li>
+<li>Type <code>=QNATIVE()</code> in a cell. It shows the add-in's version.</li>
+<li>Open <code>QNative-demo.xlsx</code>. Every result is computed on this computer.</li>
+</ol>
+<p><code>#NAME?</code> in a cell means Excel did not know the function when it read the formula. If the add-in was loaded after
+the workbook was opened, close the workbook and open it again.</p>
 <h2 id="quick-start-ibm-quantum-from-excel">Quick start: IBM Quantum from Excel</h2>
 <ol>
-<li><strong>Download and unzip.</strong> <a href="https://github.com/quantag/cpu-qpu/releases/latest/download/qnative-excel.zip" target="_blank" rel="noopener">Download qnative-excel.zip</a> and unzip it into a folder of your own, such as
-   <code>C:\Users\you\QNative-Excel</code>. Right-click <code>qnative.xll</code>, choose <strong>Properties</strong>, tick <strong>Unblock</strong> and press <strong>OK</strong>.</li>
-<li><strong>Add the add-in.</strong> In Excel: <strong>File &gt; Options &gt; Add-ins &gt; Manage: Excel Add-ins &gt; Go &gt; Browse</strong>, choose
-   <code>qnative.xll</code>, and press <strong>OK</strong>. Type <code>=QNATIVE()</code> in a cell: it shows the version.</li>
+<li><strong>Install the add-in</strong> as in <a href="#download-and-install">Download and install</a>, and keep the folder where
+   <code>qnative.xll</code> is: the settings go there.</li>
 <li><strong>Get an API key.</strong> On IBM Quantum Platform (quantum.cloud.ibm.com), create an API key, and copy your instance's
    CRN or name.</li>
 <li><strong>Write it into <code>config.json</code>.</strong> In the same folder as <code>qnative.xll</code>, copy <code>config.example.json</code> to <code>config.json</code>
@@ -66,7 +76,7 @@ this computer by default, and only a cell that says <code>ibm</code> or <code>qd
        "device": "ibm_fez"
      }
    }</code></p>
-<ol start="5">
+<ol start="4">
 <li><strong>Restart Excel</strong>, so that the add-in reads the file. <code>=QNATIVE("ibm")</code> now shows
    <code>backend ibm: ibm ibm_fez, quantum hardware</code>, and no job is sent yet.</li>
 <li><strong>Open <code>QNative-demo.xlsx</code></strong>, go to the <strong>Circuit</strong> sheet, set <strong>Shots</strong> (B4) to <code>100</code>, and choose <code>ibm</code> in
@@ -108,20 +118,6 @@ quantum time. <a href="#configuration">Configuration</a> has the details, and ho
 </tr>
 </tbody>
 </table></div>
-<h2 id="install">Install</h2>
-<p>The add-in needs 64-bit Excel on Windows: Excel 2010 or newer, and Microsoft 365, which is 64-bit by default.</p>
-<ol>
-<li><a href="https://github.com/quantag/cpu-qpu/releases/latest/download/qnative-excel.zip" target="_blank" rel="noopener">Download qnative-excel.zip</a> and unzip it. You can also build the add-in yourself
-   (see <a href="#build-it">Build it</a>).</li>
-<li>If the file was downloaded, unblock it: right-click <code>qnative.xll</code>, choose <strong>Properties</strong>, tick <strong>Unblock</strong> and press
-   <strong>OK</strong>. Excel does not load add-ins that Windows has marked as coming from the internet.</li>
-<li>In Excel, go to <strong>File &gt; Options &gt; Add-ins &gt; Manage: Excel Add-ins &gt; Go &gt; Browse</strong>, and choose <code>qnative.xll</code>. The
-   list then shows "QNative: quantum functions (Quantag)".</li>
-<li>Type <code>=QNATIVE()</code> in a cell. It shows the add-in's version.</li>
-<li>Open <code>QNative-demo.xlsx</code> and press <strong>Ctrl+Alt+F9</strong>.</li>
-</ol>
-<p><code>#NAME?</code> in a cell means Excel did not know the function when it read the formula. If the add-in was loaded after
-the workbook was opened, close the workbook and open it again.</p>
 <h2 id="the-functions">The functions</h2>
 <p>Arguments in brackets can be left out.</p>
 <div class="table"><table>
@@ -509,7 +505,7 @@ workbook (it needs openpyxl).</p>
     <footer>Copyright 2026 Quantag IT Solutions GmbH · Apache License 2.0 ·
       <a href="https://github.com/quantag/cpu-qpu/blob/main/docs/site/runtimes/excel.md" target="_blank" rel="noopener">Source of this page</a></footer>
   </main>
-  <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li><a href="#download">Download</a></li><li><a href="#quick-start-ibm-quantum-from-excel">Quick start: IBM Quantum from Excel</a></li><li><a href="#the-demo-workbook">The demo workbook</a></li><li><a href="#install">Install</a></li><li><a href="#the-functions">The functions</a></li><li><a href="#writing-circuits-and-hamiltonians">Writing circuits and Hamiltonians</a></li><li><a href="#configuration">Configuration</a></li><li class="h3"><a href="#1-the-backend-in-each-cell">1. The backend: in each cell</a></li><li class="h3"><a href="#2-the-configuration-file-beside-the-add-in">2. The configuration file: beside the add-in</a></li><li class="h3"><a href="#3-what-goes-in-the-file">3. What goes in the file</a></li><li class="h3"><a href="#keep-the-api-key-safe">Keep the API key safe</a></li><li class="h3"><a href="#before-you-use-a-quantum-computer-from-a-worksheet">Before you use a quantum computer from a worksheet</a></li><li><a href="#how-it-works">How it works</a></li><li class="h3"><a href="#excel-loads-the-add-in">Excel loads the add-in</a></li><li class="h3"><a href="#a-formula-calls-the-add-in">A formula calls the add-in</a></li><li class="h3"><a href="#cells-become-a-circuit">Cells become a circuit</a></li><li class="h3"><a href="#libqarm-runs-it">libqarm runs it</a></li><li class="h3"><a href="#the-result-goes-back">The result goes back</a></li><li class="h3"><a href="#the-other-functions">The other functions</a></li><li class="h3"><a href="#what-it-is-and-what-it-is-not">What it is, and what it is not</a></li><li><a href="#build-it">Build it</a></li></ul></nav>
+  <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li><a href="#download-and-install">Download and install</a></li><li><a href="#quick-start-ibm-quantum-from-excel">Quick start: IBM Quantum from Excel</a></li><li><a href="#the-demo-workbook">The demo workbook</a></li><li><a href="#the-functions">The functions</a></li><li><a href="#writing-circuits-and-hamiltonians">Writing circuits and Hamiltonians</a></li><li><a href="#configuration">Configuration</a></li><li class="h3"><a href="#1-the-backend-in-each-cell">1. The backend: in each cell</a></li><li class="h3"><a href="#2-the-configuration-file-beside-the-add-in">2. The configuration file: beside the add-in</a></li><li class="h3"><a href="#3-what-goes-in-the-file">3. What goes in the file</a></li><li class="h3"><a href="#keep-the-api-key-safe">Keep the API key safe</a></li><li class="h3"><a href="#before-you-use-a-quantum-computer-from-a-worksheet">Before you use a quantum computer from a worksheet</a></li><li><a href="#how-it-works">How it works</a></li><li class="h3"><a href="#excel-loads-the-add-in">Excel loads the add-in</a></li><li class="h3"><a href="#a-formula-calls-the-add-in">A formula calls the add-in</a></li><li class="h3"><a href="#cells-become-a-circuit">Cells become a circuit</a></li><li class="h3"><a href="#libqarm-runs-it">libqarm runs it</a></li><li class="h3"><a href="#the-result-goes-back">The result goes back</a></li><li class="h3"><a href="#the-other-functions">The other functions</a></li><li class="h3"><a href="#what-it-is-and-what-it-is-not">What it is, and what it is not</a></li><li><a href="#build-it">Build it</a></li></ul></nav>
 </div>
 <script>window.QDOCS_ROOT = "../";</script>
 <script src="../assets/search-index.js"></script>

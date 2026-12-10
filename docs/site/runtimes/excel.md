@@ -30,23 +30,33 @@ It is for people who work in spreadsheets and want to try quantum computing with
 finance or engineering users who want to see what a circuit or a variational algorithm does. Every function runs on
 this computer by default, and only a cell that says `ibm` or `qdmi` sends work to a quantum computer.
 
-## Download
+## Download and install
 
 **[Download QNative for Excel (qnative-excel.zip)](https://github.com/quantag/cpu-qpu/releases/latest/download/qnative-excel.zip)**
 
-It is the latest release's add-in, for 64-bit Excel on Windows. The zip holds `qnative.xll` (the add-in),
-`QNative-demo.xlsx` (the demo workbook), `README.md` and `config.example.json`. Earlier versions are on the
-[releases page](https://github.com/quantag/cpu-qpu/releases). Then follow [Install](#install).
+The latest release's add-in, for 64-bit Excel on Windows (Excel 2010 or newer; Microsoft 365 is 64-bit by
+default). The zip holds `qnative.xll` (the add-in), `QNative-demo.xlsx` (the demo workbook), `README.md` and
+`config.example.json`. Earlier versions are on the [releases page](https://github.com/quantag/cpu-qpu/releases), and
+you can also build the add-in yourself ([Build it](#build-it)).
+
+1. Unzip it into a folder of your own, such as `C:\Users\you\QNative-Excel`.
+2. Unblock the add-in: right-click `qnative.xll`, choose **Properties**, tick **Unblock** and press **OK**. Excel does
+   not load add-ins that Windows has marked as coming from the internet.
+3. In Excel, go to **File > Options > Add-ins > Manage: Excel Add-ins > Go > Browse**, and choose `qnative.xll`. The
+   list then shows "QNative: quantum functions (Quantag)".
+4. Type `=QNATIVE()` in a cell. It shows the add-in's version.
+5. Open `QNative-demo.xlsx`. Every result is computed on this computer.
+
+`#NAME?` in a cell means Excel did not know the function when it read the formula. If the add-in was loaded after
+the workbook was opened, close the workbook and open it again.
 
 ## Quick start: IBM Quantum from Excel
 
-1. **Download and unzip.** [Download qnative-excel.zip](https://github.com/quantag/cpu-qpu/releases/latest/download/qnative-excel.zip) and unzip it into a folder of your own, such as
-   `C:\Users\you\QNative-Excel`. Right-click `qnative.xll`, choose **Properties**, tick **Unblock** and press **OK**.
-2. **Add the add-in.** In Excel: **File > Options > Add-ins > Manage: Excel Add-ins > Go > Browse**, choose
-   `qnative.xll`, and press **OK**. Type `=QNATIVE()` in a cell: it shows the version.
-3. **Get an API key.** On IBM Quantum Platform (quantum.cloud.ibm.com), create an API key, and copy your instance's
+1. **Install the add-in** as in [Download and install](#download-and-install), and keep the folder where
+   `qnative.xll` is: the settings go there.
+2. **Get an API key.** On IBM Quantum Platform (quantum.cloud.ibm.com), create an API key, and copy your instance's
    CRN or name.
-4. **Write it into `config.json`.** In the same folder as `qnative.xll`, copy `config.example.json` to `config.json`
+3. **Write it into `config.json`.** In the same folder as `qnative.xll`, copy `config.example.json` to `config.json`
    and fill in the `"ibm"` section: the key, your instance, and a device such as `ibm_fez`.
 
    ```json
@@ -60,9 +70,9 @@ It is the latest release's add-in, for 64-bit Excel on Windows. The zip holds `q
    }
    ```
 
-5. **Restart Excel**, so that the add-in reads the file. `=QNATIVE("ibm")` now shows
+4. **Restart Excel**, so that the add-in reads the file. `=QNATIVE("ibm")` now shows
    `backend ibm: ibm ibm_fez, quantum hardware`, and no job is sent yet.
-6. **Open `QNative-demo.xlsx`**, go to the **Circuit** sheet, set **Shots** (B4) to `100`, and choose `ibm` in
+5. **Open `QNative-demo.xlsx`**, go to the **Circuit** sheet, set **Shots** (B4) to `100`, and choose `ibm` in
    **Backend** (B3). Excel sends the circuit to IBM (two jobs: the table of gates, and the same circuit as text),
    waits for them, and fills the counts and the chart with measurements of real qubits. Next to `000` and `111` a few
    other outcomes now appear: the device's noise.
@@ -81,22 +91,6 @@ quantum time. [Configuration](#configuration) has the details, and how to keep t
 | Circuit | `QCOUNTS`: three entangled qubits (a GHZ state), one gate per row, with a bar chart of the outcomes; add gates in the empty rows |
 | Molecule | `QENERGY` and `QVQE`: the hydrogen molecule's energy against the angle of its circuit, as a chart, and its minimum, −1.137306 Ha |
 | Dynamics | `QEVOLVE`: four spins after a field is switched on, the magnetization against time, as a chart |
-
-## Install
-
-The add-in needs 64-bit Excel on Windows: Excel 2010 or newer, and Microsoft 365, which is 64-bit by default.
-
-1. [Download qnative-excel.zip](https://github.com/quantag/cpu-qpu/releases/latest/download/qnative-excel.zip) and unzip it. You can also build the add-in yourself
-   (see [Build it](#build-it)).
-2. If the file was downloaded, unblock it: right-click `qnative.xll`, choose **Properties**, tick **Unblock** and press
-   **OK**. Excel does not load add-ins that Windows has marked as coming from the internet.
-3. In Excel, go to **File > Options > Add-ins > Manage: Excel Add-ins > Go > Browse**, and choose `qnative.xll`. The
-   list then shows "QNative: quantum functions (Quantag)".
-4. Type `=QNATIVE()` in a cell. It shows the add-in's version.
-5. Open `QNative-demo.xlsx` and press **Ctrl+Alt+F9**.
-
-`#NAME?` in a cell means Excel did not know the function when it read the formula. If the add-in was loaded after
-the workbook was opened, close the workbook and open it again.
 
 ## The functions
 
