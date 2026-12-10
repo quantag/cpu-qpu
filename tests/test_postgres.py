@@ -3,10 +3,11 @@
 """QNative for PostgreSQL (bindings/postgres): the extension "qnative" on a real PostgreSQL server.
 
 The test builds the extension for the PostgreSQL it finds, starts a server of its own in a temporary directory
-(a new cluster, a Unix socket, no network), and calls the functions with psql as a client would.
+(a new cluster; a Unix socket and no network on Linux, localhost on Windows), and calls the functions with psql as
+a client would. On Windows the extension is built with Visual Studio against the installer's PostgreSQL.
 
   1. The extension: CREATE EXTENSION qnative (when the test may install the files: as root, or with
-     QNATIVE_PG_INSTALL=1 and sudo), else the extension's SQL script against the built library. The functions are
+     QNATIVE_PG_INSTALL=1, with sudo on Linux and as an administrator on Windows; QNATIVE_PG_INSTALL=0: never), else the extension's SQL script against the built library. The functions are
      the core's (bindings/core), with its names and its arguments in its order, each with a comment.
   2. QNATIVE, QRAND: the versions of the headers; the backend of the server's environment is not used; one number,
      n numbers as rows, names in upper case as in Excel.
@@ -23,8 +24,8 @@ The test builds the extension for the PostgreSQL it finds, starts a server of it
      numbers: both are adapters of one core.
   9. (qiskit, qiskit-aer, qiskit-ibm-runtime) The backend ibm from SQL, against tests/ibm_mock.py, a local stand-in
      for IBM's REST API: the server process sends the job over HTTP and reads the measurements back.
-Run: python3 -m tests.test_postgres   (Linux; cmake, a C compiler, PostgreSQL with its server headers)"""
-import glob, math, os, pwd, re, shutil, subprocess, sys, tempfile, time
+Run: python3 -m tests.test_postgres   (Linux, Windows; cmake, a C compiler, PostgreSQL with its server headers)"""
+import glob, math, os, re, shutil, subprocess, sys, tempfile, time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PG = os.path.join(ROOT, "bindings", "postgres")
@@ -34,6 +35,9 @@ H2 = [("II", -1.052373245772859), ("IZ", 0.39793742484318045), ("ZI", -0.3979374
 H2_TEXT = "; ".join(f"{p} {c!r}" for p, c in H2)
 H2_ANSATZ = "ry 0 p0; x 1; cx 0 1"
 EXACT = -1.137306
+WIN = os.name == "nt"
+EXE = ".exe" if WIN else ""
+IS_ROOT = hasattr(os, "geteuid") and os.geteuid() == 0
 
 
 def out(cmd):
@@ -43,26 +47,36 @@ def out(cmd):
 
 def postgres():
     """pg_config of a PostgreSQL that has its server programs and its headers here, or None."""
+    def newest(pattern):
+        def version(path):
+            m = re.search(r"[\\/](\d+(?:\.\d+)?)[\\/]bin[\\/]", path)
+            return float(m.group(1)) if m else 0.0
+        return sorted(glob.glob(pattern), key=version, reverse=True)
     found = [os.environ.get("QNATIVE_PG_CONFIG")]
-    found += sorted(glob.glob("/usr/lib/postgresql/*/bin/pg_config"), key=lambda p: -float(p.split(os.sep)[4]))
+    if os.environ.get("PGBIN"):                   # GitHub's Windows machines name their PostgreSQL so
+        found.append(os.path.join(os.environ["PGBIN"], "pg_config" + EXE))
+    found += newest("/usr/lib/postgresql/*/bin/pg_config") + newest(r"C:\Program Files\PostgreSQL\*\bin\pg_config.exe")
     found += [shutil.which("pg_config")]
     for c in found:
         if not c or not os.path.exists(c):
             continue
         b, inc = out([c, "--bindir"]), out([c, "--includedir-server"])
-        if all(os.path.exists(os.path.join(b, x)) for x in ("initdb", "pg_ctl", "psql")) and \
+        if all(os.path.exists(os.path.join(b, x + EXE)) for x in ("initdb", "pg_ctl", "psql")) and \
            os.path.exists(os.path.join(inc, "postgres.h")):
             return c
     return None
 
 
 class Server:
-    """A PostgreSQL server of the test's own: a new cluster in d, a Unix socket in d, the superuser "postgres"."""
+    """A PostgreSQL server of the test's own: a new cluster in d, the superuser "postgres"; clients reach it through
+    a Unix socket in d, on Windows through localhost."""
 
     def __init__(self, bindir, d, env):
         self.bin, self.d, self.port = bindir, d, 54000 + os.getpid() % 1000
+        self.host = "localhost" if WIN else d
         self.as_user = {}
-        if os.geteuid() == 0:                     # a server does not run as root: as postgres, or as nobody
+        if IS_ROOT:                               # a server does not run as root: as postgres, or as nobody
+            import pwd
             names = [u.pw_name for u in pwd.getpwall()]
             user = "postgres" if "postgres" in names else "nobody"
             u = pwd.getpwnam(user)
@@ -70,13 +84,16 @@ class Server:
             self.as_user = {"user": user, "group": u.pw_gid, "extra_groups": []}
         self.env = dict(os.environ, **env)
         self.data = os.path.join(d, "data")
-        p = subprocess.run([os.path.join(bindir, "initdb"), "-D", self.data, "-A", "trust", "-U", "postgres", "-E", "UTF8",
-                            "--no-sync"], capture_output=True, text=True, env=self.env, cwd=d, **self.as_user)
+        p = subprocess.run([os.path.join(bindir, "initdb" + EXE), "-D", self.data, "-A", "trust", "-U", "postgres", "-E", "UTF8",
+                            "--locale=C", "--no-sync"], capture_output=True, text=True, env=self.env, cwd=d, **self.as_user)
         assert p.returncode == 0, p.stdout[-2000:] + p.stderr[-2000:]
-        opts = f"-c listen_addresses='' -c unix_socket_directories='{d}' -c fsync=off -p {self.port}"
-        p = subprocess.run([os.path.join(bindir, "pg_ctl"), "-D", self.data, "-o", opts, "-l", os.path.join(d, "log"), "-w",
-                            "start"], capture_output=True, text=True, env=self.env, cwd=d, **self.as_user)
-        assert p.returncode == 0, p.stdout[-2000:] + p.stderr[-2000:] + self.log()
+        where = "-c listen_addresses=localhost" if WIN else f"-c listen_addresses='' -c unix_socket_directories='{d}'"
+        opts = f"{where} -c fsync=off -p {self.port}"
+        # not through pipes: on Windows the server inherits them, and the wait for pg_ctl's output would never end
+        p = subprocess.run([os.path.join(bindir, "pg_ctl" + EXE), "-D", self.data, "-o", opts, "-l", os.path.join(d, "log"), "-w",
+                            "start"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                           env=self.env, cwd=d, timeout=300, **self.as_user)
+        assert p.returncode == 0, self.log()
 
     def log(self):
         try:
@@ -85,13 +102,15 @@ class Server:
             return ""
 
     def stop(self):
-        subprocess.run([os.path.join(self.bin, "pg_ctl"), "-D", self.data, "-m", "immediate", "-w", "stop"],
-                       capture_output=True, env=self.env, cwd=self.d, **self.as_user)
+        subprocess.run([os.path.join(self.bin, "pg_ctl" + EXE), "-D", self.data, "-m", "fast", "-w", "stop"],
+                       stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=self.env,
+                       cwd=self.d, timeout=300, **self.as_user)
 
     def psql(self, text, role="postgres"):
-        return subprocess.run([os.path.join(self.bin, "psql"), "-X", "-q", "-A", "-t", "-F", "\t", "-v", "ON_ERROR_STOP=1",
-                               "-h", self.d, "-p", str(self.port), "-U", role, "-d", "postgres", "-f", "-"],
-                              input=text, capture_output=True, text=True, timeout=900)
+        return subprocess.run([os.path.join(self.bin, "psql" + EXE), "-X", "-q", "-A", "-t", "-F", "\t", "-v", "ON_ERROR_STOP=1",
+                               "-h", self.host, "-p", str(self.port), "-U", role, "-d", "postgres", "-f", "-"],
+                              input=text, capture_output=True, text=True, timeout=900,
+                              env=dict(os.environ, PGCLIENTENCODING="UTF8"))
 
     def sql(self, text, role="postgres"):
         """The rows of the statements' results (one connection: a session), as lists of strings."""
@@ -122,8 +141,8 @@ def arr(values):
 
 
 def main():
-    if not sys.platform.startswith("linux"):
-        print("skipped: the PostgreSQL extension is tested on Linux")
+    if not (sys.platform.startswith("linux") or WIN):
+        print("skipped: the PostgreSQL extension is tested on Linux and on Windows")
         return
     if not shutil.which("cmake"):
         print("skipped: no cmake")
@@ -131,24 +150,31 @@ def main():
     pg_config = postgres()
     if not pg_config:
         print("skipped: no PostgreSQL with its server programs and headers (Debian, Ubuntu: postgresql, "
-              "postgresql-server-dev-NN)")
+              "postgresql-server-dev-NN; Windows: the installer's PostgreSQL)")
         return
     version, bindir = out([pg_config, "--version"]), out([pg_config, "--bindir"])
     asked = os.environ.get("QNATIVE_PG_INSTALL")
-    install = asked == "1" or (os.geteuid() == 0 and asked != "0")
-    sudo = [] if os.geteuid() == 0 else ["sudo", "-n"]
-    d = tempfile.mkdtemp(prefix="qn")
+    install = asked == "1" or (IS_ROOT and asked != "0")
+    sudo = [] if IS_ROOT or WIN else ["sudo", "-n"]
+    d = tempfile.mkdtemp(prefix="qn", dir=os.environ.get("RUNNER_TEMP"))
     srv, installed = None, []
     try:
         os.chmod(d, 0o755)                        # the server's user reads the library built here
+        if WIN:                                   # an administrator's server runs with fewer rights: as one of Users
+            subprocess.run(["icacls", d, "/grant", "*S-1-5-32-545:(OI)(CI)F", "/Q"], capture_output=True)
         b = os.path.join(d, "build")
         p = subprocess.run(["cmake", "-S", PG, "-B", b, "-DCMAKE_BUILD_TYPE=Release", f"-DPG_CONFIG={pg_config}"],
                            capture_output=True, text=True)
         assert p.returncode == 0, p.stdout[-3000:] + p.stderr[-3000:]
-        p = subprocess.run(["cmake", "--build", b], capture_output=True, text=True)
-        assert p.returncode == 0, p.stdout[-3000:] + p.stderr[-3000:]
-        lib = os.path.join(b, "qnative.so")
-        assert os.path.exists(lib), os.listdir(b)
+        p = subprocess.run(["cmake", "--build", b, "--config", "Release"], capture_output=True, text=True)
+        assert p.returncode == 0, p.stdout[-6000:] + p.stderr[-3000:]
+        cache = open(os.path.join(b, "CMakeCache.txt"), errors="replace").read()
+        compiler = (re.search(r"CMAKE_GENERATOR:INTERNAL=(.*)", cache) or [None, "?"])[1].strip()
+        lib = None
+        for base, _, files in os.walk(b):
+            if "qnative.dll" in files or "qnative.so" in files:
+                lib = os.path.join(base, "qnative.dll" if WIN else "qnative.so").replace("\\", "/")
+        assert lib, os.listdir(b)
         home = os.path.join(d, "pg")
         os.mkdir(home)
         # QARM_BACKEND in the server's environment must not reach a call: only its argument, or qnative.backend
@@ -157,9 +183,9 @@ def main():
 
         # 1. the extension
         if install:
-            p = subprocess.run(sudo + ["cmake", "--install", b], capture_output=True, text=True)
+            p = subprocess.run(sudo + ["cmake", "--install", b, "--config", "Release"], capture_output=True, text=True)
             assert p.returncode == 0, p.stdout[-2000:] + p.stderr[-2000:]
-            installed = re.findall(r"-- (?:Installing|Up-to-date): (\S+)", p.stdout)
+            installed = [f.strip() for f in re.findall(r"-- (?:Installing|Up-to-date): (.+)", p.stdout)]
             assert len(installed) == 3, p.stdout
             srv.sql("CREATE EXTENSION qnative;")
             assert srv.one("SELECT extversion FROM pg_extension WHERE extname = 'qnative';") == "1.0"
@@ -182,7 +208,7 @@ def main():
                 assert sql_args in (["backend"], ["n", "backend"]), sql_args
             else:
                 assert sql_args == table[name.upper()], (name, sql_args, table[name.upper()])
-        print(f"1) {version}: {how}; the functions are the core's {', '.join(FUNCTIONS)}, with its arguments in its "
+        print(f"1) {version}{' (Windows, ' + compiler + ')' if WIN else ''}: {how}; the functions are the core's {', '.join(FUNCTIONS)}, with its arguments in its "
               "order (QRAND: one number, or n as rows), each with a comment")
 
         # 2. QNATIVE, QRAND
@@ -323,9 +349,9 @@ def main():
         from tests import test_excel_xll as X
         eb = os.path.join(d, "excel")
         subprocess.run(["cmake", "-S", X.EXCEL, "-B", eb, "-DCMAKE_BUILD_TYPE=Release"], check=True, capture_output=True)
-        p = subprocess.run(["cmake", "--build", eb], capture_output=True, text=True)
+        p = subprocess.run(["cmake", "--build", eb, "--config", "Release"], capture_output=True, text=True)
         assert p.returncode == 0, p.stdout[-3000:] + p.stderr[-3000:]
-        x = X.Excel(X.find(eb, "mock_excel"), X.find(eb, "qnative.xll"), {"QARM_SEED": "7", "QARM_CONFIG": ""})
+        x = X.Excel(X.find(eb, "mock_excel" + EXE), X.find(eb, "qnative.xll"), {"QARM_SEED": "7", "QARM_CONFIG": ""})
         grid = [[p_, c] for p_, c in H2]
         thetas = [-3.0, -2.918398, 0.0, 1.0, 2.5]
         chain_h = [["ZZI", -1], ["IZZ", -1], ["XII", -0.7], ["IXI", -0.7], ["IIX", -0.7]]
@@ -376,7 +402,12 @@ def main():
     finally:
         if srv:
             srv.stop()
-        if installed:
+        for f in installed if not sudo else []:
+            try:
+                os.remove(f)
+            except OSError:
+                pass
+        if installed and sudo:
             subprocess.run(sudo + ["rm", "-f"] + installed, capture_output=True)
         shutil.rmtree(d, ignore_errors=True)
     print("PASS")

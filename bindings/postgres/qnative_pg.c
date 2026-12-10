@@ -24,27 +24,42 @@
  *
  * The functions run inside the server process of the connection, as any C function does; a call waits for its
  * result, a job on a quantum computer included, and cannot be cancelled while libqarm works. PostgreSQL 13 or
- * later. README.md has the details; tests/test_postgres.py runs every function on a real server. */
+ * later, on Linux and on Windows (MSVC, with the PostgreSQL of the installer: its headers and postgres.lib).
+ * README.md has the details; tests/test_postgres.py runs every function on a real server. */
 #include "postgres.h"
 
+#include "access/htup_details.h"
+#include "access/tupdesc.h"
 #include "catalog/pg_type.h"
 #include "fmgr.h"
 #include "funcapi.h"
 #include "miscadmin.h"
+#include "nodes/execnodes.h"
 #include "utils/array.h"
 #include "utils/builtins.h"
 #include "utils/guc.h"
+#include "utils/memutils.h"
 #include "utils/tuplestore.h"
 
 #include "qnative_core.h"
 
 PG_MODULE_MAGIC;
 
-void _PG_init(void);
+/* exported by name: the server finds them in the library (on Windows nothing is exported unless it says so) */
+PGDLLEXPORT void _PG_init(void);
+PGDLLEXPORT Datum qnative(PG_FUNCTION_ARGS);
+PGDLLEXPORT Datum qrand(PG_FUNCTION_ARGS);
+PGDLLEXPORT Datum qrand_n(PG_FUNCTION_ARGS);
+PGDLLEXPORT Datum qcounts(PG_FUNCTION_ARGS);
+PGDLLEXPORT Datum qenergy(PG_FUNCTION_ARGS);
+PGDLLEXPORT Datum qvqe(PG_FUNCTION_ARGS);
+PGDLLEXPORT Datum qevolve(PG_FUNCTION_ARGS);
 
 /* ---------------------------------------------------------------- settings */
 static char *guc_config, *guc_backend, *guc_backends;
 static char applied[1024];                       /* the qnative.config the core has */
+
+static int ascii_lower(int ch) { return ch >= 'A' && ch <= 'Z' ? ch + 'a' - 'A' : ch; }
 
 /* the server's say: a backend in qnative.backends */
 static int allowed(const char *backend, int remote, char *why, size_t len)
@@ -55,10 +70,13 @@ static int allowed(const char *backend, int remote, char *why, size_t len)
     (void)remote;
     while (*p) {
         const char *b;
+        size_t k = 0;
         while (*p == ' ' || *p == ',') p++;
         b = p;
         while (*p && *p != ' ' && *p != ',') p++;
-        if ((size_t)(p - b) == n && pg_strncasecmp(b, backend, n) == 0) return 1;
+        if ((size_t)(p - b) != n) continue;
+        while (k < n && ascii_lower((unsigned char)b[k]) == backend[k]) k++;
+        if (k == n) return 1;
     }
     snprintf(why, len, "the backend %s is not enabled on this server (qnative.backends = '%s'): a superuser adds it",
              backend, list);
@@ -91,17 +109,17 @@ static void settle(void)
     if (strlen(want) >= sizeof applied || !qn_config(want))
         ereport(ERROR, (errcode(ERRCODE_INVALID_PARAMETER_VALUE),
                         errmsg("qnative.config: %s", strlen(want) >= sizeof applied ? "too long a path" : qn_config_error())));
-    strlcpy(applied, want, sizeof applied);
+    snprintf(applied, sizeof applied, "%s", want);
 }
 
 /* ---------------------------------------------------------------- SQL values as the core's */
 typedef struct { qn_arg a[QN_MAX_ARGS]; const qn_arg *p[QN_MAX_ARGS]; } call;
 
-static const qn_cell NONE = {QN_NONE, 0, NULL};
+static const qn_cell LEFT_OUT = {QN_NONE, 0, NULL};
 
 static void a_none(call *c, int i)
 {
-    c->a[i] = (qn_arg){&NONE, 1, 1, 0};
+    c->a[i] = (qn_arg){&LEFT_OUT, 1, 1, 0};
     c->p[i] = &c->a[i];
 }
 
@@ -191,7 +209,7 @@ static void run(int f, call *c, qn_result *r)
     settle();
     if (!qn_call(f, c->p, r)) {
         char why[sizeof r->error];
-        strlcpy(why, r->error, sizeof why);
+        snprintf(why, sizeof why, "%s", r->error);
         qn_free(r);
         if (!why[0]) ereport(ERROR, (errcode(ERRCODE_OUT_OF_MEMORY), errmsg("out of memory")));
         ereport(ERROR, (errcode(ERRCODE_INVALID_PARAMETER_VALUE), errmsg("%s", why)));
@@ -300,7 +318,7 @@ Datum qcounts(PG_FUNCTION_ARGS)
         for (int i = 0; i < n; i++)
             if (r.c[i].kind == QN_ERROR) {
                 char bad[80];
-                strlcpy(bad, asked[i] ? asked[i] : "", sizeof bad);
+                snprintf(bad, sizeof bad, "%s", asked[i] ? asked[i] : "");
                 qn_free(&r);
                 ereport(ERROR, (errcode(ERRCODE_INVALID_PARAMETER_VALUE),
                                 errmsg("QCOUNTS: outcomes: \"%s\" is not an outcome of this circuit (bits such as 011, qubit 0 last)", bad)));

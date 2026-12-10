@@ -75,9 +75,48 @@ commands are for Debian and Ubuntu; elsewhere the packages have other names.
 A library built for one major version of PostgreSQL is not loaded by another: after an upgrade of PostgreSQL, build
 and install again.
 
+## Quick start on Windows
+
+For the PostgreSQL of the installer from postgresql.org (64-bit). It comes with the headers and the `postgres.lib`
+that the build needs.
+
+1. **Install what the build needs**: Visual Studio, or the free Build Tools for Visual Studio, with the workload
+   **Desktop development with C++** (it includes CMake), and Git for Windows.
+2. **Open "x64 Native Tools Command Prompt for VS" as an administrator** (right-click, **Run as administrator**).
+   The install step below copies files into `C:\Program Files\PostgreSQL`.
+3. **Build and install the extension.** Put your PostgreSQL's version in place of 17:
+
+   ```
+   git clone https://github.com/quantag/cpu-qpu
+   cd cpu-qpu
+   cmake -S bindings\postgres -B build\postgres -DPG_CONFIG="C:\Program Files\PostgreSQL\17\bin\pg_config.exe"
+   cmake --build build\postgres --config Release
+   cmake --install build\postgres --config Release
+   ```
+
+   The last command copies three files: `qnative.dll` into PostgreSQL's `lib` folder, and `qnative.control` and
+   `qnative--1.0.sql` into `share\extension`.
+
+4. **Create the extension**, once in each database that should have the functions. It asks for the password of
+   the user `postgres` that you chose in the installer:
+
+   ```
+   "C:\Program Files\PostgreSQL\17\bin\psql" -U postgres -c "CREATE EXTENSION qnative"
+   ```
+
+5. **Try it**, in psql, pgAdmin or any other client:
+
+   ```sql
+   SELECT qnative();
+   SELECT * FROM qcounts('h 0; cx 0 1', 1000);
+   ```
+
+`qnative.dll` needs only PostgreSQL itself and DLLs that are part of Windows. A library built for one major version
+of PostgreSQL is not loaded by another.
+
 ## Quick start: IBM Quantum from SQL
 
-1. **Install the extension** as in [Quick start on Linux](#quick-start-on-linux).
+1. **Install the extension** as in the quick start for your system, above.
 2. **Get an API key.** On IBM Quantum Platform (quantum.cloud.ibm.com), create an API key, and copy your instance's
    CRN or name.
 3. **Write it into a `config.json` on the server**, readable by the server's user only, since it holds the key:
@@ -100,6 +139,9 @@ and install again.
    }
    ```
 
+   On Windows, put the file where the account of the PostgreSQL service can read it and other users cannot,
+   such as `C:\ProgramData\qnative\config.json`, and use that path in the next step.
+
 4. **Name the file and allow the backend**, as a superuser. `ibm` is refused until it is in `qnative.backends`:
 
    ```sql
@@ -117,7 +159,8 @@ and install again.
    ```
 
    The server sends the circuit to IBM, waits for the job, and returns the counts measured on real qubits. Next to
-   `00` and `11` a few other outcomes appear: the device's noise.
+   `00` and `11` a few other outcomes appear: the device's noise. On Windows the request goes through WinHTTP, which
+   is part of Windows, so Windows' proxy settings apply.
 
 Each call is a job that uses your account's time on the device, and from now on every role that may call the
 functions can send one. [Backends and settings](#backends-and-settings) shows how to allow it for some roles only.
@@ -201,12 +244,14 @@ own `"backend"` is not used: a call's argument or `qnative.backend` chooses.
   with one job.
 - **`qvqe` needs its `iterations`** on `ibm` and `qdmi`, where each step of the optimizer is a job.
 - On `exact` and `simulator`, a circuit has up to 24 qubits.
-- Linux. The build file has what macOS needs, but that is not tested; Windows is not built yet.
+- Linux, and Windows (64-bit, built with Visual Studio). The build file has what macOS needs, but that is not
+  tested.
 
 ## How it works
 
 1. A client sends `SELECT * FROM qcounts('h 0; cx 0 1', 1000)`. PostgreSQL has one process for each connection. At
-   the first call of a `qnative` function, that process loads `qnative.so` and calls the C function in it directly.
+   the first call of a `qnative` function, that process loads `qnative.so` (`qnative.dll` on Windows) and calls the
+   C function in it directly.
 2. The adapter (`qnative_pg.c`) turns the SQL values into the core's values and calls the core.
 3. The core (`qnative_core.c`) reads the text as a circuit, chooses the backend and calls libqarm, which computes on
    the server's processor or, on `ibm`, compiles the circuit for the device, sends it to IBM Quantum's REST API over
@@ -223,6 +268,6 @@ own `"backend"` is not used: a call's argument or `qnative.backend` chooses.
 | `qnative.control` | the extension's description for PostgreSQL |
 | `bindings/core/qnative_core.c` | the functions themselves, the same for every host |
 
-`tests/test_postgres.py` builds the extension, starts a server of its own and calls every function. It runs the same
-calls through the Excel add-in and checks that both give the same numbers, and it sends a job from SQL to a
-stand-in for IBM's REST API.
+`tests/test_postgres.py` builds the extension, starts a server of its own and calls every function, on Linux and on
+Windows. It runs the same calls through the Excel add-in and checks that both give the same numbers, and it sends a
+job from SQL to a stand-in for IBM's REST API.
