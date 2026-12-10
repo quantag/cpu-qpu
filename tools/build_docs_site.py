@@ -37,7 +37,7 @@ NAV = [
                   "runtimes/libqarm", "runtimes/backends", "runtimes/transpiler", "runtimes/writing-a-runtime"]),
     ("Reference", ["reference/isa", "reference/c-api", "reference/cli", "reference/configuration",
                    "reference/examples", "reference/testing", "reference/benchmarks", "reference/status",
-                   "reference/releases", "reference/glossary"]),
+                   "reference/releases", "reference/prior-work", "reference/glossary"]),
 ]
 ORDER = [p for _, pages in NAV for p in pages]
 
