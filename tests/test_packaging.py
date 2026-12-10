@@ -44,6 +44,7 @@ def windows_zip(d):
     if not win:
         print("1w) the Windows zip: layout, launchers with the version and ISA " + isa + " (run on Windows)")
         return
+    d = os.path.realpath(d)          # long names: PowerShell shows C:\Users\runneradmin, not RUNNER~1
     prefix = os.path.join(d, "unpacked")
     zipfile.ZipFile(z).extractall(prefix)
     prefix = os.path.join(prefix, top.rstrip("/"))
@@ -52,7 +53,7 @@ def windows_zip(d):
     env = dict(os.environ, QARM_PYTHON=sys.executable)                     # this Python, with the packages
     run = lambda *a, **kw: sh([os.path.join(prefix, "bin", a[0] + ".cmd")] + list(a[1:]), cwd=work, env=env, **kw)
     info = run("qarm-run", "--info").stdout
-    assert f"qarm-run test, Q-ARM ISA {isa}, in {prefix}" in info and "Python:" in info, info
+    assert f"qarm-run test, Q-ARM ISA {isa}, in {prefix}".lower() in info.lower() and "Python:" in info, info
     assert run("qarm-run", "--version").stdout.strip() == f"qarm-run test (Q-ARM ISA {isa})"
     assert "Options:" in run("qarm-run", "--help").stdout and "--native" in run("qarm-cc", "--help").stdout
     share = os.path.join(prefix, "share", "qarm")
@@ -76,7 +77,7 @@ def windows_zip(d):
         p = run("qarm-run", "-q", "conf")
         assert "conformance: 19 passed, 0 failed, 0 skipped" in p.stdout, p.stdout + p.stderr
         cmd = run("qarm-run", "--print", "-b", "simulator", "conf").stdout
-        assert os.path.join(share, "qarm_exec.py") in cmd and "--backend simulator" in cmd, cmd
+        assert os.path.join(share, "qarm_exec.py").lower() in cmd.lower() and "--backend simulator" in cmd, cmd
         done.append("qarm-cc and qarm-run: ghz.c and the conformance program, 19 of 19, under qarm_exec.py; --print")
     open(os.path.join(work, "notes.txt"), "w").write("not a program\n")
     for args, want in ((["qarm-run", "notes.txt"], "is not a program"), (["qarm-run", "--frobnicate", "x"], "unknown option"),
