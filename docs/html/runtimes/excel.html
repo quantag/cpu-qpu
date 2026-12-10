@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Excel add-in · QNative documentation</title>
+<meta name="description" content="QNative for Excel puts quantum computing into worksheet cells. The add-in, qnative.xll, has libqarm built into it. A formula such as =QCOUNTS(&quot;h 0; cx 0 1&quot;, 1000) runs a circuit and fills the cells wi">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="top">
+  <button class="menu" aria-label="Menu" aria-expanded="false">&#9776;</button>
+  <a class="brand" href="../index.html">QNative <span>docs</span></a>
+  <div class="search"><input type="search" placeholder="Search the docs" aria-label="Search" autocomplete="off">
+    <div class="results" hidden></div></div>
+  <a class="gh" href="https://github.com/quantag/cpu-qpu" target="_blank" rel="noopener">GitHub</a>
+</header>
+<div class="layout">
+  <aside class="sidebar"><div class="nav-section"><div class="nav-title">Start</div><ul><li><a href="../index.html">Home</a></li><li><a href="../getting-started.html">Getting started</a></li><li><a href="../concepts.html">Concepts</a></li></ul></div><div class="nav-section"><div class="nav-title">Quantum CPU</div><ul><li><a href="../quantum-cpu/running-binaries.html">Running binaries on the quantum CPU</a></li><li><a href="../quantum-cpu/machine.html">The machine</a></li><li><a href="../quantum-cpu/grover-shor.html">Grover and Shor with compiled C</a></li><li><a href="../quantum-cpu/qcpucc.html">__qcpu__ functions and qcpucc</a></li><li><a href="../quantum-cpu/export-and-search.html">Oracles for quantum programs</a></li><li><a href="../quantum-cpu/qcpu-run.html">On a real quantum computer</a></li><li><a href="../quantum-cpu/dll.html">QPU libraries</a></li></ul></div><div class="nav-section"><div class="nav-title">QISA</div><ul><li><a href="../qarm/overview.html">QISA overview</a></li><li><a href="../qarm/oracles.html">Oracle instructions</a></li><li><a href="../qarm/circuits.html">Circuits, random bytes and capabilities</a></li><li><a href="../qarm/dynamic-circuits.html">Dynamic circuits</a></li><li><a href="../qarm/vqe.html">VQE, QAOA and molecules</a></li><li><a href="../qarm/evolution.html">Time evolution</a></li><li><a href="../qarm/async.html">Asynchronous execution</a></li><li><a href="../qarm/auto.html">QArmAuto</a></li><li><a href="../qarm/patch.html">Patching built binaries</a></li><li><a href="../qarm/x86-64.html">QISA on x86-64</a></li><li><a href="../qarm/v1.html">QISA v1</a></li></ul></div><div class="nav-section"><div class="nav-title">Runtimes</div><ul><li><a href="../runtimes/overview.html">Runtimes</a></li><li><a href="../runtimes/qarm-run.html">qarm-run and qarm-cc</a></li><li><a href="../runtimes/qarm-exec.html">qarm_exec.py</a></li><li><a href="../runtimes/qemu.html">The QEMU plugin</a></li><li><a href="../runtimes/libqarm.html">libqarm</a></li><li><a href="../runtimes/excel.html" class="active" aria-current="page">Excel add-in</a></li><li><a href="../runtimes/backends.html">Backends</a></li><li><a href="../runtimes/transpiler.html">The device compiler</a></li><li><a href="../runtimes/writing-a-runtime.html">Writing a QISA runtime</a></li></ul></div><div class="nav-section"><div class="nav-title">Reference</div><ul><li><a href="../reference/isa.html">QISA 1.4 reference</a></li><li><a href="../reference/c-api.html">C API</a></li><li><a href="../reference/cli.html">Command-line tools</a></li><li><a href="../reference/configuration.html">Configuration</a></li><li><a href="../reference/examples.html">Examples</a></li><li><a href="../reference/testing.html">Testing</a></li><li><a href="../reference/benchmarks.html">Benchmarks</a></li><li><a href="../reference/status.html">Status and limits</a></li><li><a href="../reference/releases.html">Releases</a></li><li><a href="../reference/prior-work.html">Prior work</a></li><li><a href="../reference/glossary.html">Glossary</a></li></ul></div></aside>
+  <main>
+    <article><h1 id="excel-add-in">Excel add-in</h1>
+<p>QNative for Excel puts quantum computing into worksheet cells. The add-in, <code>qnative.xll</code>, has libqarm built into
+it. A formula such as <code>=QCOUNTS("h 0; cx 0 1", 1000)</code> runs a circuit and fills the cells with outcomes and counts. A
+chart over those cells is a histogram of the measurement. It is one file, with no macros and nothing else to install.</p>
+<pre><code>=QRAND()                                        a random number from 0 to 1
+=QCOUNTS(&quot;h 0; cx 0 1&quot;, 1000)                   a circuit run 1000 times: each outcome and its count
+=QENERGY(A6:B11, D6:F8, H6:H38)                 the energy of a Hamiltonian, for each set of parameters
+=QVQE(A6:B11, D6:F8)                            the lowest energy (VQE) and the parameters that give it
+=QEVOLVE(A7:B13, D7:E10, G7:G37)                an observable at each time, evolving under a Hamiltonian
+=QNATIVE()                                      what is loaded
+</code></pre>
+<p>It is for people who work in spreadsheets and want to try quantum computing without code: teaching, demos, and
+finance or engineering users who want to see what a circuit or a variational algorithm does. Every function runs on
+this computer by default. A cell can also send its circuit to an IBM quantum computer or to a QDMI device.</p>
+<h2 id="the-demo-workbook">The demo workbook</h2>
+<p><code>QNative-demo.xlsx</code> shows every function, and each sheet has its inputs in yellow cells:</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>sheet</th>
+<th>what it shows</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Start</td>
+<td>how to load the add-in; what the backends are</td>
+</tr>
+<tr>
+<td>Random</td>
+<td><code>QRAND</code>: one number, a die, a table of numbers</td>
+</tr>
+<tr>
+<td>Circuit</td>
+<td><code>QCOUNTS</code>: three entangled qubits (a GHZ state), one gate per row, with a bar chart of the outcomes; add gates in the empty rows</td>
+</tr>
+<tr>
+<td>Molecule</td>
+<td><code>QENERGY</code> and <code>QVQE</code>: the hydrogen molecule's energy against the angle of its circuit, as a chart, and its minimum, −1.137306 Ha</td>
+</tr>
+<tr>
+<td>Dynamics</td>
+<td><code>QEVOLVE</code>: four spins after a field is switched on, the magnetization against time, as a chart</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="install">Install</h2>
+<p>The add-in needs 64-bit Excel on Windows: Excel 2010 or newer, and Microsoft 365, which is 64-bit by default.</p>
+<ol>
+<li>Take <code>qnative.xll</code> and <code>QNative-demo.xlsx</code> from the <code>excel</code> folder of a release's Windows zip, or build the add-in
+   (below).</li>
+<li>If the file was downloaded, unblock it: right-click <code>qnative.xll</code>, choose <strong>Properties</strong>, tick <strong>Unblock</strong> and press
+   <strong>OK</strong>. Excel does not load add-ins that Windows has marked as coming from the internet.</li>
+<li>In Excel, go to <strong>File &gt; Options &gt; Add-ins &gt; Manage: Excel Add-ins &gt; Go &gt; Browse</strong>, and choose <code>qnative.xll</code>. The
+   list then shows "QNative: quantum functions (Quantag)".</li>
+<li>Type <code>=QNATIVE()</code> in a cell. It shows the add-in's version.</li>
+<li>Open <code>QNative-demo.xlsx</code> and press <strong>Ctrl+Alt+F9</strong>.</li>
+</ol>
+<p><code>#NAME?</code> in a cell means Excel did not know the function when it read the formula. If the add-in was loaded after
+the workbook was opened, close the workbook and open it again.</p>
+<h2 id="the-functions">The functions</h2>
+<p>Arguments in brackets can be left out.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>function</th>
+<th>result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>QRAND([rows], [columns], [backend])</code></td>
+<td>numbers from 0 to 1: one, or a table</td>
+</tr>
+<tr>
+<td><code>QCOUNTS(circuit, [shots], [backend], [outcomes])</code></td>
+<td>a table of outcome and count. With <code>outcomes</code> (cells such as <code>00</code> and <code>11</code>), the counts of those, in the same shape</td>
+</tr>
+<tr>
+<td><code>QENERGY(hamiltonian, ansatz, parameters, [shots], [backend])</code></td>
+<td>the energy for each row of parameters</td>
+</tr>
+<tr>
+<td><code>QVQE(hamiltonian, ansatz, [start], [backend], [iterations])</code></td>
+<td>one row: the lowest energy found, then its parameters</td>
+</tr>
+<tr>
+<td><code>QEVOLVE(hamiltonian, observable, times, [initial], [accuracy], [backend])</code></td>
+<td>the observable's value at each time</td>
+</tr>
+<tr>
+<td><code>QNATIVE([backend])</code></td>
+<td>the add-in's version, and what the backend is</td>
+</tr>
+</tbody>
+</table></div>
+<p>A function that returns a table fills several cells. In Microsoft 365 the table spills by itself. In older versions,
+select the cells first and enter the formula with <strong>Ctrl+Shift+Enter</strong>. An array formula is edited the same way: change
+it, then press Ctrl+Shift+Enter, or Excel says "You can't change part of an array".</p>
+<p>When a call cannot run, the cell shows the reason as text, for example
+<code>#QNATIVE! circuit: unknown gate "hh" (x y z h s sdg t tdg sx rx ry rz cx cz swap ccx)</code>.</p>
+<h2 id="writing-circuits-and-hamiltonians">Writing circuits and Hamiltonians</h2>
+<p><strong>A circuit</strong> is text, or a range of cells with one gate in each row:</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>as text</th>
+<th>as a range</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>"h 0; cx 0 1; ry 1 pi/2"</code></td>
+<td><code>h</code> · <code>0</code> <br> <code>cx</code> · <code>0</code> · <code>1</code> <br> <code>ry</code> · <code>1</code> · <code>=PI()/2</code></td>
+</tr>
+</tbody>
+</table></div>
+<div class="table"><table>
+<thead>
+<tr>
+<th>gates</th>
+<th>operands</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>x y z h s sdg t tdg sx</code></td>
+<td>a qubit</td>
+</tr>
+<tr>
+<td><code>rx ry rz</code></td>
+<td>a qubit and an angle: a number, or text such as <code>pi/2</code>, <code>-pi/4</code>, <code>2*pi</code></td>
+</tr>
+<tr>
+<td><code>cx</code> (<code>cnot</code>), <code>cz</code>, <code>swap</code></td>
+<td>two qubits; for <code>cx</code> the control first</td>
+</tr>
+<tr>
+<td><code>ccx</code> (<code>toffoli</code>)</td>
+<td>three qubits: two controls, then the target</td>
+</tr>
+</tbody>
+</table></div>
+<p>Qubits are numbered from 0, and every qubit is measured at the end. Empty rows and a heading row are skipped. On
+<code>exact</code> and <code>simulator</code> a circuit has up to 24 qubits.</p>
+<p><strong>An outcome</strong> is written with qubit 0 last, as Qiskit writes it: <code>011</code> means qubits 0 and 1 gave 1 and qubit 2
+gave 0.</p>
+<p><strong>A Hamiltonian</strong> and an observable are ranges with a Pauli string and a coefficient in each row:</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ZZ</code></td>
+<td><code>-1</code></td>
+</tr>
+<tr>
+<td><code>XI</code></td>
+<td><code>0.5</code></td>
+</tr>
+<tr>
+<td><code>IX</code></td>
+<td><code>0.5</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>The last character of a Pauli string is qubit 0, and a term of only <code>I</code> is a constant. A single string such as <code>"ZIII"</code>
+also works as an observable.</p>
+<p><strong>An ansatz</strong> is a circuit whose rotations name a parameter instead of an angle, such as <code>ry 0 p0; x 1; cx 0 1</code>. Its
+operations are <code>x q</code>, <code>h q</code>, <code>cx a b</code>, <code>cz a b</code>, <code>ry q p [scale]</code>, <code>rz q p [scale]</code>, and <code>rot PAULI p [scale]</code>, which is
+a rotation about a Pauli string. The parameters are <code>p0</code>, <code>p1</code> and so on, and an operation's angle is the parameter
+times its scale.</p>
+<p><strong>Parameters</strong> for <code>QENERGY</code> are one row for each energy, with one column for each parameter. With a single parameter
+the cells can have any shape, and the result has the same shape: a column of angles gives a column of energies, ready
+for a chart.</p>
+<p><strong><code>QVQE</code></strong> starts from <code>start</code> (zeros when left out) and minimizes the energy. On <code>exact</code> it uses L-BFGS with exact
+gradients. On <code>simulator</code>, <code>ibm</code> and <code>qdmi</code> it uses SPSA, which tolerates shot noise. The result is one row: the
+energy, then each parameter.</p>
+<p><strong><code>QEVOLVE</code></strong> starts from <code>initial</code>, a bit pattern such as <code>0101</code> (all zeros when left out). The runtime chooses the
+method that keeps every value within <code>accuracy</code> of the exact one (default 0.001): exact evolution, a product formula,
+or qDRIFT. See <a href="../qarm/evolution.html">Time evolution</a>.</p>
+<h2 id="backends">Backends</h2>
+<p>The last argument of each function says where it runs. When it is left out, it is <code>exact</code>.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>backend</th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>exact</code></td>
+<td>exact results, computed on this computer</td>
+</tr>
+<tr>
+<td><code>simulator</code></td>
+<td>measurements sampled on this computer, with shot noise</td>
+</tr>
+<tr>
+<td><code>ibm</code></td>
+<td>an IBM quantum computer</td>
+</tr>
+<tr>
+<td><code>qdmi</code></td>
+<td>a device behind QDMI (Munich Quantum Software Stack)</td>
+</tr>
+</tbody>
+</table></div>
+<p>The demo workbook has a Backend cell on each sheet with a list of the four, so one change moves a whole sheet to
+another backend.</p>
+<p><code>ibm</code> and <code>qdmi</code> read their settings, such as the API key and the device, from <code>config.json</code> in the folder of
+<code>qnative.xll</code>, or from the file that the environment variable <code>QARM_CONFIG</code> names. <code>config.example.json</code> shows the
+format; see <a href="../reference/configuration.html">Configuration</a>. The file's own <code>"backend"</code> is not used, so a workbook sends
+nothing to a quantum computer unless a cell's backend argument says <code>ibm</code> or <code>qdmi</code>.</p>
+<p>Before you use a quantum computer from a worksheet:</p>
+<ul>
+<li><strong>Excel waits while a job runs.</strong> A job can sit in a device's queue for minutes.</li>
+<li><strong>Each calculation sends the job again.</strong> The functions are not volatile: Excel calls one again only when its
+  inputs change, or on Ctrl+Alt+F9.</li>
+<li><strong>Nothing is sent while the Function Arguments or Replace dialog is open.</strong> Excel calls a function at every
+  keystroke there.</li>
+<li><strong><code>QVQE</code> needs <code>iterations</code> on <code>ibm</code> and <code>qdmi</code></strong>, because each step of its optimizer is a job. A practical way is
+  to find the parameters with <code>QVQE</code> on <code>exact</code>, then measure that one point with <code>QENERGY</code> on the device.</li>
+<li><strong><code>QRAND</code></strong> gives pseudo-random numbers on <code>exact</code> and <code>simulator</code>. On <code>ibm</code> and <code>qdmi</code> each number comes from 8
+  bytes measured on qubits in superposition.</li>
+</ul>
+<h2 id="build-it">Build it</h2>
+<pre><code>cmake -S bindings/excel -B build/excel
+cmake --build build/excel --config Release          # build\excel\Release\qnative.xll
+</code></pre>
+<p>On Windows with Visual Studio this gives the 64-bit add-in. libqarm is linked in statically, with the C runtime and
+without OpenMP, so the file needs only DLLs that are part of Windows: <code>kernel32</code>, <code>user32</code> and <code>winhttp</code>. Excel's C API
+is declared in <code>bindings/excel/excel_capi.h</code>, so the Excel XLL SDK is not needed. <code>make_demo.py</code> writes the demo
+workbook (it needs openpyxl).</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>file in <code>bindings/excel</code></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>qnative_xll.c</code></td>
+<td>the add-in: the worksheet functions, and reading circuits and tables from cells</td>
+</tr>
+<tr>
+<td><code>excel_capi.h</code></td>
+<td>the part of Excel's C API an XLL of functions needs</td>
+</tr>
+<tr>
+<td><code>mock_excel.c</code></td>
+<td>a stand-in for Excel, for the tests</td>
+</tr>
+<tr>
+<td><code>make_demo.py</code></td>
+<td>writes <code>QNative-demo.xlsx</code></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="how-it-is-tested">How it is tested</h2>
+<p>CI's machines have no Excel. <code>tests/test_excel_xll.py</code> runs the add-in on Linux, macOS and Windows under
+<code>mock_excel</code>, which does Excel's part of the C API. It loads the add-in, lets it register its functions, calls them
+with values as Excel passes them (numbers, text, arrays, missing arguments), and frees the results the way Excel
+does. It also runs every formula of the demo workbook with the workbook's own cells as arguments. On Windows it checks
+that <code>qnative.xll</code> exports what an add-in must and imports only Windows' own DLLs.</p>
+<p>The add-in has also been loaded in Excel for Microsoft 365 on Windows, where <code>=QNATIVE()</code> and <code>=QRAND()</code> returned
+their results.</p></article>
+    <nav class="pager"><a class="prev" href="../runtimes/libqarm.html"><span class="lbl">Previous</span>libqarm: the native runtime</a><a class="next" href="../runtimes/backends.html"><span class="lbl">Next</span>Backends</a></nav>
+    <footer>Copyright 2026 Quantag IT Solutions GmbH · Apache License 2.0 ·
+      <a href="https://github.com/quantag/cpu-qpu/blob/main/docs/site/runtimes/excel.md" target="_blank" rel="noopener">Source of this page</a></footer>
+  </main>
+  <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li><a href="#the-demo-workbook">The demo workbook</a></li><li><a href="#install">Install</a></li><li><a href="#the-functions">The functions</a></li><li><a href="#writing-circuits-and-hamiltonians">Writing circuits and Hamiltonians</a></li><li><a href="#backends">Backends</a></li><li><a href="#build-it">Build it</a></li><li><a href="#how-it-is-tested">How it is tested</a></li></ul></nav>
+</div>
+<script>window.QDOCS_ROOT = "../";</script>
+<script src="../assets/search-index.js"></script>
+<script src="../assets/site.js"></script>
+</body>
+</html>

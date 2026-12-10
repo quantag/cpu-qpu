@@ -148,7 +148,7 @@ See [libqarm](https://quantag.github.io/cpu-qpu/runtimes/libqarm.html) and [bind
 
 In Excel (64-bit, Windows), the add-in `qnative.xll` puts the same runtime in worksheet cells: `=QRAND()`,
 `=QCOUNTS("h 0; cx 0 1", 1000)`, `=QVQE(...)`. It comes with a demo workbook; see
-[bindings/excel/README.md](bindings/excel/README.md).
+[Excel add-in](https://quantag.github.io/cpu-qpu/runtimes/excel.html).
 
 ### 3. Quantum speedups without quantum code
 
@@ -291,7 +291,7 @@ The full list, and the conformance program for QISA runtimes, are in
 | `examples/`, `examples/qarm/` | quantum-CPU programs; QISA programs |
 | `qarm_exec.py`, `runtime/qemu/`, `runtime/libqarm/`, `runtime/minimal/` | the QISA runtimes: Python, QEMU plugin, C library, a 200-line reference runtime |
 | `compiler/` | QArmAuto, the LLVM pass |
-| `bindings/` | libqarm for Python, C# and Rust |
+| `bindings/` | libqarm for Python, C# and Rust; the Excel add-in (`bindings/excel`) |
 | `cpu_qpu.py`, `grover.py`, `shor.py`, `qcpucc.py`, `qcpu_run.py`, `qpu_dll.py`, `qcpu/` | the quantum CPU and its tools |
 | `tools/` | `qarm_patch.py`, `qarm_molecule.py`, the oracle helper, the documentation builder |
 | `docs/site/` | the documentation's sources; `docs/html/` is the built site |
