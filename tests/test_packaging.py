@@ -37,8 +37,9 @@ def windows_zip(d):
               "share/qarm/qarm_exec.py", "share/qarm/requirements.txt", "share/qarm/conformance/qarm_conformance.c",
               "share/doc/qarm/LICENSE", "README.txt", "include/qarm/qarm_lib.h", "share/qarm/bindings/README.md",
               "share/qarm/bindings/python/libqarm.py", "share/qarm/bindings/csharp/Qarm.cs",
-              "share/qarm/bindings/rust/src/lib.rs")
-              + (("lib/qarm/qarm.lib", "lib/qarm/qarm.dll", "lib/qarm/qarm_imp.lib") if lib else ())):
+              "share/qarm/bindings/rust/src/lib.rs", "share/qarm/bindings/excel/qnative_xll.c",
+              "excel/QNative-demo.xlsx", "excel/README.md", "excel/config.example.json")
+              + (("lib/qarm/qarm.lib", "lib/qarm/qarm.dll", "lib/qarm/qarm_imp.lib", "excel/qnative.xll") if lib else ())):
         assert top + f in names, (f, names)
     assert not [n for n in names if "__pycache__" in n or n.endswith(".pyc")], names
     run_ps1 = zipfile.ZipFile(z).read(top + "bin/qarm-run.ps1").decode("utf-8-sig")

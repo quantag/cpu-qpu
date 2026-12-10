@@ -146,6 +146,10 @@ cd bindings/rust && QARM_LIB_DIR=../../build/libqarm cargo run --example demo
 
 See [libqarm](https://quantag.github.io/cpu-qpu/runtimes/libqarm.html) and [bindings/README.md](bindings/README.md).
 
+In Excel (64-bit, Windows), the add-in `qnative.xll` puts the same runtime in worksheet cells: `=QRAND()`,
+`=QCOUNTS("h 0; cx 0 1", 1000)`, `=QVQE(...)`. It comes with a demo workbook; see
+[bindings/excel/README.md](bindings/excel/README.md).
+
 ### 3. Quantum speedups without quantum code
 
 **QArmAuto** finds search, minimum, count and sum loops in plain C and turns them into QISA instructions. Mark the
