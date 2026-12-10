@@ -29,39 +29,51 @@ between. The data a quantum algorithm works on is often in a database already: a
 result is rows that join with the rest. Every function runs on the server's own processor by default. A quantum
 computer is used only after a superuser has allowed it and a call says `ibm` or `qdmi`.
 
-## Quick start on Linux
+## Download and install
 
-For a PostgreSQL server you run yourself (managed PostgreSQL services do not take extensions of your own). The
-commands are for Debian and Ubuntu; elsewhere the packages have other names.
+Ready-made packages from the latest release, for a PostgreSQL server you run yourself (managed PostgreSQL services
+do not take extensions of your own). A package is for one major version of PostgreSQL: `SELECT version();` shows
+yours.
 
-1. **Find your PostgreSQL's version**: `psql --version`. The examples use 16.
-2. **Install what the build needs**: a C compiler, CMake, libcurl, and the server's headers for that version.
+| PostgreSQL | Linux (`.tar.gz`) | Windows (`.zip`) |
+| --- | --- | --- |
+| 19 | [x86-64](https://github.com/quantag/cpu-qpu/releases/latest/download/qnative-postgres-pg19-linux-x86_64.tar.gz) · [ARM64](https://github.com/quantag/cpu-qpu/releases/latest/download/qnative-postgres-pg19-linux-aarch64.tar.gz) | [x64](https://github.com/quantag/cpu-qpu/releases/latest/download/qnative-postgres-pg19-windows-x64.zip) |
+| 18 | [x86-64](https://github.com/quantag/cpu-qpu/releases/latest/download/qnative-postgres-pg18-linux-x86_64.tar.gz) · [ARM64](https://github.com/quantag/cpu-qpu/releases/latest/download/qnative-postgres-pg18-linux-aarch64.tar.gz) | [x64](https://github.com/quantag/cpu-qpu/releases/latest/download/qnative-postgres-pg18-windows-x64.zip) |
+| 17 | [x86-64](https://github.com/quantag/cpu-qpu/releases/latest/download/qnative-postgres-pg17-linux-x86_64.tar.gz) · [ARM64](https://github.com/quantag/cpu-qpu/releases/latest/download/qnative-postgres-pg17-linux-aarch64.tar.gz) | [x64](https://github.com/quantag/cpu-qpu/releases/latest/download/qnative-postgres-pg17-windows-x64.zip) |
+| 16 | [x86-64](https://github.com/quantag/cpu-qpu/releases/latest/download/qnative-postgres-pg16-linux-x86_64.tar.gz) · [ARM64](https://github.com/quantag/cpu-qpu/releases/latest/download/qnative-postgres-pg16-linux-aarch64.tar.gz) | [x64](https://github.com/quantag/cpu-qpu/releases/latest/download/qnative-postgres-pg16-windows-x64.zip) |
+| 15 | [x86-64](https://github.com/quantag/cpu-qpu/releases/latest/download/qnative-postgres-pg15-linux-x86_64.tar.gz) · [ARM64](https://github.com/quantag/cpu-qpu/releases/latest/download/qnative-postgres-pg15-linux-aarch64.tar.gz) | [x64](https://github.com/quantag/cpu-qpu/releases/latest/download/qnative-postgres-pg15-windows-x64.zip) |
+
+Earlier versions are on the [releases page](https://github.com/quantag/cpu-qpu/releases), and you can also build the
+extension yourself ([Build it](#build-it)).
+
+### On Linux
+
+The packages are built on Ubuntu 22.04: for Ubuntu 22.04 or later, Debian 12 or later, and the official Docker
+image. On other systems, [build it](#build-it).
+
+1. **Download and unpack** the package for your PostgreSQL (16 here) and your processor:
 
    ```
-   sudo apt install git gcc cmake libcurl4-openssl-dev postgresql-server-dev-16
+   curl -fsSLO https://github.com/quantag/cpu-qpu/releases/latest/download/qnative-postgres-pg16-linux-$(uname -m).tar.gz
+   tar xzf qnative-postgres-pg16-linux-$(uname -m).tar.gz
    ```
 
-3. **Build and install the extension.**
+2. **Install it.** The installer copies three files into PostgreSQL's directories: `qnative.so`, `qnative.control`
+   and `qnative--1.0.sql`.
 
    ```
-   git clone https://github.com/quantag/cpu-qpu
-   cd cpu-qpu
-   cmake -S bindings/postgres -B build/postgres -DCMAKE_BUILD_TYPE=Release
-   cmake --build build/postgres
-   sudo cmake --install build/postgres
+   sudo qnative-postgres-pg16-linux-$(uname -m)/install.sh
    ```
 
-   The last command copies three files: `qnative.so` into PostgreSQL's library directory, and `qnative.control` and
-   `qnative--1.0.sql` into its `extension` directory. With several PostgreSQL versions on the machine, add
-   `-DPG_CONFIG=/usr/lib/postgresql/16/bin/pg_config` to the first `cmake` line.
+   It needs libcurl, which most systems have (`sudo apt install libcurl4` if the installer says it is missing).
 
-4. **Create the extension**, once in each database that should have the functions, as a superuser:
+3. **Create the extension**, once in each database that should have the functions, as a superuser:
 
    ```
    sudo -u postgres psql -c "CREATE EXTENSION qnative"
    ```
 
-5. **Try it**, from any client and as any user:
+4. **Try it**, from any client and as any user:
 
    ```sql
    SELECT qnative();
@@ -72,51 +84,40 @@ commands are for Debian and Ubuntu; elsewhere the packages have other names.
    --  11      |   493
    ```
 
-A library built for one major version of PostgreSQL is not loaded by another: after an upgrade of PostgreSQL, build
-and install again.
+In the official Docker image (`postgres:16`), do steps 1 and 2 inside the container, as root:
+`docker cp` the unpacked folder into it, then `docker exec <container> sh -c "apt-get update && apt-get install -y
+libcurl4 && /path/to/install.sh"`. A new container made from the image needs it again.
 
-## Quick start on Windows
+### On Windows
 
-For the PostgreSQL of the installer from postgresql.org (64-bit). It comes with the headers and the `postgres.lib`
-that the build needs.
+For the PostgreSQL of the installer from postgresql.org (64-bit).
 
-1. **Install what the build needs**: Visual Studio, or the free Build Tools for Visual Studio, with the workload
-   **Desktop development with C++** (it includes CMake), and Git for Windows.
-2. **Open "x64 Native Tools Command Prompt for VS" as an administrator** (right-click, **Run as administrator**).
-   The install step below copies files into `C:\Program Files\PostgreSQL`.
-3. **Build and install the extension.** Put your PostgreSQL's version in place of 17:
-
-   ```
-   git clone https://github.com/quantag/cpu-qpu
-   cd cpu-qpu
-   cmake -S bindings\postgres -B build\postgres -DPG_CONFIG="C:\Program Files\PostgreSQL\17\bin\pg_config.exe"
-   cmake --build build\postgres --config Release
-   cmake --install build\postgres --config Release
-   ```
-
-   The last command copies three files: `qnative.dll` into PostgreSQL's `lib` folder, and `qnative.control` and
-   `qnative--1.0.sql` into `share\extension`.
-
-4. **Create the extension**, once in each database that should have the functions. It asks for the password of
+1. **Download the zip** for your PostgreSQL's version from the table, and unzip it.
+2. **Install it**: right-click `install.cmd` and choose **Run as administrator**. It copies three files into
+   `C:\Program Files\PostgreSQL\<version>`: `qnative.dll` into `lib`, and `qnative.control` and `qnative--1.0.sql`
+   into `share\extension`. If your PostgreSQL is in another folder, run `install.cmd "that folder"` in a command
+   prompt, or copy the zip's `lib` and `share` folders into it yourself.
+3. **Create the extension**, once in each database that should have the functions. It asks for the password of
    the user `postgres` that you chose in the installer:
 
    ```
    "C:\Program Files\PostgreSQL\17\bin\psql" -U postgres -c "CREATE EXTENSION qnative"
    ```
 
-5. **Try it**, in psql, pgAdmin or any other client:
+4. **Try it**, in psql, pgAdmin or any other client:
 
    ```sql
    SELECT qnative();
    SELECT * FROM qcounts('h 0; cx 0 1', 1000);
    ```
 
-`qnative.dll` needs only PostgreSQL itself and DLLs that are part of Windows. A library built for one major version
-of PostgreSQL is not loaded by another.
+`qnative.dll` needs only PostgreSQL itself and DLLs that are part of Windows.
+
+After an upgrade of PostgreSQL to a new major version, install the package for that version.
 
 ## Quick start: IBM Quantum from SQL
 
-1. **Install the extension** as in the quick start for your system, above.
+1. **Install the extension** as in [Download and install](#download-and-install).
 2. **Get an API key.** On IBM Quantum Platform (quantum.cloud.ibm.com), create an API key, and copy your instance's
    CRN or name.
 3. **Write it into a `config.json` on the server**, readable by the server's user only, since it holds the key:
@@ -244,7 +245,7 @@ own `"backend"` is not used: a call's argument or `qnative.backend` chooses.
   with one job.
 - **`qvqe` needs its `iterations`** on `ibm` and `qdmi`, where each step of the optimizer is a job.
 - On `exact` and `simulator`, a circuit has up to 24 qubits.
-- Linux, and Windows (64-bit, built with Visual Studio). The build file has what macOS needs, but that is not
+- PostgreSQL 15 to 19, on Linux and on Windows (64-bit). The build file has what macOS needs, but that is not
   tested.
 
 ## How it works
@@ -259,6 +260,39 @@ own `"backend"` is not used: a call's argument or `qnative.backend` chooses.
 4. The adapter turns the result into rows, and PostgreSQL sends them to the client. What cannot run is an ordinary
    SQL error with the core's message, such as `circuit: unknown gate "hh"`.
 
+## Build it
+
+For a system or a PostgreSQL that has no package. You need CMake, a C compiler and the server's headers.
+
+**Linux** (Debian and Ubuntu; elsewhere the packages have other names):
+
+```
+sudo apt install git gcc cmake libcurl4-openssl-dev postgresql-server-dev-16
+git clone https://github.com/quantag/cpu-qpu
+cd cpu-qpu
+cmake -S bindings/postgres -B build/postgres -DCMAKE_BUILD_TYPE=Release
+cmake --build build/postgres
+sudo cmake --install build/postgres
+```
+
+With several PostgreSQL versions on the machine, add `-DPG_CONFIG=/usr/lib/postgresql/16/bin/pg_config` to the first
+`cmake` line.
+
+**Windows**, for the PostgreSQL of the installer (it has the headers and `postgres.lib`): install Visual Studio or
+the Build Tools for Visual Studio with **Desktop development with C++**, and Git. Then, in an "x64 Native Tools
+Command Prompt for VS" run as an administrator:
+
+```
+git clone https://github.com/quantag/cpu-qpu
+cd cpu-qpu
+cmake -S bindings\postgres -B build\postgres -DPG_CONFIG="C:\Program Files\PostgreSQL\17\bin\pg_config.exe"
+cmake --build build\postgres --config Release
+cmake --install build\postgres --config Release
+```
+
+The last command copies the three files into PostgreSQL's directories. Then `CREATE EXTENSION qnative`, as above.
+`packaging/build_postgres.py` makes the packages of the releases.
+
 ## Files
 
 | file in `bindings/postgres` | |
@@ -270,4 +304,5 @@ own `"backend"` is not used: a call's argument or `qnative.backend` chooses.
 
 `tests/test_postgres.py` builds the extension, starts a server of its own and calls every function, on Linux and on
 Windows. It runs the same calls through the Excel add-in and checks that both give the same numbers, and it sends a
-job from SQL to a stand-in for IBM's REST API.
+job from SQL to a stand-in for IBM's REST API. Each package of a release is installed with its own installer and
+passes the same test on its PostgreSQL before it is published.

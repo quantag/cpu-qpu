@@ -3,9 +3,22 @@
 Releases are tagged `v*` on github.com/quantag/cpu-qpu. Each has a tarball for Linux on x86-64 and ARM64
 (`qarm-vX.Y.Z-linux-<arch>.tar.gz`), a zip for Windows (`qarm-vX.Y.Z-windows-x86_64.zip`, from v1.5.0), the Excel
 add-in alone (`qnative-excel-vX.Y.Z.zip`, and as `qnative-excel.zip` for a link that always gives the latest, from
-v1.5.0), the container image `ghcr.io/quantag/qarm`, and QEMU's
+v1.5.0), the PostgreSQL extension for each major version of PostgreSQL and each system
+(`qnative-postgres-pgNN-linux-<arch>.tar.gz`, `qnative-postgres-pgNN-windows-x64.zip`, from v1.6.0), the container image `ghcr.io/quantag/qarm`, and QEMU's
 source (`qemu-10.2.4.tar.xz`, for the GPL). Published ISA versions are tagged `isa-v*`. Install instructions:
 [qarm-run and qarm-cc](../runtimes/qarm-run.md).
+
+## v1.6.0 (2026-12-10)
+
+- **QNative for PostgreSQL:** the extension `qnative`, with the functions of the Excel add-in in SQL
+  (`SELECT * FROM qcounts('h 0; cx 0 1', 1000)`), also on IBM Quantum hardware. Ready-made packages for PostgreSQL
+  15 to 19 on Linux (x86-64, ARM64) and Windows. See [PostgreSQL extension](../runtimes/postgres.md).
+- **One core for every host:** the QNative functions are in `bindings/core`, and Excel, PostgreSQL and JavaScript
+  are adapters of it, so a function is the same everywhere.
+- **QNative for JavaScript:** libqarm in WebAssembly for browsers and Node.js, and a playground. See
+  [WebAssembly](../runtimes/webassembly.md).
+
+The ISA is unchanged (1.4).
 
 ## v1.5.0 (2026-12-10)
 

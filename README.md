@@ -159,7 +159,8 @@ In Excel (64-bit, Windows), the add-in `qnative.xll` puts the same runtime in wo
 [Excel add-in](https://quantag.github.io/cpu-qpu/runtimes/excel.html).
 
 In PostgreSQL, the extension `qnative` has the same functions in SQL: `SELECT * FROM qcounts('h 0; cx 0 1', 1000)`,
-`SELECT * FROM qvqe(...)`. See [PostgreSQL extension](https://quantag.github.io/cpu-qpu/runtimes/postgres.html).
+`SELECT * FROM qvqe(...)`. There are ready-made packages for PostgreSQL 15 to 19 on Linux and Windows; see
+[PostgreSQL extension](https://quantag.github.io/cpu-qpu/runtimes/postgres.html) for the downloads.
 
 ### 3. Quantum speedups without quantum code
 

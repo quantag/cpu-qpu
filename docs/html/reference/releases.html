@@ -22,9 +22,21 @@
 <p>Releases are tagged <code>v*</code> on github.com/quantag/cpu-qpu. Each has a tarball for Linux on x86-64 and ARM64
 (<code>qarm-vX.Y.Z-linux-&lt;arch&gt;.tar.gz</code>), a zip for Windows (<code>qarm-vX.Y.Z-windows-x86_64.zip</code>, from v1.5.0), the Excel
 add-in alone (<code>qnative-excel-vX.Y.Z.zip</code>, and as <code>qnative-excel.zip</code> for a link that always gives the latest, from
-v1.5.0), the container image <code>ghcr.io/quantag/qarm</code>, and QEMU's
+v1.5.0), the PostgreSQL extension for each major version of PostgreSQL and each system
+(<code>qnative-postgres-pgNN-linux-&lt;arch&gt;.tar.gz</code>, <code>qnative-postgres-pgNN-windows-x64.zip</code>, from v1.6.0), the container image <code>ghcr.io/quantag/qarm</code>, and QEMU's
 source (<code>qemu-10.2.4.tar.xz</code>, for the GPL). Published ISA versions are tagged <code>isa-v*</code>. Install instructions:
 <a href="../runtimes/qarm-run.html">qarm-run and qarm-cc</a>.</p>
+<h2 id="v160-2026-12-10">v1.6.0 (2026-12-10)</h2>
+<ul>
+<li><strong>QNative for PostgreSQL:</strong> the extension <code>qnative</code>, with the functions of the Excel add-in in SQL
+  (<code>SELECT * FROM qcounts('h 0; cx 0 1', 1000)</code>), also on IBM Quantum hardware. Ready-made packages for PostgreSQL
+  15 to 19 on Linux (x86-64, ARM64) and Windows. See <a href="../runtimes/postgres.html">PostgreSQL extension</a>.</li>
+<li><strong>One core for every host:</strong> the QNative functions are in <code>bindings/core</code>, and Excel, PostgreSQL and JavaScript
+  are adapters of it, so a function is the same everywhere.</li>
+<li><strong>QNative for JavaScript:</strong> libqarm in WebAssembly for browsers and Node.js, and a playground. See
+  <a href="../runtimes/webassembly.html">WebAssembly</a>.</li>
+</ul>
+<p>The ISA is unchanged (1.4).</p>
 <h2 id="v150-2026-12-10">v1.5.0 (2026-12-10)</h2>
 <ul>
 <li><strong>QNative for Excel:</strong> an add-in for 64-bit Excel on Windows (<code>qnative-excel-v1.5.0.zip</code>) with the worksheet
@@ -165,7 +177,7 @@ the exact sparse simulator.</p></article>
     <footer>Copyright 2026 Quantag IT Solutions GmbH · Apache License 2.0 ·
       <a href="https://github.com/quantag/cpu-qpu/blob/main/docs/site/reference/releases.md" target="_blank" rel="noopener">Source of this page</a></footer>
   </main>
-  <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li><a href="#v150-2026-12-10">v1.5.0 (2026-12-10)</a></li><li><a href="#v141-2026-12-02">v1.4.1 (2026-12-02)</a></li><li><a href="#v140-2026-12-02-qisa-14">v1.4.0 (2026-12-02), QISA 1.4</a></li><li><a href="#v130-2026-11-29-qisa-13">v1.3.0 (2026-11-29), QISA 1.3</a></li><li><a href="#the-isa-versions">The ISA versions</a></li></ul></nav>
+  <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li><a href="#v160-2026-12-10">v1.6.0 (2026-12-10)</a></li><li><a href="#v150-2026-12-10">v1.5.0 (2026-12-10)</a></li><li><a href="#v141-2026-12-02">v1.4.1 (2026-12-02)</a></li><li><a href="#v140-2026-12-02-qisa-14">v1.4.0 (2026-12-02), QISA 1.4</a></li><li><a href="#v130-2026-11-29-qisa-13">v1.3.0 (2026-11-29), QISA 1.3</a></li><li><a href="#the-isa-versions">The ISA versions</a></li></ul></nav>
 </div>
 <script>window.QDOCS_ROOT = "../";</script>
 <script src="../assets/search-index.js"></script>
