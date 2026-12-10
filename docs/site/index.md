@@ -6,6 +6,7 @@ programs, compiled with clang or gcc, for AArch64 and x86-64. The program stays 
 runtime is present, its quantum instructions run on a simulator or a quantum computer; on every other CPU it computes
 the same answers classically.</p>
 <p class="cta"><a class="btn" href="getting-started.md">Get started</a>
+<a class="btn alt" href="playground.md">Try it in your browser</a>
 <a class="btn alt" href="https://github.com/quantag/cpu-qpu">GitHub</a>
 <span class="ver">Release v1.4.1 · QISA 1.4 · Apache-2.0 · Quantag IT Solutions GmbH</span></p>
 </div>
@@ -130,7 +131,7 @@ ordinary programs that are ready for quantum hardware, run correctly without it,
   [Export and search](quantum-cpu/export-and-search.md) · [qcpu_run.py](quantum-cpu/qcpu-run.md) ·
   [QPU libraries](quantum-cpu/dll.md)
 - **Runtimes:** [Overview](runtimes/overview.md) · [qarm-run](runtimes/qarm-run.md) ·
-  [qarm_exec.py](runtimes/qarm-exec.md) · [QEMU](runtimes/qemu.md) · [libqarm](runtimes/libqarm.md) · [Excel add-in](runtimes/excel.md) · [PostgreSQL extension](runtimes/postgres.md) ·
+  [qarm_exec.py](runtimes/qarm-exec.md) · [QEMU](runtimes/qemu.md) · [libqarm](runtimes/libqarm.md) · [Excel add-in](runtimes/excel.md) · [PostgreSQL extension](runtimes/postgres.md) · [WebAssembly](runtimes/webassembly.md) ·
   [Backends](runtimes/backends.md) · [Device compiler](runtimes/transpiler.md) ·
   [Writing a runtime](runtimes/writing-a-runtime.md)
 - **Reference:** [ISA 1.4](reference/isa.md) · [C API](reference/c-api.md) · [CLI](reference/cli.md) ·

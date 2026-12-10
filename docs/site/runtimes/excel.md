@@ -30,7 +30,8 @@ It is for people who work in spreadsheets and want to try quantum computing with
 finance or engineering users who want to see what a circuit or a variational algorithm does. Every function runs on
 this computer by default, and only a cell that says `ibm` or `qdmi` sends work to a quantum computer.
 
-The same functions are in SQL too: see the [PostgreSQL extension](postgres.md).
+The same functions are in SQL too, in the [PostgreSQL extension](postgres.md), and in JavaScript, in browsers and
+Node.js ([WebAssembly](webassembly.md)).
 
 ## Download and install
 

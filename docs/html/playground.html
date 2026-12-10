@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Playground · QNative documentation</title>
+<meta name="description" content="Run QNative in your browser. This page loads libqarm, the QISA runtime, compiled to WebAssembly (bindings/js), and runs it here on your computer: nothing is sent to a server. The same library runs in ">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="top">
+  <button class="menu" aria-label="Menu" aria-expanded="false">&#9776;</button>
+  <a class="brand" href="index.html">QNative <span>docs</span></a>
+  <div class="search"><input type="search" placeholder="Search the docs" aria-label="Search" autocomplete="off">
+    <div class="results" hidden></div></div>
+  <a class="gh" href="https://github.com/quantag/cpu-qpu" target="_blank" rel="noopener">GitHub</a>
+</header>
+<div class="layout">
+  <aside class="sidebar"><div class="nav-section"><div class="nav-title">Start</div><ul><li><a href="index.html">Home</a></li><li><a href="getting-started.html">Getting started</a></li><li><a href="concepts.html">Concepts</a></li><li><a href="playground.html" class="active" aria-current="page">Playground</a></li></ul></div><div class="nav-section"><div class="nav-title">Quantum CPU</div><ul><li><a href="quantum-cpu/running-binaries.html">Running binaries on the quantum CPU</a></li><li><a href="quantum-cpu/machine.html">The machine</a></li><li><a href="quantum-cpu/grover-shor.html">Grover and Shor with compiled C</a></li><li><a href="quantum-cpu/qcpucc.html">__qcpu__ functions and qcpucc</a></li><li><a href="quantum-cpu/export-and-search.html">Oracles for quantum programs</a></li><li><a href="quantum-cpu/qcpu-run.html">On a real quantum computer</a></li><li><a href="quantum-cpu/dll.html">QPU libraries</a></li></ul></div><div class="nav-section"><div class="nav-title">QISA</div><ul><li><a href="qarm/overview.html">QISA overview</a></li><li><a href="qarm/oracles.html">Oracle instructions</a></li><li><a href="qarm/circuits.html">Circuits, random bytes and capabilities</a></li><li><a href="qarm/dynamic-circuits.html">Dynamic circuits</a></li><li><a href="qarm/vqe.html">VQE, QAOA and molecules</a></li><li><a href="qarm/evolution.html">Time evolution</a></li><li><a href="qarm/async.html">Asynchronous execution</a></li><li><a href="qarm/auto.html">QArmAuto</a></li><li><a href="qarm/patch.html">Patching built binaries</a></li><li><a href="qarm/x86-64.html">QISA on x86-64</a></li><li><a href="qarm/v1.html">QISA v1</a></li></ul></div><div class="nav-section"><div class="nav-title">Runtimes</div><ul><li><a href="runtimes/overview.html">Runtimes</a></li><li><a href="runtimes/qarm-run.html">qarm-run and qarm-cc</a></li><li><a href="runtimes/qarm-exec.html">qarm_exec.py</a></li><li><a href="runtimes/qemu.html">The QEMU plugin</a></li><li><a href="runtimes/libqarm.html">libqarm</a></li><li><a href="runtimes/excel.html">Excel add-in</a></li><li><a href="runtimes/postgres.html">PostgreSQL extension</a></li><li><a href="runtimes/webassembly.html">WebAssembly</a></li><li><a href="runtimes/backends.html">Backends</a></li><li><a href="runtimes/transpiler.html">The device compiler</a></li><li><a href="runtimes/writing-a-runtime.html">Writing a QISA runtime</a></li></ul></div><div class="nav-section"><div class="nav-title">Reference</div><ul><li><a href="reference/isa.html">QISA 1.4 reference</a></li><li><a href="reference/c-api.html">C API</a></li><li><a href="reference/cli.html">Command-line tools</a></li><li><a href="reference/configuration.html">Configuration</a></li><li><a href="reference/examples.html">Examples</a></li><li><a href="reference/testing.html">Testing</a></li><li><a href="reference/benchmarks.html">Benchmarks</a></li><li><a href="reference/status.html">Status and limits</a></li><li><a href="reference/releases.html">Releases</a></li><li><a href="reference/prior-work.html">Prior work</a></li><li><a href="reference/glossary.html">Glossary</a></li></ul></div></aside>
+  <main>
+    <article><h1 id="playground">Playground</h1>
+<p>Run QNative in your browser. This page loads libqarm, the QISA runtime, compiled to WebAssembly
+(<code>bindings/js</code>), and runs it here on your computer: nothing is sent to a server. The same library runs in Node.js,
+and as a native library on IBM Quantum and QDMI devices (<a href="runtimes/libqarm.html">libqarm</a>).</p>
+<div class="pg" id="pg">
+<div class="pg-status" id="pg-status">Loading libqarm.wasm…</div>
+
+<h2 id="a-circuit">A circuit</h2>
+<p>Gates are <code>[name, qubit, ...]</code>, with the angle last for <code>rx</code>, <code>ry</code>, <code>rz</code>.
+In a dynamic circuit, <code>["measure", qubit, clbit]</code>, <code>["reset", qubit]</code> and a condition
+<code>{"if": [lo, n, value]}</code> at the end of a gate.</p>
+<div class="pg-row">
+<label>Example <select id="pg-preset"></select></label>
+<label>Qubits <input id="pg-qubits" type="number" min="1" max="20" value="2"></label>
+<label>Classical bits <input id="pg-clbits" type="number" min="0" max="20" value="0" title="0: every qubit is measured at the end"></label>
+<label>Shots <input id="pg-shots" type="number" min="1" max="100000" value="1000"></label>
+<label>Backend <select id="pg-backend"><option value="simulator">simulator</option><option value="exact">exact</option></select></label>
+</div>
+<textarea id="pg-gates" rows="6" spellcheck="false"></textarea>
+<div class="pg-row"><button id="pg-run" class="btn" disabled>Run</button><span id="pg-time" class="pg-note"></span></div>
+<div id="pg-hist" class="pg-hist"></div>
+<pre class="pg-log" id="pg-log" hidden></pre>
+
+<h2 id="the-h2-molecule">The H₂ molecule</h2>
+<p>VQE for H₂ at 0.735 Å (STO-3G, 2 qubits, 5 Pauli terms): gradient descent with <code>QGRAD</code>, from θ = 0, to the
+exact ground-state energy −1.137306 Ha.</p>
+<div class="pg-row"><button id="pg-vqe" class="btn" disabled>Find the ground state</button><span id="pg-vqe-out" class="pg-note"></span></div>
+<svg id="pg-vqe-plot" class="pg-plot" viewBox="0 0 600 200" role="img" aria-label="Energy per iteration"></svg>
+
+<h2 id="the-same-in-your-code">The same in your code</h2>
+<pre><code id="pg-code"></code></pre>
+</div>
+
+<script type="module" src="assets/qarm/playground.js"></script>
+
+<h2 id="use-it-in-your-own-pages-and-programs">Use it in your own pages and programs</h2>
+<pre><code class="language-js">import { Library, Hamiltonian, Ansatz } from &quot;./libqarm.js&quot;;      // bindings/js: libqarm.js, wasi.js, libqarm.wasm
+const q = await Library.load();
+console.log(q.counts(2, [[&quot;h&quot;, 0], [&quot;cx&quot;, 0, 1]], { shots: 1000 }));   // { '00': 507, '11': 493 }
+</code></pre>
+<p>In Node.js: <code>node bindings/js/examples/demo.mjs</code>. The API is described in <code>bindings/js/README.md</code> and matches the
+Python, C# and Rust bindings. In the browser and in Node.js the module has the exact and simulator backends; the
+IBM Quantum and QDMI backends need the native library.</p></article>
+    <nav class="pager"><a class="prev" href="concepts.html"><span class="lbl">Previous</span>Concepts</a><a class="next" href="quantum-cpu/running-binaries.html"><span class="lbl">Next</span>Running binaries on the quantum CPU</a></nav>
+    <footer>Copyright 2026 Quantag IT Solutions GmbH · Apache License 2.0 ·
+      <a href="https://github.com/quantag/cpu-qpu/blob/main/docs/site/playground.md" target="_blank" rel="noopener">Source of this page</a></footer>
+  </main>
+  <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li><a href="#use-it-in-your-own-pages-and-programs">Use it in your own pages and programs</a></li></ul></nav>
+</div>
+<script>window.QDOCS_ROOT = "";</script>
+<script src="assets/search-index.js"></script>
+<script src="assets/site.js"></script>
+</body>
+</html>

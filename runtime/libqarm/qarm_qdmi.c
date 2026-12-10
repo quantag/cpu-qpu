@@ -34,6 +34,10 @@
 #define DL_OPEN(p) ((void *)LoadLibraryA(p))
 #define DL_SYM(h, s) ((void *)GetProcAddress((HMODULE)(h), s))
 #define DL_CLOSE(h) FreeLibrary((HMODULE)(h))
+#elif defined(__wasi__)                          /* WebAssembly (bindings/js): no drivers to load, so no qdmi backend */
+#define DL_OPEN(p) ((void)(p), (void *)0)
+#define DL_SYM(h, s) ((void)(h), (void)(s), (void *)0)
+#define DL_CLOSE(h) ((void)(h))
 #else
 #include <dlfcn.h>
 #define DL_OPEN(p) dlopen(p, RTLD_NOW | RTLD_LOCAL)
