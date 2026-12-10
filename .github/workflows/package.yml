@@ -76,7 +76,7 @@ jobs:
           tar -xf "$env:RUNNER_TEMP\arm.zip" -C C:\arm-gnu
       - name: The toolchain on PATH
         shell: pwsh
-        run: Add-Content $env:GITHUB_PATH ((Get-ChildItem C:\arm-gnu -Directory | Select-Object -First 1).FullName + "\bin")
+        run: Add-Content $env:GITHUB_PATH (Get-ChildItem C:\arm-gnu -Recurse -Filter aarch64-none-linux-gnu-gcc.exe | Select-Object -First 1).DirectoryName
       - name: test_packaging (the zip built, unpacked and run)
         run: python -m tests.test_packaging
       - name: packaging/build_windows.py

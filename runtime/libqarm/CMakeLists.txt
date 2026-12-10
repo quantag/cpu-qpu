@@ -42,13 +42,32 @@ endif()
 # the state vector's passes on all cores (include/qarm_sv.h): OpenMP when the compiler has it, else serial
 option(QARM_OPENMP "Use OpenMP for the state vector" ON)
 if(QARM_OPENMP)
+  set(qarm_msvc_omp OFF)
   if(MSVC AND NOT CMAKE_C_COMPILER_ID STREQUAL "Clang" AND MSVC_VERSION GREATER_EQUAL 1929)
     # MSVC's default OpenMP is 2.0, which lacks the C99 loop forms; /openmp:llvm (Visual Studio 2019 16.9 and newer)
-    # is LLVM's OpenMP runtime, with them. At run time it needs libomp140.x86_64.dll, part of the Visual C++
-    # redistributable and of Visual Studio.
-    target_compile_options(qarm PUBLIC $<$<COMPILE_LANGUAGE:C>:/openmp:llvm>)
-    message(STATUS "libqarm: OpenMP (MSVC /openmp:llvm): the state vector runs on all cores")
-  else()
+    # is LLVM's OpenMP runtime. Used when it compiles the state vector's loops (include/qarm_sv.h's form); at run
+    # time it needs libomp140.x86_64.dll, part of the Visual C++ redistributable and of Visual Studio.
+    include(CheckCSourceCompiles)
+    set(CMAKE_REQUIRED_FLAGS "/openmp:llvm")
+    check_c_source_compiles("
+#define P(N) _Pragma(\"omp parallel for schedule(static) if((N) >= 64)\")
+int main(void) { static double v[100]; long N = 100; P(N) for (long b = 0; b < N; b++) v[b] = (double)b; return 0; }"
+      QARM_MSVC_OPENMP_LLVM)
+    if(QARM_MSVC_OPENMP_LLVM)
+      target_compile_options(qarm PUBLIC $<$<COMPILE_LANGUAGE:C>:/openmp:llvm>)
+      message(STATUS "libqarm: OpenMP (MSVC /openmp:llvm): the state vector runs on all cores")
+      set(qarm_msvc_omp ON)
+    else()
+      check_c_source_compiles("
+#define P(N) _Pragma(\"omp parallel for schedule(static) if((N) >= 64)\")
+int main(void) { static double v[100]; long N = 100, b; P(N) for (b = 0; b < N; b++) v[b] = (double)b; return 0; }"
+        QARM_MSVC_OPENMP_LLVM_OUTSIDE)
+      message(STATUS "libqarm: MSVC's /openmp:llvm does not take the state vector's loops: it runs on one core "
+                     "(for all cores, configure with clang: -G Ninja -DCMAKE_C_COMPILER=clang)")
+    endif()
+    unset(CMAKE_REQUIRED_FLAGS)
+  endif()
+  if(NOT qarm_msvc_omp AND NOT (MSVC AND NOT CMAKE_C_COMPILER_ID STREQUAL "Clang"))
     find_package(OpenMP COMPONENTS C QUIET)
     if(OpenMP_C_FOUND AND OpenMP_C_VERSION VERSION_GREATER_EQUAL 3.0)   # MSVC's OpenMP 2.0 lacks C99 loop forms
       target_link_libraries(qarm PUBLIC OpenMP::OpenMP_C)
