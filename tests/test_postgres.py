@@ -89,9 +89,11 @@ class Server:
         assert p.returncode == 0, p.stdout[-2000:] + p.stderr[-2000:]
         where = "-c listen_addresses=localhost" if WIN else f"-c listen_addresses='' -c unix_socket_directories='{d}'"
         opts = f"{where} -c fsync=off -p {self.port}"
+        # not through pipes: on Windows the server inherits them, and the wait for pg_ctl's output would never end
         p = subprocess.run([os.path.join(bindir, "pg_ctl" + EXE), "-D", self.data, "-o", opts, "-l", os.path.join(d, "log"), "-w",
-                            "start"], capture_output=True, text=True, env=self.env, cwd=d, **self.as_user)
-        assert p.returncode == 0, p.stdout[-2000:] + p.stderr[-2000:] + self.log()
+                            "start"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                           env=self.env, cwd=d, timeout=300, **self.as_user)
+        assert p.returncode == 0, self.log()
 
     def log(self):
         try:
@@ -101,7 +103,8 @@ class Server:
 
     def stop(self):
         subprocess.run([os.path.join(self.bin, "pg_ctl" + EXE), "-D", self.data, "-m", "fast", "-w", "stop"],
-                       capture_output=True, env=self.env, cwd=self.d, **self.as_user)
+                       stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=self.env,
+                       cwd=self.d, timeout=300, **self.as_user)
 
     def psql(self, text, role="postgres"):
         return subprocess.run([os.path.join(self.bin, "psql" + EXE), "-X", "-q", "-A", "-t", "-F", "\t", "-v", "ON_ERROR_STOP=1",
