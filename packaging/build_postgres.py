@@ -60,9 +60,12 @@ def build(pg_config, version, outdir, work):
     """One package: its path and the PostgreSQL's major version."""
     major = re.search(r"(\d+)", out([pg_config, "--version"])).group(1)
     b = os.path.join(work, f"build{major}")
-    subprocess.run(["cmake", "-S", SRC, "-B", b, "-DCMAKE_BUILD_TYPE=Release", f"-DPG_CONFIG={pg_config}"], check=True,
-                   stdout=subprocess.DEVNULL)
-    subprocess.run(["cmake", "--build", b, "--config", "Release"], check=True, stdout=subprocess.DEVNULL)
+    for cmd in (["cmake", "-S", SRC, "-B", b, "-DCMAKE_BUILD_TYPE=Release", f"-DPG_CONFIG={pg_config}"],
+                ["cmake", "--build", b, "--config", "Release"]):
+        p = subprocess.run(cmd, capture_output=True, text=True)
+        if p.returncode:
+            errors = [l for l in (p.stdout + p.stderr).splitlines() if re.search(r"error|Error|undefined|unresolved", l)]
+            sys.exit(f"PostgreSQL {major}: {' '.join(cmd[:3])} failed:\n" + "\n".join(errors[:40] or (p.stdout + p.stderr).splitlines()[-40:]))
     lib = None
     for base, _, files in os.walk(b):
         if ("qnative.dll" if WIN else "qnative.so") in files:
@@ -180,7 +183,7 @@ def docker(path, major):
         sql = ["-c", "CREATE EXTENSION qnative", "-c", "SELECT qnative()", "-c", "SELECT sum(count) FROM qcounts('h 0; cx 0 1', 1000)",
                "-c", f"SELECT round(energy::numeric, 6) FROM qvqe('{H2}', 'ry 0 p0; x 1; cx 0 1')"]
         for _ in range(60):                       # the image starts its server twice: once to set it up
-            p = sh("docker", "exec", name, "psql", "-U", "postgres", "-X", "-A", "-t", "-v", "ON_ERROR_STOP=1", *sql)
+            p = sh("docker", "exec", name, "psql", "-U", "postgres", "-X", "-q", "-A", "-t", "-v", "ON_ERROR_STOP=1", *sql)
             if p.returncode == 0 or "already exists" in p.stderr:
                 break
             subprocess.run(["sleep", "1"])
