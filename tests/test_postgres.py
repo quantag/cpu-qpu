@@ -21,6 +21,8 @@ The test builds the extension for the PostgreSQL it finds, starts a server of it
      or after the library is loaded); qnative.config is a superuser's, and its file's backend is not used.
   8. The same call in Excel (the add-in under its stand-in, tests/test_excel_xll.py) and in SQL gives the same
      numbers: both are adapters of one core.
+  9. (qiskit, qiskit-aer, qiskit-ibm-runtime) The backend ibm from SQL, against tests/ibm_mock.py, a local stand-in
+     for IBM's REST API: the server process sends the job over HTTP and reads the measurements back.
 Run: python3 -m tests.test_postgres   (Linux; cmake, a C compiler, PostgreSQL with its server headers)"""
 import glob, math, os, pwd, re, shutil, subprocess, sys, tempfile, time
 
@@ -150,7 +152,8 @@ def main():
         home = os.path.join(d, "pg")
         os.mkdir(home)
         # QARM_BACKEND in the server's environment must not reach a call: only its argument, or qnative.backend
-        srv = Server(bindir, home, {"QARM_BACKEND": "simulator", "QARM_SEED": "7", "QARM_CONFIG": ""})
+        srv = Server(bindir, home, {"QARM_BACKEND": "simulator", "QARM_SEED": "7", "QARM_CONFIG": "",
+                                    "NO_PROXY": "127.0.0.1,localhost", "no_proxy": "127.0.0.1,localhost"})
 
         # 1. the extension
         if install:
@@ -345,6 +348,31 @@ def main():
         print(f"8) the same call in Excel and in SQL: {len(thetas)} energies of H2 differ by at most {de:.1e}, QVQE's "
               f"energy and angle by {dv:.1e}, {len(ts)} values of the spin chain by {dt:.1e}; with the same seed GHZ is "
               f"counted {cx_[0]}/{cx_[1]} in both")
+
+        # 9. a job from SQL to (a stand-in for) IBM Quantum
+        try:
+            import qiskit, qiskit_aer, qiskit_ibm_runtime  # noqa: F401
+        except ImportError:
+            print("9) skipped: qiskit, qiskit-aer and qiskit-ibm-runtime are not installed (the stand-in for IBM's API needs them)")
+            print("PASS")
+            return
+        import json
+        from tests.ibm_mock import Mock
+        mock = Mock(noise=False)
+        try:
+            json.dump({"shots": 1000, "ibm": mock.options()}, open(conf, "w"))
+            on = f"SET qnative.backends = 'exact,simulator,ibm'; SET qnative.config = {q(conf)}; "
+            info = srv.sql(on + "SELECT qnative('ibm');")[0][0]
+            bell = srv.sql(on + "SELECT outcome, count FROM qcounts('h 0; cx 0 1', 500, 'ibm') ORDER BY outcome;")
+            jobs = [b_ for meth, path, b_ in mock.log if meth == "POST" and path == "/api/v1/jobs"]
+            assert "backend ibm: " in info and "ibm_fez" in info and "quantum hardware" in info, info
+            assert [r[0] for r in bell] == ["00", "11"] and sum(int(r[1]) for r in bell) == 500 and len(jobs) == 1, (bell, len(jobs))
+            e = float(srv.one(on + f"SELECT qenergy({q(H2_TEXT)}, {q(H2_ANSATZ)}, {arr([-2.918398])}, 20000, 'ibm');"))
+            assert abs(e - EXACT) < 0.03, e
+        finally:
+            mock.close()
+        print(f"9) on ibm (a stand-in for IBM's REST API, which checks each circuit is one the device runs): {info.split('backend ')[1].split(';')[0]}; "
+              f"a Bell pair sent from SQL as one job, {bell[0][1]}/{bell[1][1]}; H2's energy measured: {e:.4f} Ha")
     finally:
         if srv:
             srv.stop()

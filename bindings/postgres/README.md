@@ -138,5 +138,9 @@ operating-system user only, since it holds the API key.
 | `qnative.control` | the extension's description for PostgreSQL |
 | `../core/qnative_core.c` | the functions themselves, the same for every host |
 
-`tests/test_postgres.py` builds the extension, starts a server of its own and calls every function. It also runs
-the same calls through the Excel add-in and checks that both give the same numbers.
+`tests/test_postgres.py` builds the extension, starts a server of its own and calls every function. It runs the same
+calls through the Excel add-in and checks that both give the same numbers, and it sends a job from SQL to a
+stand-in for IBM's REST API.
+
+The documentation has quick starts, for the extension and for IBM Quantum from SQL:
+[PostgreSQL extension](https://quantag.github.io/cpu-qpu/runtimes/postgres.html).
