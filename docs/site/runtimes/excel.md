@@ -30,6 +30,14 @@ It is for people who work in spreadsheets and want to try quantum computing with
 finance or engineering users who want to see what a circuit or a variational algorithm does. Every function runs on
 this computer by default, and only a cell that says `ibm` or `qdmi` sends work to a quantum computer.
 
+## Download
+
+**[Download QNative for Excel (qnative-excel.zip)](https://github.com/quantag/cpu-qpu/releases/latest/download/qnative-excel.zip)**
+
+It is the latest release's add-in, for 64-bit Excel on Windows. The zip holds `qnative.xll` (the add-in),
+`QNative-demo.xlsx` (the demo workbook), `README.md` and `config.example.json`. Earlier versions are on the
+[releases page](https://github.com/quantag/cpu-qpu/releases). Then follow [Install](#install).
+
 ## The demo workbook
 
 `QNative-demo.xlsx` shows every function, and each sheet has its inputs in yellow cells:
@@ -46,9 +54,8 @@ this computer by default, and only a cell that says `ibm` or `qdmi` sends work t
 
 The add-in needs 64-bit Excel on Windows: Excel 2010 or newer, and Microsoft 365, which is 64-bit by default.
 
-1. Download `qnative-excel-vX.Y.Z.zip` from the
-   [latest release](https://github.com/quantag/cpu-qpu/releases/latest) and unzip it. It holds `qnative.xll`,
-   `QNative-demo.xlsx`, `README.md` and `config.example.json`. You can also build the add-in yourself (below).
+1. [Download qnative-excel.zip](https://github.com/quantag/cpu-qpu/releases/latest/download/qnative-excel.zip) and unzip it. You can also build the add-in yourself
+   (see [Build it](#build-it)).
 2. If the file was downloaded, unblock it: right-click `qnative.xll`, choose **Properties**, tick **Unblock** and press
    **OK**. Excel does not load add-ins that Windows has marked as coming from the internet.
 3. In Excel, go to **File > Options > Add-ins > Manage: Excel Add-ins > Go > Browse**, and choose `qnative.xll`. The

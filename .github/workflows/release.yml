@@ -37,7 +37,7 @@ jobs:
           cat > notes.md <<EOT
           Q-ARM $v: run AArch64 and x86-64 programs with quantum instructions (Q-ARM ISA $isa).
 
-          **Excel** (64-bit, Windows): download \`qnative-excel-$v.zip\` below, unzip it, unblock \`qnative.xll\`
+          **Excel** (64-bit, Windows): download \`qnative-excel.zip\` below (the same as \`qnative-excel-$v.zip\`), unzip it, unblock \`qnative.xll\`
           (right-click, Properties, Unblock) and add it in Excel (File > Options > Add-ins > Go > Browse). Quantum
           functions in cells, also on IBM Quantum hardware: \`=QCOUNTS("h 0; cx 0 1", 1000, "ibm")\`. See
           https://quantag.github.io/cpu-qpu/runtimes/excel.html
@@ -65,7 +65,9 @@ jobs:
           \`qemu-10.2.4.tar.xz\` below. The specification: docs/qarm_isa.md.
           EOT
           if [ -f "src/docs/releases/$v.md" ]; then printf '\n' >> notes.md; cat "src/docs/releases/$v.md" >> notes.md; fi
-          assets="dist/qarm-* dist/qnative-excel-* dist/qemu-10.2.4.tar.xz"
+          # the add-in also under a name without the version: .../releases/latest/download/qnative-excel.zip
+          cp "dist/qnative-excel-$v.zip" dist/qnative-excel.zip
+          assets="dist/qarm-* dist/qnative-excel-* dist/qnative-excel.zip dist/qemu-10.2.4.tar.xz"
           if gh release view "$v" --repo "${{ github.repository }}" >/dev/null 2>&1; then
             # made on GitHub's page (Draft a new release): its notes and files are filled in
             gh release edit "$v" --repo "${{ github.repository }}" --title "Q-ARM $v" --notes-file notes.md

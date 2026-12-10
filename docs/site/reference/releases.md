@@ -2,7 +2,8 @@
 
 Releases are tagged `v*` on github.com/quantag/cpu-qpu. Each has a tarball for Linux on x86-64 and ARM64
 (`qarm-vX.Y.Z-linux-<arch>.tar.gz`), a zip for Windows (`qarm-vX.Y.Z-windows-x86_64.zip`, from v1.5.0), the Excel
-add-in alone (`qnative-excel-vX.Y.Z.zip`, from v1.5.0), the container image `ghcr.io/quantag/qarm`, and QEMU's
+add-in alone (`qnative-excel-vX.Y.Z.zip`, and as `qnative-excel.zip` for a link that always gives the latest, from
+v1.5.0), the container image `ghcr.io/quantag/qarm`, and QEMU's
 source (`qemu-10.2.4.tar.xz`, for the GPL). Published ISA versions are tagged `isa-v*`. Install instructions:
 [qarm-run and qarm-cc](../runtimes/qarm-run.md).
 

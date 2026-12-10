@@ -25,8 +25,7 @@ hydrogen molecule's energy curve with its minimum found by VQE, and a chain of s
 
 Windows, 64-bit Excel (2010 or newer; Microsoft 365 is 64-bit by default).
 
-1. Download `qnative-excel-vX.Y.Z.zip` from the
-   [latest release](https://github.com/quantag/cpu-qpu/releases/latest) and unzip it, or build the add-in (below).
+1. [Download qnative-excel.zip](https://github.com/quantag/cpu-qpu/releases/latest/download/qnative-excel.zip) (the latest release's add-in) and unzip it, or build the add-in (below).
 2. If the file was downloaded, unblock it first: right-click it, **Properties**, tick **Unblock**, **OK**. Excel
    does not load add-ins that Windows has marked as coming from the internet.
 3. In Excel: **File > Options > Add-ins > Manage: Excel Add-ins > Go > Browse**, and choose `qnative.xll`.
