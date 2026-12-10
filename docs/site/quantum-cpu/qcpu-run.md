@@ -2,7 +2,7 @@
 
 `qcpu_run.py` takes a phase oracle exported by `qcpucc --qcpu-export`, builds a quantum algorithm around it, and
 runs it on a simulator, on the noise model of a real IBM device, or on a real IBM quantum computer. Two
-algorithms are small enough for today's devices:
+algorithms are small enough for today's devices; both functions are in `examples/small_oracles.c`:
 
 | Algorithm | C function | What it shows | On the noise model of IBM Fez |
 | --- | --- | --- | --- |
@@ -10,9 +10,10 @@ algorithms are small enough for today's devices:
 | `grover`: Grover's search | `int is_three(int QCPU_BITS(2) x) { return x == 3; }` | the marked input after one oracle call | 3 in 73% of shots (random: 25%); 155 two-qubit gates |
 
 ```bash
-python3 qcpucc.py --qcpu-mode qoracle --qcpu-export oracle hidden.c -o hidden
+python3 qcpucc.py --qcpu-mode qoracle --qcpu-export oracle examples/small_oracles.c -o small_oracles
 python3 qcpu_run.py bv oracle/hidden_phase.qasm --expect 0xB5 --backend preview   # noise model, no account
 python3 qcpu_run.py bv oracle/hidden_phase.qasm --expect 0xB5 --backend ibm       # a real IBM quantum computer
+python3 qcpu_run.py grover oracle/is_three_phase.qasm --expect 3 --backend preview
 ```
 
 ```

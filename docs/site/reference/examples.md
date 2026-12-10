@@ -14,6 +14,7 @@ the QISA examples build with `qarm-cc` (or `clang -O1 -iquote include ... -lm`) 
 | `grover_tiny.c` | the smallest Grover example, small enough for Qiskit Aer | `python3 grover.py examples/grover_tiny.c --entry is_two --bits 2 --backend aer` |
 | `grover_square.c` | square roots of 9 modulo 16 | `python3 grover.py examples/grover_square.c --entry is_root --bits 4` |
 | `grover_divisor.c` | which 4-bit numbers divide 91 | `python3 grover.py examples/grover_divisor.c --entry divides91 --bits 4 --iterations 2` |
+| `small_oracles.c` | `hidden` and `is_three`: oracles small enough for today's devices | `python3 qcpucc.py --qcpu-mode qoracle --qcpu-export oracle examples/small_oracles.c -o small_oracles`, then `qcpu_run.py` |
 | `shor_modexp.c` | a^x mod n by square-and-multiply, Shor's oracle | `python3 shor.py examples/shor_modexp.c --entry modexp --N 35 --a 2` |
 | `codebreaker/` | Code Breaker (Mastermind): a game whose `__qcpu__` scoring runs on the quantum CPU, and a Grover solver | `qcpucc` / CMake, see [qcpucc](../quantum-cpu/qcpucc.md) |
 | `dll/` | a library whose functions run on the quantum CPU, called from an ordinary program | `make -C examples/dll run`, see [DLL](../quantum-cpu/dll.md) |

@@ -135,5 +135,5 @@ ordinary programs that are ready for quantum hardware, run correctly without it,
   [Writing a runtime](runtimes/writing-a-runtime.md)
 - **Reference:** [ISA 1.4](reference/isa.md) · [C API](reference/c-api.md) · [CLI](reference/cli.md) ·
   [Configuration](reference/configuration.md) · [Examples](reference/examples.md) · [Testing](reference/testing.md) ·
-  [Benchmarks](reference/benchmarks.md) · [Status](reference/status.md) · [Releases](reference/releases.md) ·
+  [Benchmarks](reference/benchmarks.md) · [Status](reference/status.md) · [Releases](reference/releases.md) · [Prior work](reference/prior-work.md) ·
   [Glossary](reference/glossary.md)
