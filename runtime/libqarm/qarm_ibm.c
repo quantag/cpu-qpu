@@ -6,6 +6,8 @@
  * The service runs only ISA circuits: the device's own gates on physically connected qubits. So the circuits are
  * transpiled here, by qarm_target.c: placed, routed, two-qubit blocks rewritten, in cz, rz and sx. Devices with the CZ gate set (Heron: Fez, Torino, Aachen, Marrakesh, Kingston).
  * HTTPS: libcurl, or on Windows the system's WinHTTP (nothing to install; -DQARM_USE_CURL selects libcurl there too).
+ * Built with -DQARM_CURL_DLOPEN (Linux, macOS), libcurl is not linked: the system's is loaded when the backend is
+ * first used, so a library built here runs where there is none, and says so when the ibm backend is asked for.
  * Built with -DQARM_NO_CURL the ibm backend is absent. */
 #include "qarm_internal.h"
 #include "qarm_isa.h"
@@ -48,6 +50,79 @@ int qibm_session(qibm *b, int open, char *e, size_t el) { (void)b; (void)open; s
 #ifndef WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY
 #define WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY 4
 #endif
+#elif defined(QARM_CURL_DLOPEN)
+/* libcurl without its header and without linking it: the few functions http() calls, found in the system's library
+ * at run time. The numbers are libcurl's ABI (curl/curl.h), the same since 7.x; curl_easy_setopt and
+ * curl_easy_getinfo are variadic, and are called as such */
+#include <dlfcn.h>
+typedef void CURL;
+typedef int CURLcode;
+struct curl_slist;
+#define CURLE_OK 0
+#define CURL_GLOBAL_DEFAULT 3L
+#define CURLOPT_WRITEDATA 10001
+#define CURLOPT_URL 10002
+#define CURLOPT_TIMEOUT 13
+#define CURLOPT_POSTFIELDS 10015
+#define CURLOPT_USERAGENT 10018
+#define CURLOPT_HTTPHEADER 10023
+#define CURLOPT_CUSTOMREQUEST 10036
+#define CURLOPT_WRITEFUNCTION 20011
+#define CURLINFO_RESPONSE_CODE 0x200002
+static struct {
+    void *lib;
+    int (*global_init)(long);
+    CURL *(*easy_init)(void);
+    int (*easy_setopt)(CURL *, int, ...);
+    int (*easy_perform)(CURL *);
+    int (*easy_getinfo)(CURL *, int, ...);
+    void (*easy_cleanup)(CURL *);
+    const char *(*easy_strerror)(int);
+    struct curl_slist *(*slist_append)(struct curl_slist *, const char *);
+    void (*slist_free_all)(struct curl_slist *);
+} qc;
+#define curl_global_init qc.global_init
+#define curl_easy_init qc.easy_init
+#define curl_easy_setopt qc.easy_setopt
+#define curl_easy_perform qc.easy_perform
+#define curl_easy_getinfo qc.easy_getinfo
+#define curl_easy_cleanup qc.easy_cleanup
+#define curl_easy_strerror qc.easy_strerror
+#define curl_slist_append qc.slist_append
+#define curl_slist_free_all qc.slist_free_all
+
+/* the system's libcurl, once: 1, or 0 with what to do about it. QARM_LIBCURL names another file */
+static int qc_load(char *err, size_t errlen)
+{
+#ifdef __APPLE__
+    static const char *const names[] = {"/usr/lib/libcurl.4.dylib", "libcurl.4.dylib", "libcurl.dylib"};
+#else
+    static const char *const names[] = {"libcurl.so.4", "libcurl-gnutls.so.4", "libcurl-nss.so.4", "libcurl.so"};
+#endif
+    if (qc.lib) return 1;
+    const char *own = qarm_env("QARM_LIBCURL");
+    void *lib = own && *own ? dlopen(own, RTLD_NOW | RTLD_LOCAL) : NULL;
+    for (size_t i = 0; !lib && !(own && *own) && i < sizeof names / sizeof *names; i++) lib = dlopen(names[i], RTLD_NOW | RTLD_LOCAL);
+    if (!lib) {
+        snprintf(err, errlen, "the ibm backend needs libcurl, and %s was not found: install it (Debian, Ubuntu: "
+                 "apt install libcurl4; Fedora: dnf install libcurl; Alpine: apk add libcurl), or name the file in "
+                 "QARM_LIBCURL", own && *own ? own : names[0]);
+        return 0;
+    }
+#define QC_SYM(field, name) (*(void **)&qc.field = dlsym(lib, name))
+    if (!QC_SYM(global_init, "curl_global_init") || !QC_SYM(easy_init, "curl_easy_init") ||
+        !QC_SYM(easy_setopt, "curl_easy_setopt") || !QC_SYM(easy_perform, "curl_easy_perform") ||
+        !QC_SYM(easy_getinfo, "curl_easy_getinfo") || !QC_SYM(easy_cleanup, "curl_easy_cleanup") ||
+        !QC_SYM(easy_strerror, "curl_easy_strerror") || !QC_SYM(slist_append, "curl_slist_append") ||
+        !QC_SYM(slist_free_all, "curl_slist_free_all")) {
+        snprintf(err, errlen, "the libcurl that was found lacks a function the ibm backend calls");
+        dlclose(lib);
+        return 0;
+    }
+#undef QC_SYM
+    qc.lib = lib;
+    return 1;
+}
 #else
 #include <curl/curl.h>
 #endif
@@ -169,6 +244,12 @@ static long http(const char *method, const char *url, const char *body, const ch
                  const char *crn, qbuf *resp, char *err, size_t errlen)
 {
     static int inited;
+#ifdef QARM_CURL_DLOPEN
+    if (!qc_load(err, errlen)) {
+        if (!resp->s) qb_add(resp, "");
+        return -1;
+    }
+#endif
     if (!inited) { curl_global_init(CURL_GLOBAL_DEFAULT); inited = 1; }
     CURL *h = curl_easy_init();
     struct curl_slist *hd = NULL;

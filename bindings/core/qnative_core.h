@@ -29,6 +29,18 @@ extern "C" {
 #define QN_VERSION "1.0"
 #define QN_MAX_ARGS 6
 
+/* QN_BUILD_DLL: the functions below are exported from a shared library that has the core in it (libqarm built with
+ * -DQARM_QNATIVE=ON: the Python package). Otherwise the core is linked into its host, and nothing is exported */
+#ifndef QN_API
+#if defined(_WIN32) && defined(QN_BUILD_DLL)
+#define QN_API __declspec(dllexport)
+#elif defined(QN_BUILD_DLL) && (defined(__GNUC__) || defined(__clang__))
+#define QN_API __attribute__((visibility("default")))
+#else
+#define QN_API
+#endif
+#endif
+
 /* a value. Text is ASCII (other bytes are read as '?'); an argument's text is the host's, a result's is freed by
  * qn_free. An error among a result's cells: num 0 a value that cannot be used, 1 no memory */
 enum { QN_NONE, QN_NUM, QN_TEXT, QN_ERROR };     /* NONE: left out, or an empty cell */
@@ -58,17 +70,17 @@ typedef int (*qn_guard)(const char *backend, int remote, char *why, size_t len);
 
 /* Once, before the first call. host: the name in QNATIVE's text ("Excel"). config: a config.json to use when the
  * environment's QARM_CONFIG names none and the file exists (NULL: none). guard: NULL, or the host's say. */
-void qn_init(const char *host, const char *config, qn_guard guard);
+QN_API void qn_init(const char *host, const char *config, qn_guard guard);
 
 /* The config.json from now on ("" or NULL: none): 1, or 0 (qn_config_error). qn_config_path: the one in use, "" */
-int qn_config(const char *path);
-const char *qn_config_path(void);
-const char *qn_config_error(void);
+QN_API int qn_config(const char *path);
+QN_API const char *qn_config_path(void);
+QN_API const char *qn_config_error(void);
 
 /* Calls function f (QN_F_...) with its qn_functions[f].nargs arguments (NULL: left out): 1 and the result, or 0 and
  * out->error. qn_free after either. */
-int qn_call(int f, const qn_arg *const args[], qn_result *out);
-void qn_free(qn_result *r);
+QN_API int qn_call(int f, const qn_arg *const args[], qn_result *out);
+QN_API void qn_free(qn_result *r);
 
 #ifdef __cplusplus
 }

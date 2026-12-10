@@ -19,6 +19,8 @@ set(QARM_SOURCES qarm_rt.c qarm_sim.c qarm_json.c qarm_ibm.c qarm_qdmi.c qarm_ta
 option(QARM_SHARED "Also build the shared library (qarm.dll, libqarm.so, libqarm.dylib)" ON)
 option(QARM_USE_CURL "Windows: libcurl for the ibm backend instead of the system's WinHTTP" OFF)
 option(QARM_OPENMP "Use OpenMP for the state vector" ON)
+option(QARM_CURL_DLOPEN "Linux, macOS: load the system's libcurl at run time instead of linking it" OFF)
+option(QARM_QNATIVE "The shared library also has the QNative functions (bindings/core): the Python package's" OFF)
 
 # only these headers: include/ also holds the minimal stdio.h of the QPU programs, which must not shadow libc's
 foreach(h qarm.h qarm_isa.h qarm_rt.h qarm_sv.h qarm_opt.h qarm_lib.h)
@@ -32,6 +34,12 @@ set(qarm_copts "")
 if(WIN32 AND NOT QARM_USE_CURL)
   list(APPEND qarm_libs winhttp)                       # part of Windows: the ibm backend needs nothing installed
   message(STATUS "libqarm: ibm backend over WinHTTP")
+elseif(QARM_CURL_DLOPEN AND NOT WIN32)
+  # nothing of libcurl at build time: the ibm backend loads libcurl.so.4 (libcurl.4.dylib) when it is first used and
+  # says so when there is none. For a library that goes to machines other than this one (a Python wheel): the
+  # system's libcurl, with the system's certificates
+  list(APPEND qarm_defs QARM_CURL_DLOPEN)
+  message(STATUS "libqarm: ibm backend over the system's libcurl, loaded at run time")
 else()
   find_package(CURL QUIET)
   if(CURL_FOUND)
@@ -110,6 +118,12 @@ if(QARM_SHARED)
   if(MSVC)
     # the shared library carries its C runtime (static /MT), so a host in any language needs nothing else of it
     set_property(TARGET qarm_shared PROPERTY MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+  endif()
+  if(QARM_QNATIVE)
+    # QCOUNTS, QVQE, ... (qn_call) beside the qarm_rt_* functions, as in the Excel add-in and the PostgreSQL extension
+    target_sources(qarm_shared PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../../bindings/core/qnative_core.c)
+    target_include_directories(qarm_shared PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../../bindings/core)
+    target_compile_definitions(qarm_shared PRIVATE QN_BUILD_DLL)
   endif()
   message(STATUS "libqarm: shared library too (include/qarm_lib.h)")
 endif()
