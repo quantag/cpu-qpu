@@ -21,7 +21,8 @@
     <article><h1 id="qarm-run-and-qarm-cc"><code>qarm-run</code> and <code>qarm-cc</code></h1>
 <p>The release tools: one command to compile a QISA program, one to run it.</p>
 <h2 id="install">Install</h2>
-<p>Each release (tag <code>v*</code>) has a tarball for Linux on x86-64 and ARM64, and a container image.</p>
+<p>Each release (tag <code>v*</code>) has a tarball for Linux on x86-64 and ARM64, a zip for Windows on x86-64, and a container
+image.</p>
 <ul>
 <li><strong>The tarball</strong> holds QEMU 10.2.4's user-mode emulators with plugin support, the QISA plugin with libqarm, the
   minimal runtime, the headers, the tools and the examples. It runs on Ubuntu 22.04+ and Debian 12+, and needs
@@ -37,6 +38,17 @@ $ qarm-run --info                   # what it found
 
 $ docker run --rm -v &quot;$PWD:/work&quot; ghcr.io/quantag/qarm qarm-cc hello.c -o hello
 $ docker run --rm -v &quot;$PWD:/work&quot; ghcr.io/quantag/qarm qarm-run ./hello
+</code></pre>
+<p><strong>Windows.</strong> <code>qarm-V-windows-x86_64.zip</code> has <code>bin\qarm-cc</code> and <code>bin\qarm-run</code> (PowerShell scripts, with <code>.cmd</code>
+shims for <code>cmd.exe</code>), libqarm as <code>lib\qarm\qarm.lib</code>, the headers, <code>qarm_exec.py</code> and the examples. <code>qarm-cc</code> uses
+the Arm GNU Toolchain for AArch64 GNU/Linux (<code>aarch64-none-linux-gnu-gcc</code>), and <code>qarm-run</code> runs the program under
+<code>qarm_exec.py</code> (Python 3.10+, <code>pip install -r share\qarm\requirements.txt</code>). <code>qarm-cc --native hello.c -o hello.exe</code>
+builds a Windows program with libqarm instead, with clang or <code>cl</code>. There is no QEMU on Windows: x86-64 programs,
+<code>--minimal</code>, <code>--cpu</code> and <code>--auto</code> need WSL2 or the image.</p>
+<pre><code>&gt; curl.exe -fsSLO https://github.com/quantag/cpu-qpu/releases/download/v1.4.1/qarm-v1.4.1-windows-x86_64.zip
+&gt; tar -xf qarm-v1.4.1-windows-x86_64.zip
+&gt; qarm-v1.4.1-windows-x86_64\bin\qarm-cc hello.c -o hello
+&gt; qarm-v1.4.1-windows-x86_64\bin\qarm-run hello
 </code></pre>
 <p>The oracle instructions (<code>QSEARCH</code>, <code>QMIN</code> and the rest of the Oracle profile) need qoracle:
 <code>python3 -m pip install qoracle lief capstone numpy</code>. Without it, <code>qarm-run</code> does not claim them, and programs take

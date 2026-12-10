@@ -3,6 +3,11 @@
 """The installation and its two commands, qarm-run and qarm-cc (packaging/).
 
   1. The shell scripts parse (sh -n; dash too when it is there).
+  1w. The Windows zip (packaging/build_windows.py): its layout, the launchers with the version and the ISA filled in;
+     on Windows, libqarm built (MSVC) and the zip unpacked elsewhere, then: qarm-run --info; qarm-cc --native
+     ghz.c, a Windows program with libqarm, runs GHZ; with an AArch64 Linux compiler (the Arm GNU Toolchain),
+     qarm-cc and qarm-run run ghz.c and the conformance program under qarm_exec.py; --print; a Windows program, an
+     x86-64 option, a file that is not a program and an unknown option refused (exit 2) with the reason.
   2. (Linux, QEMU 10.1+ with plugins as for test_qarm_qemu) packaging/install.sh into a fresh prefix with that QEMU
      bundled, then from another directory: qarm-run --info finds the bundled QEMU, both plugins and the oracle
      helper; qarm-cc and qarm-run run ghz.c; the conformance program passes all 16 tests on AArch64, and on x86-64
@@ -16,9 +21,77 @@ from tests.test_qarm_exec import ROOT, sh, toolchain
 PK = os.path.join(ROOT, "packaging")
 
 
+def windows_zip(d):
+    """1w: the Windows zip; built with libqarm, unpacked and run on Windows."""
+    win = os.name == "nt"
+    hdr = open(os.path.join(ROOT, "include", "qarm_isa.h")).read()
+    isa = ".".join(re.search(rf"#define QARM_ISA_VERSION_{k} (\d+)", hdr).group(1) for k in ("MAJOR", "MINOR"))
+    out = os.path.join(d, "dist")
+    lib = win and shutil.which("cmake") is not None
+    z = sh([sys.executable, os.path.join(PK, "build_windows.py"), "--out", out, "--version", "test"]
+           + ([] if lib else ["--no-lib"])).stdout.strip().splitlines()[-1]
+    import zipfile
+    names = zipfile.ZipFile(z).namelist()
+    top = "qarm-test-windows-x86_64/"
+    for f in ("bin/qarm-cc.cmd", "bin/qarm-cc.ps1", "bin/qarm-run.cmd", "bin/qarm-run.ps1", "include/qarm/qarm.h",
+              "share/qarm/qarm_exec.py", "share/qarm/requirements.txt", "share/qarm/conformance/qarm_conformance.c",
+              "share/doc/qarm/LICENSE", "README.txt") + (("lib/qarm/qarm.lib",) if lib else ()):
+        assert top + f in names, (f, names)
+    assert not [n for n in names if "__pycache__" in n or n.endswith(".pyc")], names
+    run_ps1 = zipfile.ZipFile(z).read(top + "bin/qarm-run.ps1").decode("utf-8-sig")
+    assert '$Version = "test"' in run_ps1 and f'$Isa = "{isa}"' in run_ps1, run_ps1[:600]
+    assert zipfile.ZipFile(z).read(top + "bin/qarm-run.cmd").count(b"\r\n") >= 3      # cmd.exe wants CRLF
+    if not win:
+        print("1w) the Windows zip: layout, launchers with the version and ISA " + isa + " (run on Windows)")
+        return
+    prefix = os.path.join(d, "unpacked")
+    zipfile.ZipFile(z).extractall(prefix)
+    prefix = os.path.join(prefix, top.rstrip("/"))
+    work = os.path.join(d, "work w")                     # a space in the path, as under C:\Users\First Last
+    os.makedirs(work)
+    env = dict(os.environ, QARM_PYTHON=sys.executable)                     # this Python, with the packages
+    run = lambda *a, **kw: sh([os.path.join(prefix, "bin", a[0] + ".cmd")] + list(a[1:]), cwd=work, env=env, **kw)
+    info = run("qarm-run", "--info").stdout
+    assert f"qarm-run test, Q-ARM ISA {isa}, in {prefix}" in info and "Python:" in info, info
+    assert run("qarm-run", "--version").stdout.strip() == f"qarm-run test (Q-ARM ISA {isa})"
+    assert "Options:" in run("qarm-run", "--help").stdout and "--native" in run("qarm-cc", "--help").stdout
+    share = os.path.join(prefix, "share", "qarm")
+    ghz_c = os.path.join(share, "examples", "ghz.c")
+    done = ["--info", "--help"]
+    if lib and (shutil.which("clang") or shutil.which("cl")):
+        run("qarm-cc", "--native", ghz_c, "-o", "ghz.exe")
+        p = sh([os.path.join(work, "ghz.exe")], cwd=work, env=env)
+        assert re.search(r"GHZ\(5\): 00000 \d+, 11111 \d+, other 0 of 2000", p.stdout), p.stdout
+        assert "device: libqarm: exact" in p.stdout, p.stdout
+        p = run("qarm-run", "ghz.exe", check=False)
+        assert p.returncode == 2 and "is a Windows program: run it directly" in p.stderr, p.stderr
+        done.append("qarm-cc --native (ghz.exe with libqarm: GHZ)")
+    tc = toolchain()
+    if tc and tc[0][0] != "cc":
+        run("qarm-cc", ghz_c, "-o", "ghz")
+        p = run("qarm-run", "-q", "ghz")
+        assert re.search(r"GHZ\(5\): 00000 \d+, 11111 \d+, other 0 of 2000 shots \(on the coprocessor\)", p.stdout), \
+            p.stdout + p.stderr
+        run("qarm-cc", os.path.join(share, "conformance", "qarm_conformance.c"), "-o", "conf")
+        p = run("qarm-run", "-q", "conf")
+        assert "conformance: 19 passed, 0 failed, 0 skipped" in p.stdout, p.stdout + p.stderr
+        cmd = run("qarm-run", "--print", "-b", "simulator", "conf").stdout
+        assert os.path.join(share, "qarm_exec.py") in cmd and "--backend simulator" in cmd, cmd
+        done.append("qarm-cc and qarm-run: ghz.c and the conformance program, 19 of 19, under qarm_exec.py; --print")
+    open(os.path.join(work, "notes.txt"), "w").write("not a program\n")
+    for args, want in ((["qarm-run", "notes.txt"], "is not a program"), (["qarm-run", "--frobnicate", "x"], "unknown option"),
+                       (["qarm-run", "--minimal", "x"], "needs Linux"), (["qarm-cc", "--x86-64", "x.c"], "needs Linux")):
+        p = run(*args, check=False)
+        assert p.returncode == 2 and want in p.stderr, (args, p.returncode, p.stderr)
+    print(f"1w) the Windows zip ({'with' if lib else 'without'} libqarm), unpacked elsewhere: {'; '.join(done)}; "
+          "a non-program, an unknown option, --minimal and --x86-64 refused with the reason")
+
+
 def main():
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=os.name == "nt") as d:
+        windows_zip(d)
     if os.name == "nt":
-        print("skipped: the launcher is a POSIX shell script (Linux, macOS; on Windows, the container image)")
+        print("2) skipped: the POSIX launchers and QEMU's user mode are for Linux and macOS")
         print("PASS")
         return
     for f in ("qarm-run", "qarm-cc", "install.sh", "build.sh", "smoke.sh"):

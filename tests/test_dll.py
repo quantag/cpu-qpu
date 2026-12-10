@@ -19,10 +19,12 @@ quantum machine inside a shared library; no Python at run time.
      kept; overlapping buffers are QCPU_BAD_ARGS; a failed call leaves the caller's buffer untouched.
   6. Build errors: printf in the library, pointer without QPU_IN/OUT, struct parameter, double return,
      a declared function that is not defined.
-  7. Windows: library and host program cross-compiled with MinGW. The DLL exports exactly the
-     header's functions, the import library links, main.exe imports them from the DLL. (Running
-     main.exe needs Windows or Wine; it is run under Wine when Wine works.)
-Run: python3 -m tests.test_dll [arch,...]"""
+  7. Windows. On Windows itself, 1.-6. run natively (clang, gcc or cl from $CC, a .dll with its
+     import library, host programs as .exe) and 7. checks the export table of the DLL and the import
+     table of main.exe. Elsewhere: library and host program cross-compiled with MinGW; the DLL
+     exports exactly the header's functions, the import library links, main.exe imports them from
+     the DLL (main.exe is run under Wine when Wine works).
+Run: python3 -m tests.test_dll [arch,...]   (CC selects the host compiler: default cc, on Windows clang)"""
 import ctypes, os, random, shutil, subprocess, sys, tempfile, textwrap
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
@@ -33,6 +35,31 @@ from qcpu import isa as isas
 EX = os.path.join(ROOT, "examples", "dll")
 RT = os.path.join(ROOT, "runtime")
 TOOL = [sys.executable, os.path.join(ROOT, "qpu_dll.py")]
+WIN = os.name == "nt"
+CC = os.environ.get("CC") or ("clang" if WIN else "cc")
+EXE = ".exe" if WIN else ""
+RUNTIME_EXPORTS = ["qpu_last_status", "qpu_last_message", "qcpu_last_call", "qcpu_status_name", "qcpu_search"]
+
+
+def libfile(d, name):
+    """The library NAME in directory d: libNAME.so, or NAME.dll (with NAME.lib) on Windows."""
+    return os.path.join(d, f"{name}.dll" if WIN else f"lib{name}.so")
+
+
+def cc_cmd(srcs, out, incs=(), werror=False):
+    """Compile and link a host program with the host compiler (gcc/clang-style flags, or cl)."""
+    name = os.path.basename(CC).lower().removesuffix(".exe")
+    if name in ("cl", "clang-cl"):
+        return [CC, "/nologo", "/W3"] + (["/WX"] if werror else []) + [f"/I{i}" for i in incs] + list(srcs) + [f"/Fe{out}"]
+    return [CC, "-Wall"] + (["-Werror"] if werror else []) + [x for i in incs for x in ("-I", i)] + list(srcs) + ["-o", out]
+
+
+def free_library(lib):
+    """Unload a ctypes library, so that Windows lets the temporary directory be removed."""
+    if WIN:
+        k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        k32.FreeLibrary.argtypes = [ctypes.c_void_p]
+        k32.FreeLibrary(lib._handle)
 
 
 def sh(cmd, env=None, check=True):
@@ -43,7 +70,11 @@ def sh(cmd, env=None, check=True):
 
 
 def host(d, main, lib_dir, lib, exe, incs=(EX,)):
-    sh(["cc", "-Wall", "-Werror", "-I", RT] + [x for i in incs for x in ("-I", i)] +
+    if WIN:      # linked with the import library; next to the DLL, where Windows looks for it first
+        exe = os.path.join(lib_dir, os.path.basename(exe) + EXE)
+        sh(cc_cmd([main, os.path.join(lib_dir, lib + ".lib")], exe, (RT,) + tuple(incs), werror=True))
+        return exe
+    sh([CC, "-Wall", "-Werror", "-I", RT] + [x for i in incs for x in ("-I", i)] +
        [main, "-L", lib_dir, "-l" + lib, "-Wl,-rpath," + lib_dir, "-o", exe])
     return exe
 
@@ -52,7 +83,7 @@ def same_circuit(arch, d, rng, calls=12):
     """C engine == Python simulator on every qubit."""
     isa = isas.get(arch)
     obj, _ = cpu_qpu.compile_c(os.path.join(EX, "mathlib.c"), "auto", ["-O1", "-fno-stack-protector"], arch)
-    so = os.path.join(d, f"libself_{arch}.so")
+    so = libfile(d, f"self_{arch}")
     sh(TOOL + [obj, "--header", os.path.join(EX, "mathlib.h"), "-o", so, "--selftest"])
     funcs = qpu_dll.parse_header(os.path.join(EX, "mathlib.h"))
     B = qpu_dll.build_machine(obj, isa, funcs)
@@ -83,21 +114,22 @@ def same_circuit(arch, d, rng, calls=12):
         py = m.run_fast([q for q in range(m.n) if st[q]])
         assert bytes(py["state"][:m.n]) == out.raw, f"{arch} {fn}{tuple(args)}: C engine and Python simulator differ"
         assert py["run"] == 0, (arch, fn, args)
+    free_library(lib)
     return calls, m.n, len(B["tmpl"])
 
 
 def main():
     archs = sys.argv[1].split(",") if len(sys.argv) > 1 else ["arm64", "riscv64", "riscv32", "x86_64"]
     rng = random.Random(7)
-    with tempfile.TemporaryDirectory() as d:
-        native = os.path.join(d, "main_cpu")
-        sh(["cc", "-Wall", "-I", RT, os.path.join(EX, "main.c"), os.path.join(EX, "mathlib.c"), "-o", native])
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=WIN) as d:
+        native = os.path.join(d, "main_cpu" + EXE)
+        sh(cc_cmd([os.path.join(EX, "main.c"), os.path.join(EX, "mathlib.c")], native, (RT,)))
         want = sh([native]).stdout
         for arch in archs:
             ad = os.path.join(d, arch)
             os.makedirs(ad)
             sh(TOOL + [os.path.join(EX, "mathlib.c"), "--header", os.path.join(EX, "mathlib.h"), "--arch", arch,
-                       "-o", os.path.join(ad, "libmathlib_qpu.so")])
+                       "-o", libfile(ad, "mathlib_qpu")])
             exe = host(d, os.path.join(EX, "main.c"), ad, "mathlib_qpu", os.path.join(ad, "main"))
             for env in ({}, {"QCPU_BACKEND": "native"}, {"QCPU_VERIFY": "0", "QCPU_EXACT": "0"},
                         {"QPU_BACKEND": "qpu", "QPU_VERIFY": "1"}):
@@ -135,8 +167,8 @@ def main():
             }
             """))
         for w in ("12", "16"):
-            sh(TOOL + [src, "--header", hdr, "--arch", "arm64", "--width", w, "-o", os.path.join(d, f"w{w}", "libedge_qpu.so")])
-        x86 = sh(TOOL + [src, "--header", hdr, "--arch", "x86_64", "-o", os.path.join(d, "x86", "libedge_qpu.so")])
+            sh(TOOL + [src, "--header", hdr, "--arch", "arm64", "--width", w, "-o", libfile(os.path.join(d, f"w{w}"), "edge_qpu")])
+        x86 = sh(TOOL + [src, "--header", hdr, "--arch", "x86_64", "-o", libfile(os.path.join(d, "x86"), "edge_qpu")])
         e12 = host(d, os.path.join(d, "edge_main.c"), os.path.join(d, "w12"), "edge_qpu", os.path.join(d, "e12"), (d,))
         e16 = host(d, os.path.join(d, "edge_main.c"), os.path.join(d, "w16"), "edge_qpu", os.path.join(d, "e16"), (d,))
         ex86 = host(d, os.path.join(d, "edge_main.c"), os.path.join(d, "x86"), "edge_qpu", os.path.join(d, "ex86"), (d,))
@@ -189,7 +221,7 @@ def main():
                 return 0;
             }
             """))
-        sh(TOOL + [bs, "--header", bh, "-o", os.path.join(d, "bufl", "libbuf_qpu.so")])
+        sh(TOOL + [bs, "--header", bh, "-o", libfile(os.path.join(d, "bufl"), "buf_qpu")])
         eb = host(d, bm, os.path.join(d, "bufl"), "buf_qpu", os.path.join(d, "ebuf"), (d,))
         p = sh([eb], dict(os.environ, QCPU_ON_FAIL="status", QCPU_QUIET="1"))
         want_b = ("increment 42 QCPU_OK\nalias 12 2 4 6\noverlap 0 QCPU_BAD_ARGS 2 4 6\n"
@@ -206,14 +238,27 @@ def main():
                                 ("int hello(int x);", "#include <stdio.h>\nint hello(int x) { printf(\"%d\", x); return x; }", "cannot print")):
             open(hdr, "w").write(decl + "\n")
             open(src, "w").write(body + "\n")
-            p = sh(TOOL + [src, "--header", hdr, "-o", os.path.join(d, "x.so")], check=False)
+            p = sh(TOOL + [src, "--header", hdr, "-o", libfile(d, "x")], check=False)
             assert p.returncode and msg in p.stderr, (decl, p.stderr)
         print("6) build errors reported: pointer without annotation, struct parameter, double return, "
               "missing function, printf in the library")
 
-        # 7. Windows cross-build
+        # 7. Windows: natively, the tables of the DLL and main.exe built in 1.; elsewhere, a MinGW cross-build
         mingw = shutil.which("x86_64-w64-mingw32-gcc")
-        if not mingw:
+        fns = sorted(["gcd", "modexp", "is_prime", "sum", "sort", "squares"])
+        if WIN:
+            import lief
+            ad = os.path.join(d, archs[0])
+            dll, exe = libfile(ad, "mathlib_qpu"), os.path.join(ad, "main" + EXE)
+            names = sorted(f.name for f in lief.parse(dll).exported_functions)
+            assert names == sorted(fns + RUNTIME_EXPORTS), names
+            imports = {i.name.lower(): [e.name for e in i.entries] for i in lief.parse(exe).imports}
+            assert sorted(imports.get("mathlib_qpu.dll", [])) == fns, imports
+            deps = sorted(i.name for i in lief.parse(dll).imports)
+            print(f"7) Windows (native, {os.path.basename(CC)}): mathlib_qpu.dll exports exactly the {len(fns)} functions "
+                  f"(+{len(RUNTIME_EXPORTS)} runtime queries) and needs only {', '.join(deps)}; main.exe imports them "
+                  "from mathlib_qpu.dll and prints the same as the CPU build")
+        elif not mingw:
             print("7) Windows: SKIPPED (no x86_64-w64-mingw32-gcc)")
         else:
             wd = os.path.join(d, "win")
@@ -224,8 +269,7 @@ def main():
             exports = sh(["x86_64-w64-mingw32-objdump", "-p", dll]).stdout
             table = exports.split("[Ordinal/Name Pointer] Table")[1].split("\n\n")[0]
             names = sorted(line.split("]")[1].strip() for line in table.strip().splitlines())
-            fns = sorted(["gcd", "modexp", "is_prime", "sum", "sort", "squares"])
-            assert names == sorted(fns + ["qpu_last_status", "qpu_last_message", "qcpu_last_call", "qcpu_status_name", "qcpu_search"]), names
+            assert names == sorted(fns + RUNTIME_EXPORTS), names
             block = sh(["x86_64-w64-mingw32-objdump", "-p", exe]).stdout.split("DLL Name: mathlib_qpu.dll")[1].split("DLL Name:")[0]
             assert all(f" {n}\n" in block for n in fns), block
             deps = sorted({l.split(":")[1].strip() for l in exports.splitlines() if "DLL Name:" in l})

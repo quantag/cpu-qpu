@@ -114,7 +114,7 @@ def main():
         return
     tc = toolchain()
     if not tc:
-        print("skipped: no arm64 C compiler (cc on arm64, or aarch64-linux-gnu-gcc)")
+        print("skipped: no arm64 C compiler (cc on arm64, aarch64-linux-gnu-gcc or aarch64-none-linux-gnu-gcc)")
         return
     cc, native = tc
     with tempfile.TemporaryDirectory() as d:

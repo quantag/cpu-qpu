@@ -814,6 +814,11 @@ Each release (tag `v*`) has a tarball for Linux on x86-64 and ARM64, and a conta
   `libcurl4` and `libgomp1`.
 - **The image**, `ghcr.io/quantag/qarm`, adds both cross compilers and the oracle helper. It runs wherever
   Docker does, macOS and Windows included.
+- **The Windows zip** (`qarm-V-windows-x86_64.zip`, `packaging/build_windows.py`) has `qarm-cc` and `qarm-run` as
+  PowerShell scripts (with `.cmd` shims for `cmd.exe`), libqarm as `lib\qarm\qarm.lib`, the headers, `qarm_exec.py`
+  and the examples. `qarm-run` runs AArch64 programs under `qarm_exec.py`; `qarm-cc --native hello.c -o hello.exe`
+  builds a Windows program with libqarm. It has no QEMU: x86-64 programs, `--minimal`, `--cpu` and `--auto` need
+  WSL2 or the image.
 
 ```
 $ curl -fsSL https://github.com/quantag/cpu-qpu/releases/download/v1.4.0/qarm-v1.4.0-linux-$(uname -m).tar.gz | tar xz
@@ -1067,8 +1072,8 @@ sudo apt update
 sudo apt install -y python3 python3-venv git clang llvm gcc-aarch64-linux-gnu
 
 # 2. get the code and its Python packages
-git clone https://github.com/quantag/arm-qpu.git
-cd arm-qpu
+git clone https://github.com/quantag/cpu-qpu.git
+cd cpu-qpu
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
@@ -1106,8 +1111,8 @@ $env:Path += ";C:\Program Files\LLVM\bin"
 clang --version            # must print a version; if not, open a NEW PowerShell window
 
 # 2. get the code and its Python packages
-git clone https://github.com/quantag/arm-qpu.git
-cd arm-qpu
+git clone https://github.com/quantag/cpu-qpu.git
+cd cpu-qpu
 py -m venv .venv
 .venv\Scripts\Activate.ps1        # if blocked: Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
 pip install -r requirements.txt
@@ -1141,6 +1146,28 @@ python arm_qpu.py hello.o
 To run a single function with a pointer argument, quote it: `'&0'` in PowerShell, `"&0"` in
 `cmd.exe`.
 
+**Everything else natively on Windows.** CI runs the following on `windows-latest`:
+
+| what | how on Windows | needs |
+|---|---|---|
+| whole programs on the quantum CPU, all four architectures | `python arm_qpu.py hello.o` (above) | clang |
+| `__qcpu__` programs | `python qcpucc.py prog.c -o prog.exe` | clang, MinGW gcc or MSVC `cl` |
+| QPU libraries: a `.dll` + `.lib` whose functions run on the quantum machine | `python qpu_dll.py mathlib.c --header mathlib.h -o mathlib_qpu.dll`, or `examples\dll\build.ps1 -Run` | clang, gcc or `cl` |
+| QISA v2 (`qarm_exec.py`): an AArch64 Linux program with quantum instructions | `aarch64-none-linux-gnu-gcc -O1 -iquote include prog.c -o prog -lm`, then `python qarm_exec.py prog` | the Arm GNU Toolchain, target "AArch64 GNU/Linux" (see below) |
+| libqarm, the runtime in C: the same source as a Windows program | `cmake -S runtime/libqarm -B build/libqarm` and link `qarm`, or `qarm-cc --native` | Visual Studio or clang |
+| libqarm's backends | `exact`, `simulator`, `ibm` over WinHTTP (part of Windows: nothing to install), `qdmi` (a QDMI driver `.dll`) | |
+| the state vector on all cores | OpenMP: MSVC's `/openmp:llvm` (set by libqarm's CMake), or clang's `-fopenmp` | VS 2019 16.9+ |
+| `qarm-cc` and `qarm-run` | the Windows zip of a release: `bin\qarm-cc`, `bin\qarm-run` (PowerShell, also from `cmd.exe`) | Python 3.10+ |
+
+The AArch64 Linux compiler for QISA v2: download the Arm GNU Toolchain's Windows (mingw-w64-x86_64) package for
+"AArch64 GNU/Linux target (aarch64-none-linux-gnu)" from
+https://developer.arm.com/downloads/-/arm-gnu-toolchain-downloads, unzip it and put its `bin` folder on PATH. Its glibc
+sysroot is built in, so it links ordinary programs (`printf`, `-lm`) that `qarm_exec.py` then runs. The tests find it
+by name (`QARM_ARM64_CC` names another).
+
+**What needs Linux** (WSL2 or the container image, below): QEMU's user mode, and so `qarm-run` with the QEMU plugin,
+x86-64 programs with quantum instructions, `--minimal` and `--cpu`; and the QArmAuto compiler pass (`qarm-cc --auto`).
+
 ### Option B: WSL2 (Linux inside Windows)
 
 ```powershell
@@ -1156,7 +1183,7 @@ Inside Ubuntu, follow the Linux steps above. This gives you both compilers throu
 xcode-select --install
 
 # 2. code and Python packages
-git clone https://github.com/quantag/arm-qpu.git && cd arm-qpu
+git clone https://github.com/quantag/cpu-qpu.git && cd cpu-qpu
 python3 -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt
 
 # 3. compile C to an ARM64 binary (a native arm64 Mach-O object)

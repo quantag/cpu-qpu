@@ -610,7 +610,7 @@ allowed where E2 or E3 applies, or together with `QCPU_EXACT=0`.
 |---|---|---|
 | Linux x86-64, ARM64 | executable / `.so` | `qcpucc` and engine *exist*, tested in CI; driver planned |
 | macOS (Apple Silicon) | executable / `.dylib` | `qcpucc` and engine *exist*, tested in CI (Apple clang); driver planned |
-| Windows x86-64 | executable / `.dll` (clang with MSVC, MinGW) | `qcpucc` and engine *exist*, tested in CI (clang, MSVC linker); MinGW cross-built; driver planned. `long` is 4 bytes here and 8 on the quantum CPU: E1 catches every difference (`QCPU_MISMATCH`) |
+| Windows x86-64 | executable / `.dll` (clang with MSVC, MinGW) | `qcpucc`, the engine and QPU libraries (`qpu_dll.py`) *exist*, tested natively in CI (clang, MSVC linker); MinGW cross-built too; driver planned. `long` is 4 bytes here and 8 on the quantum CPU: E1 catches every difference (`QCPU_MISMATCH`) |
 
 `test_qcpucc` runs on all four in `.github/workflows/qcpucc.yml`.
 

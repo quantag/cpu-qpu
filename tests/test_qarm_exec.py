@@ -22,7 +22,8 @@
      examples/qarm/tiny_search.c on IBM's noise model of Fez and through the "ibm" backend's local channel (the
      code path of a real device, one asynchronous job, without the login); Code Breaker's 1000-qubit oracle is
      refused as larger than the device.
-Run: python3 -m tests.test_qarm_exec   (needs an arm64 C compiler: the host's on arm64, else aarch64-linux-gnu-gcc)"""
+Run: python3 -m tests.test_qarm_exec   (needs an arm64 C compiler: the host's on arm64, else aarch64-linux-gnu-gcc or
+    aarch64-none-linux-gnu-gcc, as on Windows; QARM_ARM64_CC names another)"""
 import os, platform, re, shutil, subprocess, sys, tempfile, textwrap
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 EXEC = [sys.executable, os.path.join(ROOT, "qarm_exec.py")]
@@ -31,14 +32,36 @@ TINY = os.path.join(ROOT, "examples", "qarm", "tiny_search.c")
 
 
 def toolchain():
-    """(compile command, how to run natively) for an arm64 program, or None."""
-    arm = platform.machine().lower() in ("arm64", "aarch64")
+    """(compile command, how to run natively) for an arm64 program, or None.
+
+    QARM_ARM64_CC names a compiler; else the host's cc on arm64 Linux or macOS, else a cross compiler for arm64
+    Linux: aarch64-linux-gnu-gcc (Debian, Ubuntu, Fedora) or Arm's aarch64-none-linux-gnu-gcc (the Arm GNU
+    Toolchain, which also runs on Windows; its glibc sysroot is built in)."""
+    arm = platform.machine().lower() in ("arm64", "aarch64") and os.name != "nt"
+    qemu = shutil.which("qemu-aarch64") or shutil.which("qemu-aarch64-static")
+    if os.environ.get("QARM_ARM64_CC"):
+        return os.environ["QARM_ARM64_CC"].split(), ([] if arm else None)
     if arm and shutil.which("cc"):
         return ["cc"], []
     if shutil.which("aarch64-linux-gnu-gcc"):
-        qemu = shutil.which("qemu-aarch64") or shutil.which("qemu-aarch64-static")
         return ["aarch64-linux-gnu-gcc"], ([qemu, "-L", "/usr/aarch64-linux-gnu"] if qemu else None)
+    gcc = shutil.which("aarch64-none-linux-gnu-gcc")
+    if gcc:
+        sysroot = subprocess.run([gcc, "-print-sysroot"], capture_output=True, text=True).stdout.strip()
+        return ["aarch64-none-linux-gnu-gcc"], ([qemu, "-L", sysroot] if qemu and sysroot else None)
     return None
+
+
+def describe(path):
+    """What `file` says about a binary, in short (`file` is not on Windows: then from its header)."""
+    if shutil.which("file"):
+        out = subprocess.run(["file", path], capture_output=True, text=True).stdout
+        if ":" in out:
+            return out.split(":", 1)[1].split(",")[0].strip()
+    head = open(path, "rb").read(20)
+    if head[:4] == b"\x7fELF":
+        return "ELF 64-bit LSB, ARM aarch64" if head[18] == 183 else "ELF"
+    return "Mach-O" if head[:4] in (b"\xcf\xfa\xed\xfe", b"\xfe\xed\xfa\xcf") else "binary"
 
 
 def sh(cmd, check=True, **kw):
@@ -72,7 +95,7 @@ def main():
         return
     tc = toolchain()
     if not tc:
-        print("skipped: no arm64 C compiler (cc on arm64, or aarch64-linux-gnu-gcc)")
+        print("skipped: no arm64 C compiler (cc on arm64, aarch64-linux-gnu-gcc or aarch64-none-linux-gnu-gcc)")
         return
     cc, native = tc
     with tempfile.TemporaryDirectory() as d:
@@ -90,7 +113,7 @@ def main():
         m = re.search(r"QSEARCH consistent, 8 bits: Grover's search with a (\d+)-qubit, (\d+)-gate oracle from "
                       r"consistent's machine code: x = 78 after (\d+) oracle calls", p.stderr)
         assert m, p.stderr
-        print(f"1) one binary ({sh(['file', exe], check=False).stdout.split(':', 1)[1].split(',')[0].strip()}): "
+        print(f"1) one binary ({describe(exe)}): "
               + (f"{how}, the classical search finds BYRG; " if how else "")
               + f"under qarm_exec.py QSEARCH finds BYRG with Grover's search, the oracle ({m.group(1)} qubits, "
               f"{m.group(2)} gates) built from consistent()'s machine code, {m.group(3)} oracle calls, checked")

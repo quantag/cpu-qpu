@@ -5,6 +5,7 @@
  *
  * The service runs only ISA circuits: the device's own gates on physically connected qubits. So the circuits are
  * transpiled here, by qarm_target.c: placed, routed, two-qubit blocks rewritten, in cz, rz and sx. Devices with the CZ gate set (Heron: Fez, Torino, Aachen, Marrakesh, Kingston).
+ * HTTPS: libcurl, or on Windows the system's WinHTTP (nothing to install; -DQARM_USE_CURL selects libcurl there too).
  * Built with -DQARM_NO_CURL the ibm backend is absent. */
 #include "qarm_internal.h"
 #include "qarm_isa.h"
@@ -22,7 +23,7 @@ struct qibm { int unused; };
 qibm *qibm_open(const qj *opts, int qubits, char *err, size_t errlen)
 {
     (void)opts; (void)qubits;
-    snprintf(err, errlen, "libqarm was built without libcurl (QARM_NO_CURL): no ibm backend");
+    snprintf(err, errlen, "libqarm was built without libcurl or another HTTP client (QARM_NO_CURL): no ibm backend");
     return NULL;
 }
 void qibm_close(qibm *b) { (void)b; }
@@ -34,7 +35,22 @@ int qibm_status(qibm *b, const char *id, char *e, size_t el) { (void)b; (void)id
 int qibm_results(qibm *b, const char *id, int n, uint64_t **s, char *e, size_t el) { (void)b; (void)id; (void)n; (void)s; snprintf(e, el, "no libcurl"); return -1; }
 int qibm_session(qibm *b, int open, char *e, size_t el) { (void)b; (void)open; snprintf(e, el, "no libcurl"); return 0; }
 #else
+#if defined(_WIN32) && !defined(QARM_USE_CURL)
+#define QARM_WINHTTP 1
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#include <windows.h>
+#include <winhttp.h>
+#ifdef _MSC_VER
+#pragma comment(lib, "winhttp.lib")
+#endif
+#ifndef WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY
+#define WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY 4
+#endif
+#else
 #include <curl/curl.h>
+#endif
 
 #define API_VERSION "2026-04-15"
 
@@ -44,13 +60,111 @@ struct qibm {
     qtarget t;                               /* the device as a compilation target (qarm_target.c) */
 };
 
+#ifdef QARM_WINHTTP
+/* UTF-8 to a new UTF-16 string (free it) */
+static wchar_t *wide(const char *s, int n)
+{
+    int k = MultiByteToWideChar(CP_UTF8, 0, s, n, NULL, 0);
+    wchar_t *w = (wchar_t *)calloc((size_t)k + 1, sizeof *w);
+    if (w) MultiByteToWideChar(CP_UTF8, 0, s, n, w, k);
+    return w;
+}
+
+static void winhttp_error(const char *method, const char *url, const char *step, char *err, size_t errlen)
+{
+    DWORD code = GetLastError();
+    char msg[256] = "";
+    FormatMessageA(FORMAT_MESSAGE_FROM_HMODULE | FORMAT_MESSAGE_IGNORE_INSERTS, GetModuleHandleA("winhttp.dll"), code, 0,
+                   msg, sizeof msg, NULL);
+    size_t n = strlen(msg);
+    while (n && (msg[n - 1] == '\n' || msg[n - 1] == '\r' || msg[n - 1] == '.')) msg[--n] = 0;
+    snprintf(err, errlen, "%s %s: %s failed: WinHTTP error %lu%s%s", method, url, step, (unsigned long)code,
+             n ? ": " : "", msg);
+}
+
+/* one request with WinHTTP; returns the HTTP status, or -1 (err) */
+static long http(const char *method, const char *url, const char *body, const char *type, const char *auth,
+                 const char *crn, qbuf *resp, char *err, size_t errlen)
+{
+    static HINTERNET session;
+    long status = -1;
+    HINTERNET con = NULL, req = NULL;
+    wchar_t *wurl = wide(url, -1), *wmethod = wide(method, -1), *whost = NULL, *wpath = NULL, *whead = NULL;
+    resp->n = 0;
+    if (resp->s) resp->s[0] = 0;
+    if (!session) {
+        session = WinHttpOpen(L"libqarm/1", WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, WINHTTP_NO_PROXY_NAME,
+                              WINHTTP_NO_PROXY_BYPASS, 0);
+        if (!session)                         /* before Windows 8.1: the proxy of netsh winhttp */
+            session = WinHttpOpen(L"libqarm/1", WINHTTP_ACCESS_TYPE_DEFAULT_PROXY, WINHTTP_NO_PROXY_NAME,
+                                  WINHTTP_NO_PROXY_BYPASS, 0);
+        if (!session) { winhttp_error(method, url, "WinHttpOpen", err, errlen); goto done; }
+        WinHttpSetTimeouts(session, 30000, 30000, 120000, 120000);
+    }
+    URL_COMPONENTS u;
+    memset(&u, 0, sizeof u);
+    u.dwStructSize = sizeof u;
+    u.dwHostNameLength = u.dwUrlPathLength = u.dwExtraInfoLength = (DWORD)-1;
+    if (!wurl || !wmethod || !WinHttpCrackUrl(wurl, 0, 0, &u)) { winhttp_error(method, url, "WinHttpCrackUrl", err, errlen); goto done; }
+    whost = (wchar_t *)calloc(u.dwHostNameLength + 1, sizeof *whost);
+    wpath = (wchar_t *)calloc(u.dwUrlPathLength + u.dwExtraInfoLength + 2, sizeof *wpath);
+    if (!whost || !wpath) { snprintf(err, errlen, "%s %s: out of memory", method, url); goto done; }
+    memcpy(whost, u.lpszHostName, u.dwHostNameLength * sizeof *whost);
+    if (u.dwUrlPathLength) memcpy(wpath, u.lpszUrlPath, u.dwUrlPathLength * sizeof *wpath);
+    else wpath[0] = L'/';
+    if (u.dwExtraInfoLength) memcpy(wpath + wcslen(wpath), u.lpszExtraInfo, u.dwExtraInfoLength * sizeof *wpath);
+    con = WinHttpConnect(session, whost, u.nPort, 0);
+    if (!con) { winhttp_error(method, url, "WinHttpConnect", err, errlen); goto done; }
+    req = WinHttpOpenRequest(con, wmethod, wpath, NULL, WINHTTP_NO_REFERER, WINHTTP_DEFAULT_ACCEPT_TYPES,
+                             u.nScheme == INTERNET_SCHEME_HTTPS ? WINHTTP_FLAG_SECURE : 0);
+    if (!req) { winhttp_error(method, url, "WinHttpOpenRequest", err, errlen); goto done; }
+    {
+        qbuf h = {0};
+        qb_add(&h, "Accept: application/json\r\n");
+        if (type) qb_printf(&h, "Content-Type: %s\r\n", type);
+        if (auth) qb_printf(&h, "Authorization: Bearer %s\r\n", auth);
+        if (crn) qb_printf(&h, "Service-CRN: %s\r\nIBM-API-Version: " API_VERSION "\r\n", crn);
+        whead = wide(h.s, -1);
+        qb_free(&h);
+    }
+    DWORD len = body ? (DWORD)strlen(body) : 0;
+    if (!whead || !WinHttpSendRequest(req, whead, (DWORD)-1L, body ? (LPVOID)body : WINHTTP_NO_REQUEST_DATA, len, len, 0)) {
+        winhttp_error(method, url, "sending the request", err, errlen);
+        goto done;
+    }
+    if (!WinHttpReceiveResponse(req, NULL)) { winhttp_error(method, url, "receiving the answer", err, errlen); goto done; }
+    DWORD code = 0, size = sizeof code;
+    if (!WinHttpQueryHeaders(req, WINHTTP_QUERY_STATUS_CODE | WINHTTP_QUERY_FLAG_NUMBER, WINHTTP_HEADER_NAME_BY_INDEX,
+                             &code, &size, WINHTTP_NO_HEADER_INDEX)) {
+        winhttp_error(method, url, "reading the status", err, errlen);
+        goto done;
+    }
+    for (;;) {
+        DWORD avail = 0, got = 0;
+        if (!WinHttpQueryDataAvailable(req, &avail)) { winhttp_error(method, url, "reading the answer", err, errlen); goto done; }
+        if (!avail) break;
+        char chunk[16384];
+        if (avail > sizeof chunk) avail = sizeof chunk;
+        if (!WinHttpReadData(req, chunk, avail, &got)) { winhttp_error(method, url, "reading the answer", err, errlen); goto done; }
+        if (!got) break;
+        qb_addn(resp, chunk, got);
+    }
+    status = (long)code;
+done:
+    if (req) WinHttpCloseHandle(req);
+    if (con) WinHttpCloseHandle(con);
+    free(wurl); free(wmethod); free(whost); free(wpath); free(whead);
+    if (!resp->s) qb_add(resp, "");
+    return status;
+}
+#else
 static size_t on_data(char *p, size_t size, size_t n, void *ud)
 {
     qb_addn((qbuf *)ud, p, size * n);
     return size * n;
 }
 
-/* one request; returns the HTTP status, or -1 (err) */
+/* one request with libcurl; returns the HTTP status, or -1 (err) */
 static long http(const char *method, const char *url, const char *body, const char *type, const char *auth,
                  const char *crn, qbuf *resp, char *err, size_t errlen)
 {
@@ -85,6 +199,18 @@ static long http(const char *method, const char *url, const char *body, const ch
     if (!resp->s) qb_add(resp, "");
     return status;
 }
+#endif
+
+/* percent-encoding of a form value: everything but RFC 3986's unreserved characters (as curl_easy_escape) */
+static void qb_add_escaped(qbuf *b, const char *s)
+{
+    for (const unsigned char *p = (const unsigned char *)s; *p; p++) {
+        if ((*p >= 'A' && *p <= 'Z') || (*p >= 'a' && *p <= 'z') || (*p >= '0' && *p <= '9') || strchr("-._~", *p))
+            qb_addn(b, (const char *)p, 1);
+        else
+            qb_printf(b, "%%%02X", *p);
+    }
+}
 
 /* an error message from a failed response */
 static void api_error(const char *what, long status, const qbuf *resp, char *err, size_t errlen)
@@ -101,12 +227,9 @@ static void api_error(const char *what, long status, const qbuf *resp, char *err
 static int authenticate(qibm *b, char *err, size_t errlen)
 {
     if (b->token[0] && qarm_now() < b->expiry - 120) return 1;
-    CURL *h = curl_easy_init();
-    char *key = curl_easy_escape(h, b->apikey, 0);
     qbuf body = {0}, resp = {0};
-    qb_printf(&body, "grant_type=urn%%3Aibm%%3Aparams%%3Aoauth%%3Agrant-type%%3Aapikey&apikey=%s", key);
-    curl_free(key);
-    curl_easy_cleanup(h);
+    qb_add(&body, "grant_type=urn%3Aibm%3Aparams%3Aoauth%3Agrant-type%3Aapikey&apikey=");
+    qb_add_escaped(&body, b->apikey);
     char url[600];
     snprintf(url, sizeof url, "%s/identity/token", b->iam);
     long st = http("POST", url, body.s, "application/x-www-form-urlencoded", NULL, NULL, &resp, err, errlen);

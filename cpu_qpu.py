@@ -61,7 +61,7 @@ def load_config(path):
     if not (path and os.path.exists(path)):
         return cfg
     try:
-        user = json.load(open(path))
+        user = json.load(open(path, encoding="utf-8"))
     except json.JSONDecodeError as e:
         raise SystemExit(f"{path}: not valid JSON: {e}")
     options = user.pop("options", None)
@@ -438,8 +438,8 @@ def finish(report, a, W, default_prefix, records):
     if not (a.verbose or a.report):
         return
     prefix = a.report or f"{default_prefix}.{report['entry']}.report"
-    json.dump(report, open(prefix + ".json", "w"), indent=2, default=str)
-    open(prefix + ".md", "w").write(markdown(report, W))
+    json.dump(report, open(prefix + ".json", "w", encoding="utf-8"), indent=2, default=str)
+    open(prefix + ".md", "w", encoding="utf-8").write(markdown(report, W))
     if a.verbose:
         print("-" * 60)
         print(report["verdict"])

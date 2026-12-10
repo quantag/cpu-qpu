@@ -4,7 +4,8 @@ The release tools: one command to compile a QISA program, one to run it.
 
 ## Install
 
-Each release (tag `v*`) has a tarball for Linux on x86-64 and ARM64, and a container image.
+Each release (tag `v*`) has a tarball for Linux on x86-64 and ARM64, a zip for Windows on x86-64, and a container
+image.
 
 - **The tarball** holds QEMU 10.2.4's user-mode emulators with plugin support, the QISA plugin with libqarm, the
   minimal runtime, the headers, the tools and the examples. It runs on Ubuntu 22.04+ and Debian 12+, and needs
@@ -21,6 +22,20 @@ $ qarm-run --info                   # what it found
 
 $ docker run --rm -v "$PWD:/work" ghcr.io/quantag/qarm qarm-cc hello.c -o hello
 $ docker run --rm -v "$PWD:/work" ghcr.io/quantag/qarm qarm-run ./hello
+```
+
+**Windows.** `qarm-V-windows-x86_64.zip` has `bin\qarm-cc` and `bin\qarm-run` (PowerShell scripts, with `.cmd`
+shims for `cmd.exe`), libqarm as `lib\qarm\qarm.lib`, the headers, `qarm_exec.py` and the examples. `qarm-cc` uses
+the Arm GNU Toolchain for AArch64 GNU/Linux (`aarch64-none-linux-gnu-gcc`), and `qarm-run` runs the program under
+`qarm_exec.py` (Python 3.10+, `pip install -r share\qarm\requirements.txt`). `qarm-cc --native hello.c -o hello.exe`
+builds a Windows program with libqarm instead, with clang or `cl`. There is no QEMU on Windows: x86-64 programs,
+`--minimal`, `--cpu` and `--auto` need WSL2 or the image.
+
+```
+> curl.exe -fsSLO https://github.com/quantag/cpu-qpu/releases/download/v1.4.1/qarm-v1.4.1-windows-x86_64.zip
+> tar -xf qarm-v1.4.1-windows-x86_64.zip
+> qarm-v1.4.1-windows-x86_64\bin\qarm-cc hello.c -o hello
+> qarm-v1.4.1-windows-x86_64\bin\qarm-run hello
 ```
 
 The oracle instructions (`QSEARCH`, `QMIN` and the rest of the Oracle profile) need qoracle:
