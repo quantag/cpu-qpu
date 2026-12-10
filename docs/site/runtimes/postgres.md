@@ -2,7 +2,7 @@
 
 QNative for PostgreSQL puts quantum computing into SQL. The extension, `qnative`, has libqarm built into it. A query
 such as `SELECT * FROM qcounts('h 0; cx 0 1', 1000)` runs a circuit and returns a row for each outcome with its
-count. The functions are the same as in the [Excel add-in](excel.md), with the same names, arguments and results,
+count. The functions are the same as in the [Excel add-in](excel.md) and in [JavaScript](webassembly.md), with the same names, arguments and results,
 because both are adapters of one core (`bindings/core`).
 
 ```sql

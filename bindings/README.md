@@ -60,6 +60,20 @@ q.set("QARM_BACKEND", "simulator")                                 # or "ibm" wi
 q.on_message(print)                                                # the runtime's reports
 ```
 
+## JavaScript: `js/`
+
+libqarm compiled to WebAssembly, for browsers and Node.js 18+: an ES module (`libqarm.js`, `wasi.js`) and the
+250 KB `libqarm.wasm`, with no native library and nothing to install. It has the QNative functions of Excel and
+PostgreSQL too (`q.QCOUNTS("h 0; cx 0 1", 1000)`). It has the exact and simulator backends; IBM
+Quantum and QDMI need the native library. `node bindings/js/examples/demo.mjs` runs the demo, and the documentation's
+playground runs it in the browser. Details: `js/README.md`.
+
+```js
+import { Library } from "./libqarm.js";
+const q = await Library.load();
+console.log(q.counts(2, [["h", 0], ["cx", 0, 1]], { shots: 1000 }));   // { '00': 507, '11': 493 }
+```
+
 ## C#: `csharp/`
 
 `Qarm.cs` holds the binding (P/Invoke, .NET 6 or newer) and `Program.cs` is the demo: a Bell pair, QRAND, and H2
