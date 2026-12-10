@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Releases · QNative documentation</title>
-<meta name="description" content="Releases are tagged v* on github.com/quantag/cpu-qpu. Each has a tarball for Linux on x86-64 and ARM64 (qarm-vX.Y.Z-linux-&lt;arch&gt;.tar.gz), the container image ghcr.io/quantag/qarm, and QEMU&#x27;s source (q">
+<meta name="description" content="Releases are tagged v* on github.com/quantag/cpu-qpu. Each has a tarball for Linux on x86-64 and ARM64 (qarm-vX.Y.Z-linux-&lt;arch&gt;.tar.gz), a zip for Windows (qarm-vX.Y.Z-windows-x86_64.zip, from v1.5.0">
 <link rel="stylesheet" href="../assets/style.css">
 </head>
 <body>
@@ -20,9 +20,20 @@
   <main>
     <article><h1 id="releases">Releases</h1>
 <p>Releases are tagged <code>v*</code> on github.com/quantag/cpu-qpu. Each has a tarball for Linux on x86-64 and ARM64
-(<code>qarm-vX.Y.Z-linux-&lt;arch&gt;.tar.gz</code>), the container image <code>ghcr.io/quantag/qarm</code>, and QEMU's source
-(<code>qemu-10.2.4.tar.xz</code>, for the GPL). Published ISA versions are tagged <code>isa-v*</code>. Install instructions:
+(<code>qarm-vX.Y.Z-linux-&lt;arch&gt;.tar.gz</code>), a zip for Windows (<code>qarm-vX.Y.Z-windows-x86_64.zip</code>, from v1.5.0), the Excel
+add-in alone (<code>qnative-excel-vX.Y.Z.zip</code>, from v1.5.0), the container image <code>ghcr.io/quantag/qarm</code>, and QEMU's
+source (<code>qemu-10.2.4.tar.xz</code>, for the GPL). Published ISA versions are tagged <code>isa-v*</code>. Install instructions:
 <a href="../runtimes/qarm-run.html">qarm-run and qarm-cc</a>.</p>
+<h2 id="v150-2026-12-10">v1.5.0 (2026-12-10)</h2>
+<ul>
+<li><strong>QNative for Excel:</strong> an add-in for 64-bit Excel on Windows (<code>qnative-excel-v1.5.0.zip</code>) with the worksheet
+  functions <code>QRAND</code>, <code>QCOUNTS</code>, <code>QENERGY</code>, <code>QVQE</code> and <code>QEVOLVE</code>, which also run on IBM Quantum hardware from a cell.
+  See <a href="../runtimes/excel.html">Excel add-in</a>.</li>
+<li><strong>Windows:</strong> a release zip with <code>qarm-cc</code>, <code>qarm-run</code>, libqarm and the bindings. libqarm's IBM backend uses WinHTTP,
+  MSVC builds use OpenMP, and the test suite runs on Windows in CI.</li>
+<li><strong>libqarm as a shared library</strong> with bindings for Python, C# and Rust. See <a href="../runtimes/libqarm.html">libqarm</a>.</li>
+</ul>
+<p>The ISA is unchanged (1.4).</p>
 <h2 id="v141-2026-12-02">v1.4.1 (2026-12-02)</h2>
 <p>A fix to the launcher only: <code>qarm-run --info</code> and <code>--version</code> reported "QISA 1.1" in every release since 1.2,
 because the version was written into the script by hand. <code>install.sh</code> now fills it in from <code>include/qarm_isa.h</code>,
@@ -153,7 +164,7 @@ the exact sparse simulator.</p></article>
     <footer>Copyright 2026 Quantag IT Solutions GmbH · Apache License 2.0 ·
       <a href="https://github.com/quantag/cpu-qpu/blob/main/docs/site/reference/releases.md" target="_blank" rel="noopener">Source of this page</a></footer>
   </main>
-  <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li><a href="#v141-2026-12-02">v1.4.1 (2026-12-02)</a></li><li><a href="#v140-2026-12-02-qisa-14">v1.4.0 (2026-12-02), QISA 1.4</a></li><li><a href="#v130-2026-11-29-qisa-13">v1.3.0 (2026-11-29), QISA 1.3</a></li><li><a href="#the-isa-versions">The ISA versions</a></li></ul></nav>
+  <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li><a href="#v150-2026-12-10">v1.5.0 (2026-12-10)</a></li><li><a href="#v141-2026-12-02">v1.4.1 (2026-12-02)</a></li><li><a href="#v140-2026-12-02-qisa-14">v1.4.0 (2026-12-02), QISA 1.4</a></li><li><a href="#v130-2026-11-29-qisa-13">v1.3.0 (2026-11-29), QISA 1.3</a></li><li><a href="#the-isa-versions">The ISA versions</a></li></ul></nav>
 </div>
 <script>window.QDOCS_ROOT = "../";</script>
 <script src="../assets/search-index.js"></script>

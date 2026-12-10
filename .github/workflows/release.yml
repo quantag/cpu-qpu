@@ -37,6 +37,11 @@ jobs:
           cat > notes.md <<EOT
           Q-ARM $v: run AArch64 and x86-64 programs with quantum instructions (Q-ARM ISA $isa).
 
+          **Excel** (64-bit, Windows): download \`qnative-excel-$v.zip\` below, unzip it, unblock \`qnative.xll\`
+          (right-click, Properties, Unblock) and add it in Excel (File > Options > Add-ins > Go > Browse). Quantum
+          functions in cells, also on IBM Quantum hardware: \`=QCOUNTS("h 0; cx 0 1", 1000, "ibm")\`. See
+          https://quantag.github.io/cpu-qpu/runtimes/excel.html
+
           **Linux** (Ubuntu 22.04+, Debian 12+; needs libglib2.0-0, libcurl4, libgomp1):
           \`\`\`
           curl -fsSL https://github.com/quantag/cpu-qpu/releases/download/$v/qarm-$v-linux-\$(uname -m).tar.gz | tar xz
@@ -61,4 +66,4 @@ jobs:
           EOT
           if [ -f "src/docs/releases/$v.md" ]; then printf '\n' >> notes.md; cat "src/docs/releases/$v.md" >> notes.md; fi
           gh release create "$v" --repo "${{ github.repository }}" --title "Q-ARM $v" --notes-file notes.md \
-            dist/qarm-* dist/qemu-10.2.4.tar.xz
+            dist/qarm-* dist/qnative-excel-* dist/qemu-10.2.4.tar.xz

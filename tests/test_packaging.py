@@ -28,8 +28,16 @@ def windows_zip(d):
     isa = ".".join(re.search(rf"#define QARM_ISA_VERSION_{k} (\d+)", hdr).group(1) for k in ("MAJOR", "MINOR"))
     out = os.path.join(d, "dist")
     lib = win and shutil.which("cmake") is not None
-    z = sh([sys.executable, os.path.join(PK, "build_windows.py"), "--out", out, "--version", "test"]
-           + ([] if lib else ["--no-lib"])).stdout.strip().splitlines()[-1]
+    built = sh([sys.executable, os.path.join(PK, "build_windows.py"), "--out", out, "--version", "test"]
+               + ([] if lib else ["--no-lib"])).stdout.strip().splitlines()
+    z = next(p for p in built if os.path.basename(p).startswith("qarm-"))
+    import zipfile
+    if lib:                                  # the Excel download: the add-in, the workbook, how to load it
+        ez = next(p for p in built if os.path.basename(p).startswith("qnative-excel-"))
+        got = sorted(zipfile.ZipFile(ez).namelist())
+        assert got == ["qnative-excel-test/" + f for f in ("QNative-demo.xlsx", "README.md", "config.example.json",
+                                                           "qnative.xll")], got
+        assert os.path.exists(ez + ".sha256")
     import zipfile
     names = zipfile.ZipFile(z).namelist()
     top = "qarm-test-windows-x86_64/"

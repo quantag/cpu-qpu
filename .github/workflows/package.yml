@@ -83,11 +83,16 @@ jobs:
         shell: bash
         run: |
           python packaging/build_windows.py --out dist --version "${{ inputs.version }}"
-          if unzip -l dist/*.zip | grep -E '__pycache__|\.pyc$'; then echo "Python bytecode in the zip"; exit 1; fi
+          for z in dist/*.zip; do
+            if unzip -l "$z" | grep -E '__pycache__|\.pyc$'; then echo "Python bytecode in $z"; exit 1; fi
+          done
+          unzip -l dist/qnative-excel-*.zip | grep -q "/qnative.xll" || { echo "no qnative.xll in the Excel zip"; exit 1; }
       - uses: actions/upload-artifact@v6
         with:
           name: tarball-windows-x86_64
-          path: dist/qarm-*
+          path: |
+            dist/qarm-*
+            dist/qnative-excel-*
   image:
     needs: tarball
     strategy:

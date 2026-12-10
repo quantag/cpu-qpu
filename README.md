@@ -147,7 +147,9 @@ cd bindings/rust && QARM_LIB_DIR=../../build/libqarm cargo run --example demo
 See [libqarm](https://quantag.github.io/cpu-qpu/runtimes/libqarm.html) and [bindings/README.md](bindings/README.md).
 
 In Excel (64-bit, Windows), the add-in `qnative.xll` puts the same runtime in worksheet cells: `=QRAND()`,
-`=QCOUNTS("h 0; cx 0 1", 1000)`, `=QVQE(...)`. It comes with a demo workbook; see
+`=QCOUNTS("h 0; cx 0 1", 1000)`, `=QVQE(...)`, also on IBM Quantum hardware from a cell:
+`=QCOUNTS("h 0; cx 0 1", 1000, "ibm")`. Download `qnative-excel-*.zip` from the
+[latest release](https://github.com/quantag/cpu-qpu/releases/latest); it comes with a demo workbook. See
 [Excel add-in](https://quantag.github.io/cpu-qpu/runtimes/excel.html).
 
 ### 3. Quantum speedups without quantum code

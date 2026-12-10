@@ -18,6 +18,9 @@
     share\\qarm\\                        qarm_exec.py and its modules, tools\\, examples\\, the conformance program
     share\\doc\\qarm\\                   the specification, the runtime guide, LICENSE, NOTICE
 
+With libqarm it also writes qnative-excel-V.zip: the Excel add-in (qnative.xll), its demo workbook, README.md and
+config.example.json, for Excel users who need nothing else.
+
 Runs on Windows with CMake and Visual Studio's C compiler (cl). --no-lib leaves libqarm out (any OS: for checking
 the layout). QEMU, and so x86-64 programs, --minimal, --cpu and the QArmAuto pass, are Linux-only: on Windows
 those run in WSL2 or the container image."""
@@ -148,10 +151,19 @@ def main():
                 for f in sorted(files):
                     full = os.path.join(base, f)
                     z.write(full, os.path.relpath(full, work).replace(os.sep, "/"))
-    digest = hashlib.sha256(open(zpath, "rb").read()).hexdigest()
-    with open(zpath + ".sha256", "w", newline="\n") as o:
-        o.write(f"{digest}  {name}.zip\n")
-    print(zpath)
+        outputs = [zpath]
+        if not a.no_lib:                          # the Excel add-in alone: what an Excel user downloads
+            ename = f"qnative-excel-{version}"
+            epath = os.path.join(a.out, ename + ".zip")
+            with zipfile.ZipFile(epath, "w", zipfile.ZIP_DEFLATED) as z:
+                for f in sorted(os.listdir(excel)):
+                    z.write(os.path.join(excel, f), f"{ename}/{f}")
+            outputs.append(epath)
+    for path in outputs:
+        digest = hashlib.sha256(open(path, "rb").read()).hexdigest()
+        with open(path + ".sha256", "w", newline="\n") as o:
+            o.write(f"{digest}  {os.path.basename(path)}\n")
+    print("\n".join(outputs))
 
 
 if __name__ == "__main__":

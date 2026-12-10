@@ -1,9 +1,21 @@
 # Releases
 
 Releases are tagged `v*` on github.com/quantag/cpu-qpu. Each has a tarball for Linux on x86-64 and ARM64
-(`qarm-vX.Y.Z-linux-<arch>.tar.gz`), the container image `ghcr.io/quantag/qarm`, and QEMU's source
-(`qemu-10.2.4.tar.xz`, for the GPL). Published ISA versions are tagged `isa-v*`. Install instructions:
+(`qarm-vX.Y.Z-linux-<arch>.tar.gz`), a zip for Windows (`qarm-vX.Y.Z-windows-x86_64.zip`, from v1.5.0), the Excel
+add-in alone (`qnative-excel-vX.Y.Z.zip`, from v1.5.0), the container image `ghcr.io/quantag/qarm`, and QEMU's
+source (`qemu-10.2.4.tar.xz`, for the GPL). Published ISA versions are tagged `isa-v*`. Install instructions:
 [qarm-run and qarm-cc](../runtimes/qarm-run.md).
+
+## v1.5.0 (2026-12-10)
+
+- **QNative for Excel:** an add-in for 64-bit Excel on Windows (`qnative-excel-v1.5.0.zip`) with the worksheet
+  functions `QRAND`, `QCOUNTS`, `QENERGY`, `QVQE` and `QEVOLVE`, which also run on IBM Quantum hardware from a cell.
+  See [Excel add-in](../runtimes/excel.md).
+- **Windows:** a release zip with `qarm-cc`, `qarm-run`, libqarm and the bindings. libqarm's IBM backend uses WinHTTP,
+  MSVC builds use OpenMP, and the test suite runs on Windows in CI.
+- **libqarm as a shared library** with bindings for Python, C# and Rust. See [libqarm](../runtimes/libqarm.md).
+
+The ISA is unchanged (1.4).
 
 ## v1.4.1 (2026-12-02)
 

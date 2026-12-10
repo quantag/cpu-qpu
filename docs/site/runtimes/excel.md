@@ -46,8 +46,9 @@ this computer by default, and only a cell that says `ibm` or `qdmi` sends work t
 
 The add-in needs 64-bit Excel on Windows: Excel 2010 or newer, and Microsoft 365, which is 64-bit by default.
 
-1. Take `qnative.xll` and `QNative-demo.xlsx` from the `excel` folder of a release's Windows zip, or build the add-in
-   (below).
+1. Download `qnative-excel-vX.Y.Z.zip` from the
+   [latest release](https://github.com/quantag/cpu-qpu/releases/latest) and unzip it. It holds `qnative.xll`,
+   `QNative-demo.xlsx`, `README.md` and `config.example.json`. You can also build the add-in yourself (below).
 2. If the file was downloaded, unblock it: right-click `qnative.xll`, choose **Properties**, tick **Unblock** and press
    **OK**. Excel does not load add-ins that Windows has marked as coming from the internet.
 3. In Excel, go to **File > Options > Add-ins > Manage: Excel Add-ins > Go > Browse**, and choose `qnative.xll`. The
