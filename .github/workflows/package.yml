@@ -83,10 +83,18 @@ jobs:
         shell: bash
         run: |
           python packaging/build_windows.py --out dist --version "${{ inputs.version }}"
-          for z in dist/*.zip; do
-            if unzip -l "$z" | grep -E '__pycache__|\.pyc$'; then echo "Python bytecode in $z"; exit 1; fi
-          done
-          unzip -l dist/qnative-excel-*.zip | grep -q "/qnative.xll" || { echo "no qnative.xll in the Excel zip"; exit 1; }
+          python - <<'EOF'
+          import glob, sys, zipfile
+          for z in glob.glob("dist/*.zip"):
+              names = zipfile.ZipFile(z).namelist()
+              bad = [n for n in names if "__pycache__" in n or n.endswith(".pyc")]
+              if bad:
+                  sys.exit(f"Python bytecode in {z}: {bad[:3]}")
+              print(z, len(names), "files")
+          excel = glob.glob("dist/qnative-excel-*.zip")
+          if len(excel) != 1 or not any(n.endswith("/qnative.xll") for n in zipfile.ZipFile(excel[0]).namelist()):
+              sys.exit(f"no qnative.xll in the Excel zip: {excel}")
+          EOF
       - uses: actions/upload-artifact@v6
         with:
           name: tarball-windows-x86_64
