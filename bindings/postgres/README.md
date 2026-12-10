@@ -19,8 +19,8 @@ SQL does not mind the case of a name, so `SELECT QRAND()` works as in Excel.
 
 ## Install
 
-There are no ready-made packages yet: build it on the server, for the PostgreSQL that runs there. You need CMake, a
-C compiler and the server's headers (Debian and Ubuntu: `postgresql-server-dev-NN`).
+There are no ready-made packages yet: build it on the server, for the PostgreSQL that runs there. On Linux you need
+CMake, a C compiler and the server's headers (Debian and Ubuntu: `postgresql-server-dev-NN`).
 
 ```
 cmake -S bindings/postgres -B build/postgres -DCMAKE_BUILD_TYPE=Release
@@ -29,8 +29,18 @@ sudo cmake --install build/postgres
 ```
 
 That puts `qnative.so` into PostgreSQL's library directory, and `qnative.control` and `qnative--1.0.sql` into its
-`extension` directory (`pg_config` says where; `-DPG_CONFIG=/path/to/pg_config` chooses another PostgreSQL). Then,
-once in each database, as a superuser:
+`extension` directory (`pg_config` says where; `-DPG_CONFIG=/path/to/pg_config` chooses another PostgreSQL).
+
+On Windows, for the PostgreSQL of the installer (it has the headers and `postgres.lib`), in an "x64 Native Tools
+Command Prompt for VS" run as an administrator:
+
+```
+cmake -S bindings\postgres -B build\postgres -DPG_CONFIG="C:\Program Files\PostgreSQL\17\bin\pg_config.exe"
+cmake --build build\postgres --config Release
+cmake --install build\postgres --config Release
+```
+
+Then, once in each database, as a superuser:
 
 ```sql
 CREATE EXTENSION qnative;
@@ -127,7 +137,8 @@ operating-system user only, since it holds the API key.
   with one job.
 - **`qvqe` needs its `iterations`** on `ibm` and `qdmi`, where each step of the optimizer is a job.
 - On `exact` and `simulator`, a circuit has up to 24 qubits.
-- Linux. The build file has what macOS needs, but that is not tested; Windows is not built yet.
+- Linux, and Windows (64-bit, built with Visual Studio). The build file has what macOS needs, but that is not
+  tested.
 
 ## Files
 
