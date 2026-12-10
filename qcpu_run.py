@@ -60,7 +60,7 @@ def load_oracle(qasm):
     info_path = (stem or qasm[:-5]) + ".json"
     if not os.path.exists(info_path):
         raise Error(f"{info_path}: not found; export the oracle with qcpucc --qcpu-mode qoracle --qcpu-export DIR")
-    info = next((x for x in json.load(open(info_path)) if x["form"] == "phase"), None)
+    info = next((x for x in json.load(open(info_path, encoding="utf-8")) if x["form"] == "phase"), None)
     if info is None or not stem:
         raise Error(f"{qasm}: give the phase oracle (NAME_phase.qasm), written for a function with a one-bit result")
     ins = [r for r in info["registers"] if r["role"] == "input"]
@@ -221,7 +221,7 @@ def main(argv=None):
         return 1
     report(r)
     if a.save:
-        json.dump(r, open(a.save, "w"), indent=2)
+        json.dump(r, open(a.save, "w", encoding="utf-8"), indent=2)
     return 0
 
 

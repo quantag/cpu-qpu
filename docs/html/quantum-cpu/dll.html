@@ -67,8 +67,9 @@ squares           = 0 1 4 9 16 25 36 49
 </code></pre>
 <p><code>main_qpu</code> makes 35 calls to the quantum machine in about 0.2 seconds. The library is about 1.8 MB: for AArch64
 code, 148,000 gates per cycle on 25,504 qubits.</p>
-<p><strong>Windows</strong></p>
-<pre><code class="language-powershell">python ..\..\qpu_dll.py mathlib.c --header mathlib.h -o mathlib_qpu.dll    # also writes mathlib_qpu.lib
+<p><strong>Windows</strong> (tested natively in CI: <code>tests/test_dll.py</code>)</p>
+<pre><code class="language-powershell">.\build.ps1 -Run                   # mathlib_qpu.dll, main_qpu.exe, main_cpu.exe, and run (-Arch x86_64, -Clean)
+python ..\..\qpu_dll.py mathlib.c --header mathlib.h -o mathlib_qpu.dll    # also writes mathlib_qpu.lib
 clang -I ..\..\runtime main.c mathlib_qpu.lib -o main.exe                   # or gcc ... mathlib_qpu.dll, or cl
 .\main.exe
 </code></pre>

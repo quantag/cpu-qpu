@@ -71,7 +71,7 @@ def take_annotation(text):
 
 def parse_header(path):
     """Function prototypes of the header: [(name, return type, [Param])]."""
-    src = open(path).read()
+    src = open(path, encoding="utf-8").read()
     src = re.sub(r"/\*.*?\*/", " ", src, flags=re.S)
     src = re.sub(r"//[^\n]*", " ", src)
     src = re.sub(r"^\s*#[^\n]*(\\\n[^\n]*)*", " ", src, flags=re.M)        # preprocessor lines
@@ -348,7 +348,7 @@ def main():
     includes = [os.path.join(ROOT, "runtime"), os.path.dirname(os.path.abspath(a.header))]
     with tempfile.TemporaryDirectory() as d:
         gen = os.path.splitext(out)[0] + ".gen.c" if a.keep else os.path.join(d, "library.c")
-        open(gen, "w").write(src)
+        open(gen, "w", encoding="utf-8").write(src)
         native_src = []
         if from_c:                      # the same source for the host, with the exported names prefixed
             native_src = [a.source]

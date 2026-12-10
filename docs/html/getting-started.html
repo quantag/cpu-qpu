@@ -92,8 +92,13 @@ py -m venv .venv; .venv\Scripts\Activate.ps1             # if blocked: Set-Execu
 pip install -r requirements.txt
 </code></pre>
 <p>For gcc on Windows, use the Arm GNU Toolchain, "AArch64 bare-metal (aarch64-none-elf)", from
-developer.arm.com, and add its <code>bin</code> folder to <code>PATH</code>. Alternatively, <code>wsl --install -d Ubuntu</code> and follow the
-Linux steps. In PowerShell, quote a pointer argument as <code>'&amp;0'</code>; in <code>cmd.exe</code> as <code>"&amp;0"</code>.</p>
+developer.arm.com, and add its <code>bin</code> folder to <code>PATH</code>. For QISA programs under <code>qarm_exec.py</code>, which link the C
+library, take its "AArch64 GNU/Linux (aarch64-none-linux-gnu)" package instead: its glibc sysroot is built in. In
+PowerShell, quote a pointer argument as <code>'&amp;0'</code>; in <code>cmd.exe</code> as <code>"&amp;0"</code>.</p>
+<p>Natively on Windows (all of it in CI): the quantum CPU on all four architectures, <code>qcpucc</code>, QPU libraries as <code>.dll</code>
+files, QISA programs under <code>qarm_exec.py</code>, and libqarm (MSVC or clang) with its <code>exact</code>, <code>simulator</code>, <code>ibm</code> (over
+WinHTTP, nothing to install) and <code>qdmi</code> backends and OpenMP. QEMU's user mode, and with it x86-64 QISA programs and
+the QArmAuto pass, needs Linux: <code>wsl --install -d Ubuntu</code> and follow the Linux steps, or use the container image.</p>
 <p><code>requirements.txt</code> installs Qiskit 2, Qiskit Aer, qiskit-ibm-runtime, Unicorn (the CPU reference and
 <code>qarm_exec.py</code>'s emulator), LIEF, Capstone, and qoracle from GitHub. Optional extras: PySCF for
 <code>tools/qarm_molecule.py</code>, CUDA-Q for the <code>cudaq</code> backend.</p>

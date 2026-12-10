@@ -105,8 +105,14 @@ pip install -r requirements.txt
 ```
 
 For gcc on Windows, use the Arm GNU Toolchain, "AArch64 bare-metal (aarch64-none-elf)", from
-developer.arm.com, and add its `bin` folder to `PATH`. Alternatively, `wsl --install -d Ubuntu` and follow the
-Linux steps. In PowerShell, quote a pointer argument as `'&0'`; in `cmd.exe` as `"&0"`.
+developer.arm.com, and add its `bin` folder to `PATH`. For QISA programs under `qarm_exec.py`, which link the C
+library, take its "AArch64 GNU/Linux (aarch64-none-linux-gnu)" package instead: its glibc sysroot is built in. In
+PowerShell, quote a pointer argument as `'&0'`; in `cmd.exe` as `"&0"`.
+
+Natively on Windows (all of it in CI): the quantum CPU on all four architectures, `qcpucc`, QPU libraries as `.dll`
+files, QISA programs under `qarm_exec.py`, and libqarm (MSVC or clang) with its `exact`, `simulator`, `ibm` (over
+WinHTTP, nothing to install) and `qdmi` backends and OpenMP. QEMU's user mode, and with it x86-64 QISA programs and
+the QArmAuto pass, needs Linux: `wsl --install -d Ubuntu` and follow the Linux steps, or use the container image.
 
 `requirements.txt` installs Qiskit 2, Qiskit Aer, qiskit-ibm-runtime, Unicorn (the CPU reference and
 `qarm_exec.py`'s emulator), LIEF, Capstone, and qoracle from GitHub. Optional extras: PySCF for

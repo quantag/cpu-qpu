@@ -16,10 +16,12 @@ $ QARM_CONFIG=config.json QARM_BACKEND=simulator ./h2_vqe
 ```
 
 With CMake: `cmake -S runtime/libqarm -B build/libqarm && cmake --build build/libqarm`, then link the `qarm`
-target (it defines `QARM_RUNTIME`). OpenMP is turned on when the compiler has OpenMP 3.0.
+target (it defines `QARM_RUNTIME`). OpenMP is turned on when the compiler has OpenMP 3.0; with MSVC (Visual Studio
+2019 16.9 and newer) it is `/openmp:llvm`, which needs `libomp140.x86_64.dll` from Visual Studio or its redistributable.
 
-- **Without libcurl**, add `-DQARM_NO_CURL`: the `ibm` backend is then absent, and `qdmi` still works. That is the
-  default on Windows.
+- **Without libcurl**, add `-DQARM_NO_CURL`: the `ibm` backend is then absent, and `qdmi` still works.
+- **On Windows** the `ibm` backend uses WinHTTP, part of Windows: link `winhttp` (CMake does). `-DQARM_USE_CURL`
+  selects libcurl there instead.
 - **`qdmi`** needs nothing at build time (`-ldl` on Linux before glibc 2.34).
 
 ## Environment

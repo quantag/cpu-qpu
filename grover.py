@@ -259,7 +259,7 @@ def main():
     if a.json:
         json.dump(dict(predicate=prog["entry"], bits=n, solutions=sols, cycles=T, W=W, qubits=m.n,
                        gates_per_U=len(m.g), toffoli_per_U=cnt.get("ccx", 0), uncompute=not a.no_uncompute,
-                       seed=a.seed, results=results), open(a.json, "w"), indent=1)
+                       seed=a.seed, results=results), open(a.json, "w", encoding="utf-8"), indent=1)
     sys.exit(0 if ok or a.no_uncompute else 1)
 
 
