@@ -105,22 +105,15 @@ jobs:
         run: |
           cmake -S runtime/libqarm -B build/libqarm | tee cmake.txt
           cmake --build build/libqarm --config Release
-      - name: libqarm on Windows - WinHTTP (MSVC), and OpenMP with clang and Ninja; h2_vqe runs on both
+      - name: libqarm on Windows - WinHTTP and OpenMP with MSVC (/openmp:llvm); h2_vqe runs on 4 threads
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
           if (-not (Select-String -Path cmake.txt -Pattern "ibm backend over WinHTTP" -Quiet)) { throw "no WinHTTP" }
-          .\build\libqarm\Release\h2_vqe.exe
-          if ($LASTEXITCODE) { throw "h2_vqe (MSVC) failed" }
-          cmake -S runtime/libqarm -B build/libqarm-clang -G Ninja -DCMAKE_C_COMPILER=clang -DCMAKE_BUILD_TYPE=Release | Tee-Object cmake-clang.txt
-          cmake --build build/libqarm-clang
-          if ($LASTEXITCODE) { throw "clang build failed" }
-          if (-not (Select-String -Path cmake-clang.txt -Pattern "state vector runs on all cores" -Quiet)) { throw "no OpenMP with clang" }
-          if (-not (Select-String -Path cmake-clang.txt -Pattern "ibm backend over WinHTTP" -Quiet)) { throw "no WinHTTP with clang" }
+          if (-not (Select-String -Path cmake.txt -Pattern "MSVC /openmp:llvm\): the state vector runs on all cores" -Quiet)) { throw "no OpenMP with MSVC" }
           $env:OMP_NUM_THREADS = "4"
-          $env:Path += ";C:\Program Files\LLVM\bin"        # libomp.dll
-          .\build\libqarm-clang\h2_vqe.exe
-          if ($LASTEXITCODE) { throw "h2_vqe (clang, OpenMP) failed" }
+          .\build\libqarm\Release\h2_vqe.exe
+          if ($LASTEXITCODE) { throw "h2_vqe failed" }
       - name: Windows - QPU libraries (test_dll), the C programs on all four architectures, RISC-V and random programs
         if: runner.os == 'Windows'
         shell: bash

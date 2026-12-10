@@ -36,7 +36,9 @@ else()
     message(STATUS "libqarm: libcurl not found: no ibm backend (exact, simulator and qdmi)")
   endif()
 endif()
-if(NOT WIN32)
+if(WIN32)
+  target_compile_definitions(qarm PRIVATE _CRT_SECURE_NO_WARNINGS)   # getenv, fopen, ... are what the code means
+else()
   target_link_libraries(qarm PUBLIC m ${CMAKE_DL_LIBS})   # dl: the qdmi backend loads a QDMI driver at run time
 endif()
 # the state vector's passes on all cores (include/qarm_sv.h): OpenMP when the compiler has it, else serial
@@ -50,20 +52,15 @@ if(QARM_OPENMP)
     include(CheckCSourceCompiles)
     set(CMAKE_REQUIRED_FLAGS "/openmp:llvm")
     check_c_source_compiles("
-#define P(N) _Pragma(\"omp parallel for schedule(static) if((N) >= 64)\")
-int main(void) { static double v[100]; long N = 100; P(N) for (long b = 0; b < N; b++) v[b] = (double)b; return 0; }"
+#define P(N) _Pragma(\"omp parallel for schedule(static) reduction(+:s) if((N) >= 64)\")
+int main(void) { static double v[100]; double s = 0; long N = 100, b; P(N) for (b = 0; b < N; b++) s += v[b]; return (int)s; }"
       QARM_MSVC_OPENMP_LLVM)
     if(QARM_MSVC_OPENMP_LLVM)
       target_compile_options(qarm PUBLIC $<$<COMPILE_LANGUAGE:C>:/openmp:llvm>)
       message(STATUS "libqarm: OpenMP (MSVC /openmp:llvm): the state vector runs on all cores")
       set(qarm_msvc_omp ON)
     else()
-      check_c_source_compiles("
-#define P(N) _Pragma(\"omp parallel for schedule(static) if((N) >= 64)\")
-int main(void) { static double v[100]; long N = 100, b; P(N) for (b = 0; b < N; b++) v[b] = (double)b; return 0; }"
-        QARM_MSVC_OPENMP_LLVM_OUTSIDE)
-      message(STATUS "libqarm: MSVC's /openmp:llvm does not take the state vector's loops: it runs on one core "
-                     "(for all cores, configure with clang: -G Ninja -DCMAKE_C_COMPILER=clang)")
+      message(STATUS "libqarm: MSVC without /openmp:llvm (Visual Studio 2019 16.9+): the state vector runs on one core")
     endif()
     unset(CMAKE_REQUIRED_FLAGS)
   endif()
