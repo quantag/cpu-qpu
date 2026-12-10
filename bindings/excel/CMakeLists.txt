@@ -2,7 +2,7 @@
 # Copyright 2026 Quantag IT Solutions GmbH
 #
 # QNative for Excel: qnative.xll, an add-in of worksheet functions (QRAND, QCOUNTS, QENERGY, QVQE, QEVOLVE) with
-# libqarm linked into it.
+# libqarm linked into it: the Excel adapter (qnative_xll.c) of the QNative functions (../core/qnative_core.c).
 #   cmake -S bindings/excel -B build/excel && cmake --build build/excel --config Release
 # Windows, 64-bit (as 64-bit Excel): one file, with the C runtime linked statically and without OpenMP, so the
 # add-in needs only DLLs that are part of Windows. Elsewhere the same code is built to test it with mock_excel, a
@@ -17,7 +17,8 @@ set(QARM_SHARED OFF CACHE BOOL "" FORCE)
 set(QARM_OPENMP OFF CACHE BOOL "" FORCE)             # no OpenMP runtime library to carry beside the add-in
 add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/../../runtime/libqarm libqarm)
 
-add_library(qnative_xll MODULE qnative_xll.c)
+add_library(qnative_xll MODULE qnative_xll.c ../core/qnative_core.c)
+target_include_directories(qnative_xll PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../core)
 set_target_properties(qnative_xll PROPERTIES OUTPUT_NAME qnative PREFIX "" SUFFIX ".xll" C_STANDARD 99
                       C_VISIBILITY_PRESET hidden)
 target_link_libraries(qnative_xll PRIVATE qarm)

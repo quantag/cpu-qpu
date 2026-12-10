@@ -158,6 +158,9 @@ In Excel (64-bit, Windows), the add-in `qnative.xll` puts the same runtime in wo
 `=QCOUNTS("h 0; cx 0 1", 1000, "ibm")`. [Download it](https://github.com/quantag/cpu-qpu/releases/latest/download/qnative-excel.zip) (`qnative-excel.zip`, from the latest release); it comes with a demo workbook. See
 [Excel add-in](https://quantag.github.io/cpu-qpu/runtimes/excel.html).
 
+In PostgreSQL, the extension `qnative` has the same functions in SQL: `SELECT * FROM qcounts('h 0; cx 0 1', 1000)`,
+`SELECT * FROM qvqe(...)`. See [PostgreSQL extension](https://quantag.github.io/cpu-qpu/runtimes/postgres.html).
+
 ### 3. Quantum speedups without quantum code
 
 **QArmAuto** finds search, minimum, count and sum loops in plain C and turns them into QISA instructions. Mark the
@@ -299,7 +302,7 @@ The full list, and the conformance program for QISA runtimes, are in
 | `examples/`, `examples/qarm/` | quantum-CPU programs; QISA programs |
 | `qarm_exec.py`, `runtime/qemu/`, `runtime/libqarm/`, `runtime/minimal/` | the QISA runtimes: Python, QEMU plugin, C library, a 200-line reference runtime |
 | `compiler/` | QArmAuto, the LLVM pass |
-| `bindings/` | libqarm for Python, C#, Rust and JavaScript (WebAssembly); the Excel add-in (`bindings/excel`) |
+| `bindings/` | libqarm for Python, C#, Rust and JavaScript (WebAssembly, `bindings/js`); the QNative functions (`bindings/core`) in Excel (`bindings/excel`) and PostgreSQL (`bindings/postgres`) |
 | `cpu_qpu.py`, `grover.py`, `shor.py`, `qcpucc.py`, `qcpu_run.py`, `qpu_dll.py`, `qcpu/` | the quantum CPU and its tools |
 | `tools/` | `qarm_patch.py`, `qarm_molecule.py`, the oracle helper, the documentation builder |
 | `docs/site/` | the documentation's sources; `docs/html/` is the built site |

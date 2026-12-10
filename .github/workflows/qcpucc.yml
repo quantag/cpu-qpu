@@ -24,6 +24,10 @@ jobs:
         run: |
           sudo apt-get update -q && sudo apt-get install -y -q clang llvm cmake libcurl4-openssl-dev
           if [ "$(uname -m)" = x86_64 ]; then sudo apt-get install -y -q gcc-aarch64-linux-gnu libc6-dev-arm64-cross qemu-user; fi
+          # PostgreSQL's server headers, for the version that is installed (test_postgres)
+          v=$(ls /usr/lib/postgresql 2>/dev/null | sort -n | tail -1)
+          if [ -n "$v" ]; then sudo apt-get install -y -q postgresql-server-dev-$v; else sudo apt-get install -y -q postgresql postgresql-server-dev-all; fi \
+            || echo "no PostgreSQL headers: test_postgres will say skipped"
       - name: Python packages
         run: python -m pip install unicorn lief capstone numpy openpyxl "qoracle @ git+https://github.com/quantag/qoracle.git"
       - name: Qiskit (Windows; test_libqarm's ibm backend over WinHTTP against the mock of IBM's REST API)
@@ -100,6 +104,9 @@ jobs:
         run: python -m tests.test_libqarm_shared
       - name: test_excel_xll (the Excel add-in under a stand-in for Excel; its demo workbook's formulas)
         run: python -m tests.test_excel_xll
+      - name: test_postgres (the PostgreSQL extension on a real server; the same numbers as the Excel add-in)
+        if: runner.os == 'Linux'
+        run: QNATIVE_PG_INSTALL=1 python -m tests.test_postgres
       - name: test_qarm_molecule (QGRAD, L-BFGS, LiH; the generator and Aer in the job below)
         run: python -m tests.test_qarm_molecule
       - name: test_qdmi (libqarm's qdmi backend through QDMI's example driver; .dll and .exe on Windows)

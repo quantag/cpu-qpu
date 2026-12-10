@@ -46,6 +46,7 @@ def windows_zip(d):
               "share/doc/qarm/LICENSE", "README.txt", "include/qarm/qarm_lib.h", "share/qarm/bindings/README.md",
               "share/qarm/bindings/python/libqarm.py", "share/qarm/bindings/csharp/Qarm.cs",
               "share/qarm/bindings/rust/src/lib.rs", "share/qarm/bindings/excel/qnative_xll.c",
+              "share/qarm/bindings/core/qnative_core.c", "share/qarm/bindings/postgres/qnative_pg.c",
               "excel/QNative-demo.xlsx", "excel/README.md", "excel/config.example.json")
               + (("lib/qarm/qarm.lib", "lib/qarm/qarm.dll", "lib/qarm/qarm_imp.lib", "excel/qnative.xll") if lib else ())):
         assert top + f in names, (f, names)

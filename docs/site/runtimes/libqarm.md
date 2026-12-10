@@ -78,6 +78,13 @@ binding's checks in Node.js.
 worksheet functions such as `=QRAND()`, `=QCOUNTS("h 0; cx 0 1", 1000)` and `=QVQE(...)`. See
 [Excel add-in](excel.md).
 
+## In PostgreSQL
+
+`bindings/postgres` builds the extension `qnative`: the same functions in SQL, such as
+`SELECT * FROM qcounts('h 0; cx 0 1', 1000)`. The Excel add-in and the extension are two adapters of one core,
+`bindings/core`, so a function has the same name, arguments and results in both. See
+[PostgreSQL extension](postgres.md).
+
 ## Sources
 
 | File | Contents |

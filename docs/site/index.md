@@ -131,7 +131,7 @@ ordinary programs that are ready for quantum hardware, run correctly without it,
   [Export and search](quantum-cpu/export-and-search.md) · [qcpu_run.py](quantum-cpu/qcpu-run.md) ·
   [QPU libraries](quantum-cpu/dll.md)
 - **Runtimes:** [Overview](runtimes/overview.md) · [qarm-run](runtimes/qarm-run.md) ·
-  [qarm_exec.py](runtimes/qarm-exec.md) · [QEMU](runtimes/qemu.md) · [libqarm](runtimes/libqarm.md) · [Excel add-in](runtimes/excel.md) ·
+  [qarm_exec.py](runtimes/qarm-exec.md) · [QEMU](runtimes/qemu.md) · [libqarm](runtimes/libqarm.md) · [Excel add-in](runtimes/excel.md) · [PostgreSQL extension](runtimes/postgres.md) ·
   [Backends](runtimes/backends.md) · [Device compiler](runtimes/transpiler.md) ·
   [Writing a runtime](runtimes/writing-a-runtime.md)
 - **Reference:** [ISA 1.4](reference/isa.md) · [C API](reference/c-api.md) · [CLI](reference/cli.md) ·

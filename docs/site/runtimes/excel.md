@@ -30,6 +30,8 @@ It is for people who work in spreadsheets and want to try quantum computing with
 finance or engineering users who want to see what a circuit or a variational algorithm does. Every function runs on
 this computer by default, and only a cell that says `ibm` or `qdmi` sends work to a quantum computer.
 
+The same functions are in SQL too: see the [PostgreSQL extension](postgres.md).
+
 ## Download and install
 
 **[Download QNative for Excel (qnative-excel.zip)](https://github.com/quantag/cpu-qpu/releases/latest/download/qnative-excel.zip)**
@@ -364,7 +366,8 @@ workbook (it needs openpyxl).
 
 | file in `bindings/excel` | |
 | --- | --- |
-| `qnative_xll.c` | the add-in: the worksheet functions, and reading circuits and tables from cells |
+| `qnative_xll.c` | the add-in: Excel's values to the functions and back, and their registration with Excel |
+| `../core/qnative_core.c` | the functions themselves, and reading circuits and tables; shared with the [PostgreSQL extension](postgres.md) |
 | `excel_capi.h` | the part of Excel's C API an XLL of functions needs |
 | `mock_excel.c` | a stand-in for Excel, for the tests |
 | `make_demo.py` | writes `QNative-demo.xlsx` |
