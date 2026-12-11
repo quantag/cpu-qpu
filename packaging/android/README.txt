@@ -15,9 +15,12 @@ libdl, and their segments are aligned for devices with 16 KB pages.
 
 Use it
 ------
-In an app (Gradle): copy the folders of jniLibs/ into app/src/main/jniLibs/. Gradle packages them. Your
-native code (C, C++, Rust) includes the headers and links to libqarm.so; from Kotlin or Java the functions
-are reached through JNI code of your own.
+In an app (Gradle) whose own native code calls it: keep the libraries outside app/src/main/jniLibs/, name
+libqarm.so in your CMakeLists.txt as an IMPORTED library, and link to it; Gradle then packages it. From
+Kotlin or Java the functions are reached through JNI code of your own.
+
+In an app that only loads it at run time: copy the folders of jniLibs/ into app/src/main/jniLibs/. Gradle
+packages them.
 
 In Unity: add each libqarm.so as an Android plugin for its CPU, and declare the functions with
 [DllImport("qarm")].

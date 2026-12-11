@@ -3,7 +3,8 @@
 # libqarm for Android (packaging/build_android.py): libqarm.so for arm64-v8a, armeabi-v7a and x86_64 with the QNative
 # functions in it, built with the runner's Android NDK and packaged as qnative-android.zip. tests/test_android.py
 # checks what each library needs and exports, runs the check program of every ABI under qemu-user, and runs the
-# package's library on Android itself, in an emulator.
+# package's library on Android itself, in emulators: Android 15, Android 15 with 16 KB pages, and Android 5.0 (API
+# level 21, the oldest the libraries are built for).
 # Called by qcpucc.yml on each push, and by release.yml (the package goes onto the GitHub release). A push to the
 # branch android, or a manual run, builds and tests it without a release.
 name: android
@@ -18,6 +19,14 @@ on:
     branches: [android]
 jobs:
   android:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {api: 35, target: google_apis, device: "Android 15"}
+          - {api: 35, target: google_apis_ps16k, device: "Android 15 with 16 KB pages"}
+          - {api: 21, target: default, device: "Android 5.0"}
+    name: android (${{ matrix.device }})
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
@@ -38,16 +47,17 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - name: test_android (each library; the check under qemu-user; the package on Android 15 in an emulator)
+      - name: test_android (each library; the check under qemu-user; the package on ${{ matrix.device }} in an emulator)
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 35
+          api-level: ${{ matrix.api }}
           arch: x86_64
-          target: google_apis
+          target: ${{ matrix.target }}
           disable-animations: true
           emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
           script: ANDROID_NDK_HOME=$ANDROID_NDK_LATEST_HOME QNATIVE_ANDROID_BUILD=build/android QNATIVE_ANDROID_PACKAGE=dist/qnative-android.zip QNATIVE_ANDROID_DEVICE=1 python -m tests.test_android
       - uses: actions/upload-artifact@v6
+        if: matrix.target == 'google_apis'
         with:
           name: tarball-android
           path: dist/qnative-android.zip

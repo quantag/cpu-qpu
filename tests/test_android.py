@@ -131,11 +131,13 @@ def main():
             sh([adb, "shell", f"rm -rf {dest} && mkdir -p {dest}"])
             sh([adb, "push", os.path.join(x, "jniLibs", abi, "libqarm.so"), os.path.join(x, "check", abi, "qnative_check"), dest + "/"])
             p = sh([adb, "shell", f"cd {dest} && chmod 755 qnative_check && LD_LIBRARY_PATH=. ./qnative_check"], check=False)
-            passed(p.stdout, f"the device ({abi})\n{p.stderr[-800:]}")
+            lines = passed(p.stdout, f"the device ({abi})\n{p.stderr[-800:]}")
             page = sh([adb, "shell", "getconf", "PAGE_SIZE"], check=False).stdout.strip()
             sh([adb, "shell", f"rm -rf {dest}"])
             print(f"4) on the device (Android {prop('ro.build.version.release')}, API {prop('ro.build.version.sdk')}, {abi}, "
-                  f"pages of {page} bytes): the package's libqarm.so, loaded by its check program, passes")
+                  f"pages of {page or '?'} bytes): the package's libqarm.so, loaded by its check program, passes:")
+            for l in lines[:-1]:
+                print("     " + l)
     print("PASS")
 
 
