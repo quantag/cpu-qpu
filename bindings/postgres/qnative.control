@@ -1,5 +1,5 @@
 # QNative for PostgreSQL: quantum functions (circuits, energies, VQE, time evolution) on libqarm
 comment = 'QNative: quantum functions (circuits, energies, VQE, time evolution) on libqarm'
-default_version = '1.0'
+default_version = '1.1'
 module_pathname = '$libdir/qnative'
 relocatable = true

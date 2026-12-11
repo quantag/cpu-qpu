@@ -9,7 +9,8 @@ a client would. On Windows the extension is built with Visual Studio against the
   1. The extension: CREATE EXTENSION qnative (QNATIVE_PG_INSTALLED=1: of a package that its installer has put
      into this PostgreSQL, see packaging/build_postgres.py; nothing is built. Else, when the test may install the files: as root, or with
      QNATIVE_PG_INSTALL=1, with sudo on Linux and as an administrator on Windows; QNATIVE_PG_INSTALL=0: never), else the extension's SQL script against the built library. The functions are
-     the core's (bindings/core), with its names and its arguments in its order, each with a comment.
+     the core's (bindings/core), with its names and its arguments in its order, each with a comment. A database
+     that has version 1.0 (no QAOA) gets it with ALTER EXTENSION qnative UPDATE, and has then what a new one has.
   2. QNATIVE, QRAND: the versions of the headers; the backend of the server's environment is not used; one number,
      n numbers as rows, names in upper case as in Excel.
   3. QCOUNTS: a Bell pair; outcomes asked for (one that never comes has the count 0); statements on lines; angles
@@ -17,20 +18,25 @@ a client would. On Windows the extension is built with Visual Studio against the
   4. QENERGY, QVQE: H2's energies, the Hamiltonian from a table, an energy for each row of a query; the minimum
      -1.137306 Ha by L-BFGS on exact and near it by SPSA on the simulator; a 4-parameter ansatz from a flat start.
   5. QEVOLVE: <Z(t)> = cos 2t under X, from |0> and |1>; a chain of 3 spins.
+  5a. QAOA: a graph's largest cut from text; the cost from the rows of a query (the aggregate qaoa(i, j, w)), a
+     problem for each group; the portfolio of the Excel demo workbook from two tables, joined back to the assets'
+     names: its true best choice; on the simulator, with angles trained here and by its own measurements.
   6. What cannot run is an SQL error with the core's reason: the cases of the Excel test, and SQL's own.
   7. Settings: qnative.backend is a session's default; a quantum computer is refused until a superuser adds it to
      qnative.backends (for a session, or for the server with ALTER SYSTEM), which another role cannot do (before
      or after the library is loaded); qnative.config is a superuser's, and its file's backend is not used.
   8. The same call in Excel (the add-in under its stand-in, tests/test_excel_xll.py) and in SQL gives the same
-     numbers: both are adapters of one core.
+     numbers: both are adapters of one core. QAOA's shots too.
   9. (qiskit, qiskit-aer, qiskit-ibm-runtime) The backend ibm from SQL, against tests/ibm_mock.py, a local stand-in
-     for IBM's REST API: the server process sends the job over HTTP and reads the measurements back.
+     for IBM's REST API: the server process sends the job over HTTP and reads the measurements back. QAOA is
+     one job (its angles are found on the server).
 Run: python3 -m tests.test_postgres   (Linux, Windows; cmake, a C compiler, PostgreSQL with its server headers)"""
 import glob, math, os, re, shutil, subprocess, sys, tempfile, time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PG = os.path.join(ROOT, "bindings", "postgres")
-FUNCTIONS = ["QNATIVE", "QRAND", "QCOUNTS", "QENERGY", "QVQE", "QEVOLVE"]
+FUNCTIONS = ["QNATIVE", "QRAND", "QCOUNTS", "QENERGY", "QVQE", "QEVOLVE", "QAOA"]
+VERSION = "1.1"                                   # the extension's, and the core's QN_VERSION
 H2 = [("II", -1.052373245772859), ("IZ", 0.39793742484318045), ("ZI", -0.39793742484318045),
       ("ZZ", -0.01128010425623538), ("XX", 0.18093119978423156), ("II", 0.7199689944489797)]
 H2_TEXT = "; ".join(f"{p} {c!r}" for p, c in H2)
@@ -185,29 +191,47 @@ def main():
                                     "NO_PROXY": "127.0.0.1,localhost", "no_proxy": "127.0.0.1,localhost"})
 
         # 1. the extension
-        if prebuilt:
+        scripts = sorted(f for f in os.listdir(PG) if re.fullmatch(r"qnative--[\d.]+(--[\d.]+)?\.sql", f))
+        assert scripts == ["qnative--1.0--1.1.sql", "qnative--1.0.sql"], scripts
+        assert f"default_version = '{VERSION}'" in open(os.path.join(PG, "qnative.control")).read()
+        objects = ("SELECT p.oid::regprocedure::text FROM pg_proc p JOIN pg_depend d ON d.objid = p.oid AND d.deptype = 'e' "
+                   "JOIN pg_extension e ON e.oid = d.refobjid WHERE e.extname = 'qnative' ORDER BY 1;")
+        if prebuilt or install:
+            if not prebuilt:
+                p = subprocess.run(sudo + ["cmake", "--install", b, "--config", "Release"], capture_output=True, text=True)
+                assert p.returncode == 0, p.stdout[-2000:] + p.stderr[-2000:]
+                installed = [f.strip() for f in re.findall(r"-- (?:Installing|Up-to-date): (.+)", p.stdout)]
+                assert len(installed) == 2 + len(scripts), p.stdout
+            # a database that has 1.0: no QAOA until ALTER EXTENSION ... UPDATE, then what a new database has
+            srv.sql("CREATE EXTENSION qnative VERSION '1.0';")
+            old = [r[0] for r in srv.sql(objects)]
+            assert srv.one("SELECT extversion FROM pg_extension WHERE extname = 'qnative';") == "1.0" and not [f for f in old if "qaoa" in f], old
+            assert "qaoa" in srv.error("SELECT * FROM qaoa('0 -1');")
+            srv.sql("ALTER EXTENSION qnative UPDATE;")
+            updated = [r[0] for r in srv.sql(objects)]
+            assert srv.one("SELECT extversion FROM pg_extension WHERE extname = 'qnative';") == VERSION
+            assert srv.sql("SELECT bits, cost FROM qaoa('0 -1');") == [["1", "-1"]]
+            srv.sql("DROP EXTENSION qnative;")
+            assert srv.sql("SELECT 1 FROM pg_proc WHERE proname LIKE 'qaoa%' UNION ALL SELECT 1 FROM pg_type WHERE typname = 'qaoa_result';") == []
             srv.sql("CREATE EXTENSION qnative;")
-            assert srv.one("SELECT extversion FROM pg_extension WHERE extname = 'qnative';") == "1.0"
-            how = "CREATE EXTENSION qnative, from the files a package's installer put into this PostgreSQL"
-        elif install:
-            p = subprocess.run(sudo + ["cmake", "--install", b, "--config", "Release"], capture_output=True, text=True)
-            assert p.returncode == 0, p.stdout[-2000:] + p.stderr[-2000:]
-            installed = [f.strip() for f in re.findall(r"-- (?:Installing|Up-to-date): (.+)", p.stdout)]
-            assert len(installed) == 3, p.stdout
-            srv.sql("CREATE EXTENSION qnative;")
-            assert srv.one("SELECT extversion FROM pg_extension WHERE extname = 'qnative';") == "1.0"
-            how = "CREATE EXTENSION qnative, from the installed library, control file and script"
+            assert srv.one("SELECT extversion FROM pg_extension WHERE extname = 'qnative';") == VERSION
+            assert [r[0] for r in srv.sql(objects)] == updated and len(updated) > len(old), (old, updated)
+            how = ("CREATE EXTENSION qnative, from " + ("the files a package's installer put into this PostgreSQL" if prebuilt else
+                   "the installed library, control file and scripts") + f"; version 1.0 updated to {VERSION} has the same {len(updated)} functions")
         else:
-            script = open(os.path.join(PG, "qnative--1.0.sql")).read()
-            script = re.sub(r"^\\echo .*$", "", script, flags=re.M).replace("MODULE_PATHNAME", lib)
-            srv.sql(script)
-            how = "the extension's script against the built library (not installed: QNATIVE_PG_INSTALL=1 for CREATE EXTENSION)"
+            for name in ("qnative--1.0.sql", "qnative--1.0--1.1.sql"):
+                script = open(os.path.join(PG, name)).read()
+                srv.sql(re.sub(r"^\\echo .*$", "", script, flags=re.M).replace("MODULE_PATHNAME", lib))
+            how = "the extension's scripts against the built library (not installed: QNATIVE_PG_INSTALL=1 for CREATE EXTENSION)"
         core = open(os.path.join(ROOT, "bindings", "core", "qnative_core.c")).read()
         table = dict((n, [a.strip("[]") for a in args.split(",")])
                      for n, args in re.findall(r'\{"(Q[A-Z]+)", \d, "([^"]*)"', core))
         assert list(table) == FUNCTIONS, table
         rows = srv.sql("SELECT proname, pronargs, array_to_string(proargnames, ','), obj_description(oid, 'pg_proc') IS NOT NULL "
-                       "FROM pg_proc WHERE proname IN (%s) ORDER BY proname, pronargs;" % ", ".join(q(f.lower()) for f in FUNCTIONS))
+                       "FROM pg_proc WHERE proname IN (%s) AND prokind = 'f' ORDER BY proname, pronargs;" % ", ".join(q(f.lower()) for f in FUNCTIONS))
+        agg = srv.sql("SELECT pg_get_function_identity_arguments(oid), obj_description(oid, 'pg_proc') IS NOT NULL FROM pg_proc "
+                      "WHERE proname = 'qaoa' AND prokind = 'a';")
+        assert agg == [["i integer, j integer, w double precision", "t"]], agg
         assert sorted(set(r[0] for r in rows)) == sorted(f.lower() for f in FUNCTIONS) and all(r[3] == "t" for r in rows), rows
         for name, nargs, names, _ in rows:
             sql_args = names.split(",")[:int(nargs)]
@@ -216,7 +240,7 @@ def main():
             else:
                 assert sql_args == table[name.upper()], (name, sql_args, table[name.upper()])
         print(f"1) {version}{' (Windows' + compiler + ')' if WIN else ''}: {how}; the functions are the core's {', '.join(FUNCTIONS)}, with its arguments in its "
-              "order (QRAND: one number, or n as rows), each with a comment")
+              "order (QRAND: one number, or n as rows; QAOA also as an aggregate over rows), each with a comment")
 
         # 2. QNATIVE, QRAND
         hdr = open(os.path.join(ROOT, "include", "qarm_isa.h")).read()
@@ -224,7 +248,7 @@ def main():
         rt = open(os.path.join(ROOT, "include", "qarm_rt.h")).read()
         ver = ".".join(re.search(rf"#define QARM_LIB_VERSION_{k} (\d+)", rt).group(1) for k in ("MAJOR", "MINOR", "PATCH"))
         info = srv.one("SELECT qnative();")
-        assert info == f"QNative for PostgreSQL 1.0 (libqarm {ver}, QISA {isa}); backend exact: exact results on this computer; config: none", info
+        assert info == f"QNative for PostgreSQL {VERSION} (libqarm {ver}, QISA {isa}); backend exact: exact results on this computer; config: none", info
         assert "backend simulator: measurements sampled on this computer" in srv.one("SELECT QNATIVE('simulator');")
         one = float(srv.one("SELECT QRAND();"))
         many = [float(r[0]) for r in srv.sql("SELECT * FROM qrand(12);")]
@@ -290,6 +314,55 @@ def main():
         assert abs(down + math.cos(1.0)) < 1e-9 and abs(float(chain[0][0]) - 1) < 1e-9 and len(chain) == 3 and abs(float(chain[1][0])) < 1, (down, chain)
         print("5) QEVOLVE: a row (t, value) for each time, <Z(t)> = cos 2t under X; from |1> its negative; a chain of 3 spins")
 
+        # 5a. QAOA
+        sys.path.insert(0, os.path.join(ROOT, "bindings", "excel"))
+        import make_demo
+        CUT = "0 1 2; 1 2 2; 2 3 2; 3 0 2; 0 2 2;  0 -3; 1 -2; 2 -3; 3 -2"      # the largest cut of 4 vertices, 5 edges
+        cut = srv.sql(f"SELECT * FROM qaoa({q(CUT)});")[0]
+        assert cut[0] in ("0101", "1010") and float(cut[1]) == -4 and float(cut[2]) > 0.2 and float(cut[3]) < -3.5, cut
+        assert cut[4] == ("{0,2}" if cut[0] == "0101" else "{1,3}"), cut
+        named = srv.sql("SELECT bits, cost FROM qaoa(cost => 'ZZII 0.5; IZZI 0.5; IIZZ 0.5; ZIIZ 0.5; IZIZ 0.5', shots => 500, layers => 2);")[0]
+        assert named[0] in ("0101", "1010") and abs(float(named[1]) + 1.5) < 1e-12, named
+        # the cost from rows: two problems in one table, one answer for each group; no rows: NULL
+        folio = make_demo.portfolio_rows()
+        n = len(make_demo.ASSETS)
+        best, at = min((sum(w * (b >> i & 1) * (b >> j & 1) for i, j, w in folio), b) for b in range(1 << n))
+        edges = [(0, 1), (1, 2), (2, 3), (3, 0), (0, 2)]
+        values = ["('cut', %d, %d, 2)" % e for e in edges] + ["('cut', %d, %d, -1)" % (v, v) for e in edges for v in e] + \
+                 ["('portfolio', %d, %d, %r)" % r for r in folio]
+        make = "CREATE TEMP TABLE costs (problem text, i int, j int, w float8); INSERT INTO costs VALUES " + ", ".join(values) + "; "
+        groups = srv.sql(make + "SELECT problem, (qaoa(i, j, w)).* FROM costs GROUP BY problem ORDER BY problem;")
+        none = srv.sql(make + "SELECT (qaoa(i, j, w)).bits IS NULL, count(*) FROM costs WHERE problem = 'none';")
+        assert [g[0] for g in groups] == ["cut", "portfolio"] and none == [["t", "0"]], (groups, none)
+        assert groups[0][1] in ("0101", "1010") and float(groups[0][2]) == -4, groups[0]     # a vertex's -1 for each of its edges
+        pf = groups[1]
+        ones = [int(v) for v in pf[5].strip("{}").split(",")]
+        assert int(pf[1], 2) == at and abs(float(pf[2]) - best) < 1e-9 and ones == [i for i in range(n) if at >> i & 1], (pf, best)
+        # the portfolio as a database has it: assets and covariances in tables, the answer joined back to the names
+        cov = [(i, j, make_demo.CORRELATION[i][j] * make_demo.ASSETS[i][2] * make_demo.ASSETS[j][2]) for i in range(n) for j in range(i, n)]
+        tables = ("CREATE TEMP TABLE assets (id int, name text, ret float8); INSERT INTO assets VALUES "
+                  + ", ".join("(%d, %s, %r)" % (i, q(a[0]), a[1]) for i, a in enumerate(make_demo.ASSETS))
+                  + "; CREATE TEMP TABLE covariance (i int, j int, c float8); INSERT INTO covariance VALUES "
+                  + ", ".join("(%d, %d, %r)" % c for c in cov) + "; ")
+        risk, penalty, pick = make_demo.RISK, make_demo.PENALTY, make_demo.PICK
+        names = srv.sql(tables + f"""
+            WITH cost AS (
+                SELECT a.id AS i, a.id AS j, {risk} * c.c - a.ret + {penalty} * (1 - 2 * {pick}) AS w
+                FROM assets a JOIN covariance c ON c.i = a.id AND c.j = a.id
+                UNION ALL
+                SELECT c.i, c.j, 2 * {risk} * c.c + 2 * {penalty} FROM covariance c WHERE c.i < c.j),
+            best AS (SELECT qaoa(i, j, w) AS r FROM cost)
+            SELECT a.name, (best.r).cost FROM best JOIN assets a ON a.id = ANY((best.r).ones) ORDER BY a.id;""")
+        chosen = [make_demo.ASSETS[i][0] for i in range(n) if at >> i & 1]
+        assert [r[0] for r in names] == chosen and all(abs(float(r[1]) - best) < 1e-6 for r in names), (names, chosen, best)
+        sim = srv.sql(f"SELECT bits, cost FROM qaoa({q(CUT)}, shots => 400, backend => 'simulator');")[0]
+        spsa = srv.sql(f"SELECT bits, cost, mean FROM qaoa({q(CUT)}, 2, 400, 'simulator', 40);")[0]
+        session = srv.sql(make + "SET qnative.backend = 'simulator'; SELECT (qaoa(i, j, w)).cost FROM costs WHERE problem = 'cut';")[0]
+        assert sim[0] in ("0101", "1010") and float(sim[1]) == -4 and float(spsa[1]) <= -3 and float(session[0]) == -4, (sim, spsa, session)
+        print(f"5a) QAOA: the largest cut of a graph (4 of 5 edges, in {float(cut[2]):.0%} of the shots, the vertices {cut[4]}); "
+              f"from the rows of a query, a problem for each group, no rows: NULL; the portfolio from tables of assets and "
+              f"covariances: {', '.join(chosen)}, the best there is; on the simulator, trained here and by its own measurements")
+
         # 6. refusals, as SQL errors
         cases = (("SELECT * FROM qcounts('hh 0')", ("unknown gate", "hh")), ("SELECT * FROM qcounts('cx 0')", ("cx takes 2 qubits",)),
                  ("SELECT * FROM qcounts('ry 0 abc')", ("not an angle",)), ("SELECT * FROM qcounts('cx 0 0')", ("QCIRC refused",)),
@@ -303,12 +376,20 @@ def main():
                  ("SELECT * FROM qevolve('X 1', 'ZZ', ARRAY[1])", ("2 qubits", "1")),
                  ("SELECT * FROM qevolve('X 1', 'Z', ARRAY[1], '12')", ("initial",)),
                  ("SELECT * FROM qevolve('X 1', 'Z', NULL)", ("times",)),
+                 ("SELECT * FROM qaoa('0 1 1', 0)", ("layers",)), ("SELECT * FROM qaoa('0 1 1', 3, 0)", ("shots",)),
+                 ("SELECT * FROM qaoa('XZ 1')", ("only I and Z",)), ("SELECT * FROM qaoa('II 3')", ("the same for every x",)),
+                 ("SELECT * FROM qaoa('0 21 1')", ("22 variables", "up to 20")), ("SELECT * FROM qaoa(NULL)", ("cost",)),
+                 ("SELECT * FROM qaoa('0 25 1', 1, 10, 'simulator', 5)", ("26 variables", "24")),
+                 ("SELECT * FROM qaoa('0 1 1', backend => 'ibm')", ("ibm", "qnative.backends")),
                  # SQL's own
                  ("SELECT qenergy('ZZ 1', 'ry 0 p0', ARRAY[0, 1])", ("2 energies", "one energy")),
                  ("SELECT qenergy('ZZ 1', 'ry 0 p0', ARRAY[NULL]::float8[])", ("not a number",)),
                  ("SELECT * FROM qcounts('h 0', outcomes => ARRAY['0', 'abc'])", ("abc", "not an outcome")),
                  ("SELECT qenergy('ZZ 1', 'x 0', ARRAY[[[1.0]]])", ("one or two dimensions",)),
-                 ("SELECT * FROM qvqe('ZZ 1', 'ry 0 p0', ARRAY[1, 2])", ("start", "1 number")))
+                 ("SELECT * FROM qvqe('ZZ 1', 'ry 0 p0', ARRAY[1, 2])", ("start", "1 number")),
+                 ("SELECT qaoa(i, j, w) FROM (VALUES (0, -1, 1.0)) t(i, j, w)", ("cost, row 1",)),
+                 ("SELECT qaoa(i, j, w) FROM (VALUES (0, 1, 'NaN'::float8)) t(i, j, w)", ("cost",)),
+                 ("SELECT qaoa(i, j, w) FROM (VALUES (0, 64, 1.0)) t(i, j, w)", ("above 63",)))
         for text, words in cases:
             msg = srv.error(text + ";")
             assert all(w in msg for w in words), (text, msg)
@@ -367,6 +448,12 @@ def main():
         x.call("QEVOLVE", chain_h, [["ZII", 0.5], ["IIZ", 0.5]], [[t] for t in ts], "000", 1e-4)
         x.call("QCOUNTS", "h 0; cx 0 1; cx 1 2", 1000, None, [["000"], ["111"], ["010"]])
         e_x, vqe_x, ev_x, c_x = x.run()
+        x.call("QAOA", [list(r) for r in folio], 2, 2000)       # a process of its own, as each call from psql is
+        (qa_x,) = x.run()
+        qa_s = srv.sql(make + "SELECT (r).bits, (r).cost, (r).share, (r).mean FROM (SELECT qaoa(string_agg(i || ' ' || j || ' ' || w, ';'), 2, 2000) "
+                       "AS r FROM costs WHERE problem = 'portfolio') s;")[0]
+        assert qa_x[0][0] == qa_s[0] and abs(qa_x[0][1] - float(qa_s[1])) < 1e-12 and abs(qa_x[0][3] - float(qa_s[3])) < 1e-9, (qa_x, qa_s)
+        assert qa_x[0][2] == float(qa_s[2]), (qa_x, qa_s)                                     # the same seed: the same shots
         e_s = [float(srv.one(f"SELECT qenergy({q(H2_TEXT)}, {q(H2_ANSATZ)}, {arr([t])});")) for t in thetas]
         vqe_s = srv.sql(f"SELECT energy, parameters[1] FROM qvqe({q(H2_TEXT)}, {q(H2_ANSATZ)});")[0]
         ev_s = srv.sql("SELECT value FROM qevolve('ZZI -1; IZZ -1; XII -0.7; IXI -0.7; IIX -0.7', 'ZII 0.5; IIZ 0.5', "
@@ -380,7 +467,7 @@ def main():
         assert cx_[0] + cx_[1] == 1000 and cx_[2] == 0 and cx_ == cs_, (cx_, cs_)          # the same seed: the same shots
         print(f"8) the same call in Excel and in SQL: {len(thetas)} energies of H2 differ by at most {de:.1e}, QVQE's "
               f"energy and angle by {dv:.1e}, {len(ts)} values of the spin chain by {dt:.1e}; with the same seed GHZ is "
-              f"counted {cx_[0]}/{cx_[1]} in both")
+              f"counted {cx_[0]}/{cx_[1]} in both, and QAOA's portfolio comes in {qa_x[0][2]:.1%} of the shots in both")
 
         # 9. a job from SQL to (a stand-in for) IBM Quantum
         try:
@@ -402,10 +489,15 @@ def main():
             assert [r[0] for r in bell] == ["00", "11"] and sum(int(r[1]) for r in bell) == 500 and len(jobs) == 1, (bell, len(jobs))
             e = float(srv.one(on + f"SELECT qenergy({q(H2_TEXT)}, {q(H2_ANSATZ)}, {arr([-2.918398])}, 20000, 'ibm');"))
             assert abs(e - EXACT) < 0.03, e
+            before = len([1 for meth, path, _ in mock.log if meth == "POST" and path == "/api/v1/jobs"])
+            qa = srv.sql(on + f"SELECT bits, cost, share FROM qaoa({q(CUT)}, 2, 500, 'ibm');")[0]
+            qa_jobs = len([1 for meth, path, _ in mock.log if meth == "POST" and path == "/api/v1/jobs"]) - before
+            assert qa[0] in ("0101", "1010") and float(qa[1]) == -4 and float(qa[2]) > 0.15 and qa_jobs == 1, (qa, qa_jobs)
         finally:
             mock.close()
         print(f"9) on ibm (a stand-in for IBM's REST API, which checks each circuit is one the device runs): {info.split('backend ')[1].split(';')[0]}; "
-              f"a Bell pair sent from SQL as one job, {bell[0][1]}/{bell[1][1]}; H2's energy measured: {e:.4f} Ha")
+              f"a Bell pair sent from SQL as one job, {bell[0][1]}/{bell[1][1]}; H2's energy measured: {e:.4f} Ha; QAOA's trained "
+              f"circuit as one job: the largest cut in {float(qa[2]):.0%} of its shots")
     finally:
         if srv:
             srv.stop()

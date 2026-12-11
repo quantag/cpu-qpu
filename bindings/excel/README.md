@@ -10,6 +10,7 @@ to install.
 =QENERGY(A6:B11, D6:F8, H6:H38)                 the energy of a Hamiltonian for each set of parameters
 =QVQE(A6:B11, D6:F8)                            the lowest energy and the parameters that give it
 =QEVOLVE(A7:B13, D7:E10, G7:G37)                an observable at each time, evolving under a Hamiltonian
+=QAOA(A6:C26)                                   the bits that make a cost smallest (QAOA)
 =QNATIVE()                                      what is loaded
 ```
 
@@ -44,6 +45,7 @@ Arguments in brackets can be left out.
 | `QENERGY(hamiltonian, ansatz, parameters, [shots], [backend])` | the energy for each row of parameters |
 | `QVQE(hamiltonian, ansatz, [start], [backend], [iterations])` | a row: the lowest energy found, then its parameters |
 | `QEVOLVE(hamiltonian, observable, times, [initial], [accuracy], [backend])` | the observable's value at each time |
+| `QAOA(cost, [layers], [shots], [backend], [iterations])` | a row: the bits with the lowest cost found, their cost, their share of the shots, the mean cost. The cost: rows `i`, `j`, `w` for w·x_i·x_j (`i`, `w` for w·x_i), or rows of a string of `I` and `Z` and its coefficient |
 | `QNATIVE([backend])` | the add-in's version, and what the backend is |
 
 A function that returns a table fills several cells. In Microsoft 365 it spills by itself. In older versions,

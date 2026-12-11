@@ -209,6 +209,8 @@ $ python3 qarm_exec.py --qpu h2_vqe           # config.json: a real IBM device
 QAOA, 3 layers, on the quantum coprocessor: &lt;C&gt; = -7.6515, the expected cut 7.651
 QVSAMPLE (the coprocessor's measurements): best cut 10 (11010010), in 38.1% of 1000 shots; the largest cut is 10
 </code></pre>
+<p>The same algorithm is one call in a worksheet cell, an SQL query and JavaScript: <code>QAOA(cost)</code>, with the cost as rows
+of a table. See <a href="../runtimes/excel.html#optimization-with-qaoa">Optimization with QAOA</a>.</p>
 <h2 id="molecules-toolsqarm_moleculepy">Molecules: <code>tools/qarm_molecule.py</code></h2>
 <p>A molecule's tables come from a build-time tool, so the program itself needs no Python:</p>
 <pre><code>$ python3 tools/qarm_molecule.py --name lih --atom &quot;Li 0 0 0; H 0 0 1.5949&quot; --basis sto-3g \

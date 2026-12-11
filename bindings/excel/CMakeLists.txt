@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Quantag IT Solutions GmbH
 #
-# QNative for Excel: qnative.xll, an add-in of worksheet functions (QRAND, QCOUNTS, QENERGY, QVQE, QEVOLVE) with
+# QNative for Excel: qnative.xll, an add-in of worksheet functions (QRAND, QCOUNTS, QENERGY, QVQE, QEVOLVE, QAOA) with
 # libqarm linked into it: the Excel adapter (qnative_xll.c) of the QNative functions (../core/qnative_core.c).
 #   cmake -S bindings/excel -B build/excel && cmake --build build/excel --config Release
 # Windows, 64-bit (as 64-bit Excel): one file, with the C runtime linked statically and without OpenMP, so the

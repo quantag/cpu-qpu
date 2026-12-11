@@ -6,9 +6,9 @@ Excel itself is not here (nor on CI's machines), so bindings/excel/mock_excel.c 
 it exports MdCallBack12, loads the add-in, lets xlAutoOpen register the functions, calls them with values as Excel
 passes them, and returns results through xlAutoFree12. On Windows this is the real qnative.xll.
 
-  1. The add-in registers its six worksheet functions with help for every argument, frees Excel's memory, makes no
+  1. The add-in registers its seven worksheet functions with help for every argument, frees Excel's memory, makes no
      call Excel lacks, and names itself for the Add-ins dialog. On Windows: the file exports the xlAuto functions
-     and the six, and imports only DLLs that are part of Windows (no C or OpenMP runtime to install).
+     and the seven, and imports only DLLs that are part of Windows (no C or OpenMP runtime to install).
   2. QNATIVE, QRAND: the versions of the headers; the backend of the environment is not used (a cell asks for
      one); config.json beside the add-in is found; numbers in [0, 1), in the shape asked for.
   3. QCOUNTS: a Bell pair as text, a GHZ state as a range with a heading, outcomes asked for (a number cell that
@@ -16,18 +16,21 @@ passes them, and returns results through xlAutoFree12. On Windows this is the re
   4. QENERGY, QVQE: H2's energies at given angles; the minimum -1.137306 Ha by L-BFGS on exact and near it by SPSA
      on the simulator; a 4-parameter ansatz from a flat start; no job to a QPU without the iterations.
   5. QEVOLVE: <Z(t)> = cos 2t under X, from |0> and |1>, in the shape of the times.
+  5a. QAOA: the largest cut of a graph as QUBO rows, as text and as Z terms; a cost of one bit (every shot gives its
+     best x); the true minimum (found here by trying every x) of a cost of 12 bits and of a portfolio of 4 of 8
+     assets; on the simulator with angles trained here, and trained by the simulator's own measurements.
   6. What cannot run says why, as text: an unknown gate, a gate's operands, a refused circuit, shots, a backend
      that is not one, ibm without its settings, mismatched tables.
   7. The demo workbook (bindings/excel/QNative-demo.xlsx; make_demo.py writes the same formulas): every formula of
      the add-in's functions, with the workbook's own cells as its arguments, gives a result of the shape of the
      cells it fills, and the numbers the sheets promise.
 Run: python3 -m tests.test_excel_xll   (cmake and a C compiler; openpyxl for 7)"""
-import math, os, re, shutil, subprocess, sys, tempfile
+import math, os, random, re, shutil, subprocess, sys, tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 EXCEL = os.path.join(ROOT, "bindings", "excel")
 WIN = os.name == "nt"
-FUNCTIONS = ["QNATIVE", "QRAND", "QCOUNTS", "QENERGY", "QVQE", "QEVOLVE"]
+FUNCTIONS = ["QNATIVE", "QRAND", "QCOUNTS", "QENERGY", "QVQE", "QEVOLVE", "QAOA"]
 H2 = [["Pauli", "coefficient"], ["II", -1.052373245772859], ["IZ", 0.39793742484318045], ["ZI", -0.39793742484318045],
       ["ZZ", -0.01128010425623538], ["XX", 0.18093119978423156], ["II", 0.7199689944489797]]
 H2_ANSATZ = "ry 0 p0; x 1; cx 0 1"
@@ -270,6 +273,41 @@ def main():
         assert abs(down + math.cos(1.0)) < 1e-9 and abs(chain[0][0] - 1) < 1e-9 and len(chain) == 3 and abs(chain[1][0]) < 1, (down, chain)
         print("5) QEVOLVE: <Z(t)> = cos 2t under X in the shape of the times; from |1> its negative; a chain of 3 spins")
 
+        # 5a. QAOA
+        def qubo_min(rows, n):
+            return min((sum(w * (b >> i & 1) * (b >> j & 1) for i, j, w in rows), b) for b in range(1 << n))
+        cut = [[0, 1, 2], [1, 2, 2], [2, 3, 2], [3, 0, 2], [0, 2, 2], [0, 0, -3], [1, 1, -2], [2, 2, -3], [3, 3, -2]]
+        rnd = random.Random(11)
+        big = [[i, j, round(rnd.uniform(-1, 1), 3)] for i in range(12) for j in range(i, 12) if rnd.random() < 0.7]
+        mu = [rnd.uniform(0.02, 0.15) for _ in range(8)]
+        f = [[rnd.gauss(0, 0.1) for _ in range(3)] for _ in range(8)]
+        cov = [[sum(a * b for a, b in zip(f[i], f[j])) + (0.01 if i == j else 0) for j in range(8)] for i in range(8)]
+        folio = [[i, i, 0.5 * cov[i][i] - mu[i] - 7.0] for i in range(8)] + \
+                [[i, j, cov[i][j] + 2.0] for i in range(8) for j in range(i + 1, 8)]       # 4 of 8: (sum x - 4)^2
+        x.call("QAOA", [["i", "j", "w"]] + cut)
+        x.call("QAOA", "0 1 2; 1 2 2; 2 3 2; 3 0 2; 0 2 2; x0 -3; x1 -2; x2 -3; x3 -2", 2, 500)
+        x.call("QAOA", [["ZZII", 0.5], ["IZZI", 0.5], ["IIZZ", 0.5], ["ZIIZ", 0.5], ["IZIZ", 0.5]])
+        x.call("QAOA", "0 -1")
+        x.call("QAOA", big)
+        x.call("QAOA", folio)
+        x.call("QAOA", cut, None, 400, "simulator")
+        x.call("QAOA", cut, 2, 400, "simulator", 40)
+        x.call("QAOA", cut, None, None, "ibm")
+        rows4, text4, ising, one, big_r, folio_r, sim, spsa, no_ibm = x.run()
+        for r, shots in ((rows4, 1000), (text4, 500)):
+            assert r[0][0] in ("0101", "1010") and r[0][1] == -4 and r[0][2] > 0.2 and r[0][3] < -3.5 and len(r[0]) == 4, r
+        assert ising[0][0] in ("0101", "1010") and abs(ising[0][1] + 1.5) < 1e-12, ising      # cut 4 of 5: (5 - 2 * 4) / 2
+        assert one[0][:3] == ["1", -1.0, 1.0] and abs(one[0][3] + 1) < 1e-12, one
+        for r, rows, n in ((big_r, big, 12), (folio_r, folio, 8)):
+            best, at = qubo_min(rows, n)
+            assert abs(r[0][1] - best) < 1e-9 and int(r[0][0], 2) == at, (r, best, format(at, "b"))
+        assert bin(int(folio_r[0][0], 2)).count("1") == 4, folio_r
+        assert sim[0][0] in ("0101", "1010") and sim[0][1] == -4 and spsa[0][1] <= -3, (sim, spsa)
+        assert failed(no_ibm, "ibm"), no_ibm
+        print(f"5a) QAOA: the largest cut of a graph of 4 vertices (4 of 5 edges, in {rows4[0][2]:.0%} of the shots) from rows, "
+              f"text and Z terms; one bit: every shot; the true minimum of a cost of 12 bits ({big_r[0][1]:.3f}, in "
+              f"{big_r[0][2]:.1%}) and of 4 of 8 assets; on the simulator, trained here and by its own measurements")
+
         # 6. refusals, as text
         cases = ((("QCOUNTS", "hh 0"), ("unknown gate", "hh")), (("QCOUNTS", "cx 0"), ("cx takes 2 qubits",)),
                  (("QCOUNTS", "ry 0 abc"), ("not an angle",)), (("QCOUNTS", "cx 0 0"), ("QCIRC refused",)),
@@ -281,7 +319,13 @@ def main():
                  (("QENERGY", [["ZZ", 1]], "ry 5 p0", 0), ("ansatz, operation 1",)),
                  (("QENERGY", [["ZZ", 1]], "ry 0 p0"), ("parameters",)),
                  (("QEVOLVE", [["X", 1]], "ZZ", 1), ("2 qubits", "1")), (("QEVOLVE", [["X", 1]], "Z", 1, "12"), ("initial",)),
-                 (("QEVOLVE", [["X", 1]], "Z"), ("times",)))
+                 (("QEVOLVE", [["X", 1]], "Z"), ("times",)),
+                 (("QAOA", "0 1 1", 0), ("layers",)), (("QAOA", "0 1 1", 3, 0), ("shots",)),
+                 (("QAOA", "XZ 1"), ("only I and Z",)), (("QAOA", "II 3"), ("the same for every x",)),
+                 (("QAOA", "0 21 1"), ("22 variables", "up to 20")), (("QAOA", "0 25 1", 1, 10, "simulator", 5), ("26 variables", "24")),
+                 (("QAOA", "ZZ 1; ZZZ 1"), ("2 and 3 characters",)), (("QAOA", "pauli coefficient"), ("no terms",)),
+                 (("QAOA", None), ("cost",)), (("QAOA", "0 1 1 1"), ("row 1",)),
+                 (("QAOA", "0 1 1; ZZ 0.5x"), ("row 2",)), (("QAOA", "ZZ 1e200"), ("beyond 1e100",)))
         for call, _ in cases:
             x.call(*call)
         x.call("NOPE", 1)
@@ -322,9 +366,15 @@ def main():
         assert abs(vqe[0] - make_demo.H2_EXACT) < 1e-6 and vqe[0] <= min(curve) + 1e-9 < -1.13, (vqe, min(curve))
         m = [r[0] for r in got["Dynamics", "H7"]]
         assert abs(m[0] - 1) < 1e-9 and min(m) < 0.5 and all(abs(v) <= 1 + 1e-9 for v in m), m
+        pf = got["Portfolio", "E6"][0]
+        rows = make_demo.portfolio_rows()
+        best, at = min((sum(w * (b >> i & 1) * (b >> j & 1) for i, j, w in rows), b) for b in range(1 << len(make_demo.ASSETS)))
+        assert abs(pf[1] - best) < 1e-9 and int(pf[0], 2) == at and pf[0].count("1") == make_demo.PICK, (pf, best)
+        chosen = ", ".join(make_demo.ASSETS[i][0] for i in range(len(make_demo.ASSETS)) if at >> i & 1)
         print(f"7) the demo workbook: its {len(calls)} formulas of add-in functions, with the workbook's cells as "
               f"arguments, fill their cells exactly: GHZ {int(ghz[0])}/{int(ghz[7])}, H2's curve of {len(curve)} points and "
-              f"its minimum {vqe[0]:.6f} Ha by QVQE, {len(m)} times of the spin chain; the file is what make_demo.py writes")
+              f"its minimum {vqe[0]:.6f} Ha by QVQE, {len(m)} times of the spin chain, the best portfolio of {make_demo.PICK} "
+              f"assets by QAOA ({chosen}); the file is what make_demo.py writes")
     print("PASS")
 
 

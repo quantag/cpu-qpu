@@ -10,6 +10,8 @@
  *   SELECT qenergy(hamiltonian, ansatz, [parameters], [shots], [backend]);  <psi(theta)|H|psi(theta)>
  *   SELECT * FROM qvqe(hamiltonian, ansatz, [start], [backend], [iterations]);       energy, parameters
  *   SELECT * FROM qevolve(hamiltonian, observable, times, [initial], [accuracy], [backend]);     t, value
+ *   SELECT * FROM qaoa(cost, [layers], [shots], [backend], [iterations]);    bits, cost, share, mean, ones
+ *   SELECT (qaoa(i, j, w)).* FROM a_table;                                   the same, the cost from rows
  *
  * This file is the PostgreSQL adapter of the QNative functions (bindings/core/qnative_core.c has the functions
  * themselves, the same for every host, Excel among them): it turns SQL values into the core's, a result into a
@@ -37,6 +39,7 @@
 #include "nodes/execnodes.h"
 #include "utils/array.h"
 #include "utils/builtins.h"
+#include "lib/stringinfo.h"
 #include "utils/guc.h"
 #include "utils/memutils.h"
 #include "utils/tuplestore.h"
@@ -54,6 +57,8 @@ PGDLLEXPORT Datum qcounts(PG_FUNCTION_ARGS);
 PGDLLEXPORT Datum qenergy(PG_FUNCTION_ARGS);
 PGDLLEXPORT Datum qvqe(PG_FUNCTION_ARGS);
 PGDLLEXPORT Datum qevolve(PG_FUNCTION_ARGS);
+PGDLLEXPORT Datum qaoa(PG_FUNCTION_ARGS);
+PGDLLEXPORT Datum qaoa_row(PG_FUNCTION_ARGS);
 
 /* ---------------------------------------------------------------- settings */
 static char *guc_config, *guc_backend, *guc_backends;
@@ -251,6 +256,8 @@ PG_FUNCTION_INFO_V1(qcounts);
 PG_FUNCTION_INFO_V1(qenergy);
 PG_FUNCTION_INFO_V1(qvqe);
 PG_FUNCTION_INFO_V1(qevolve);
+PG_FUNCTION_INFO_V1(qaoa);
+PG_FUNCTION_INFO_V1(qaoa_row);
 
 /* qnative([backend]) -> text */
 Datum qnative(PG_FUNCTION_ARGS)
@@ -412,4 +419,54 @@ Datum qevolve(PG_FUNCTION_ARGS)
     }
     qn_free(&r);
     return (Datum)0;
+}
+
+/* qaoa(cost, [layers], [shots], [backend], [iterations]) -> (bits text, cost float8, share float8, mean float8,
+ * ones int[]): the best x found, as bits (x0 last) and as the list of the variables that are 1. Also the final
+ * function of the aggregate qaoa(i, j, w), with the cost alone. */
+Datum qaoa(PG_FUNCTION_ARGS)
+{
+    call c;
+    qn_result r;
+    TupleDesc desc;
+    Datum v[5], *ones;
+    bool nulls[5] = {false, false, false, false, false};
+    char *bits;
+    int n, k = 0, more = PG_NARGS() > 1;
+    if (get_call_result_type(fcinfo, NULL, &desc) != TYPEFUNC_COMPOSITE) elog(ERROR, "qaoa: bits, cost, share, mean, ones");
+    desc = BlessTupleDesc(desc);
+    a_text(&c, 0, fcinfo, 0);
+    if (more) a_int(&c, 1, fcinfo, 1); else a_none(&c, 1);
+    if (more) a_int(&c, 2, fcinfo, 2); else a_none(&c, 2);
+    if (more) a_backend(&c, 3, fcinfo, 3);
+    else if (guc_backend && guc_backend[0]) a_cstring(&c, 3, pstrdup(guc_backend));
+    else a_none(&c, 3);
+    if (more) a_int(&c, 4, fcinfo, 4); else a_none(&c, 4);
+    run(QN_F_QAOA, &c, &r);
+    bits = pstrdup(r.c[0].text);
+    v[1] = Float8GetDatum(r.c[1].num);
+    v[2] = Float8GetDatum(r.c[2].num);
+    v[3] = Float8GetDatum(r.c[3].num);
+    qn_free(&r);
+    n = (int)strlen(bits);
+    ones = palloc(sizeof *ones * (size_t)(n > 0 ? n : 1));
+    for (int i = 0; i < n; i++)
+        if (bits[n - 1 - i] == '1') ones[k++] = Int32GetDatum(i);
+    v[0] = CStringGetTextDatum(bits);
+    v[4] = PointerGetDatum(construct_array(ones, k, INT4OID, sizeof(int32), true, 'i'));
+    PG_RETURN_DATUM(HeapTupleGetDatum(heap_form_tuple(desc, v, nulls)));
+}
+
+/* the aggregate's step: a row (i, j, w) added to the cost's text; a row with a NULL is left out */
+Datum qaoa_row(PG_FUNCTION_ARGS)
+{
+    StringInfoData s;
+    if (PG_ARGISNULL(1) || PG_ARGISNULL(2) || PG_ARGISNULL(3)) {
+        if (PG_ARGISNULL(0)) PG_RETURN_NULL();
+        PG_RETURN_DATUM(PG_GETARG_DATUM(0));
+    }
+    initStringInfo(&s);
+    if (!PG_ARGISNULL(0)) appendStringInfoString(&s, text_to_cstring(PG_GETARG_TEXT_PP(0)));
+    appendStringInfo(&s, "%d %d %.17g;", PG_GETARG_INT32(1), PG_GETARG_INT32(2), PG_GETARG_FLOAT8(3));
+    PG_RETURN_TEXT_P(cstring_to_text_with_len(s.data, s.len));
 }

@@ -1,10 +1,10 @@
 # libqarm for JavaScript
 
 libqarm, the QISA runtime of QNative, compiled to WebAssembly. One ES module for browsers and Node.js 18+, with
-nothing else to install: `libqarm.js`, `wasi.js` and the 250 KB `libqarm.wasm`.
+nothing else to install: `libqarm.js`, `wasi.js` and the 260 KB `libqarm.wasm`.
 
 It has the QNative functions of the Excel add-in and the PostgreSQL extension (`q.QCOUNTS("h 0; cx 0 1", 1000)`,
-`QRAND`, `QENERGY`, `QVQE`, `QEVOLVE`, `QNATIVE`), and under them libqarm's API: circuits, dynamic circuits, VQE with
+`QRAND`, `QENERGY`, `QVQE`, `QEVOLVE`, `QAOA`, `QNATIVE`), and under them libqarm's API: circuits, dynamic circuits, VQE with
 gradients, time evolution with proven error bounds, and the oracle instructions, on the **exact** and **simulator**
 backends, in the browser or in Node.js. The documentation's [WebAssembly page](https://quantag.github.io/cpu-qpu/runtimes/webassembly.html)
 describes it all. IBM Quantum and QDMI devices
@@ -46,6 +46,7 @@ q.QCOUNTS("h 0; cx 0 1", 1000)                         // [["00", 507], ["11", 4
 q.QENERGY("ZZ 0.5; XI 0.2", "ry 0 p0; cx 0 1", [0.4])  // 0.5
 q.QVQE("ZZ 1; XI 0.5; IX 0.5", "ry 0 p0; ry 1 p1; cx 0 1")   // [[-1.4142, 1.5708, -2.3562]]
 q.QEVOLVE("X 1", "Z", [0, 0.25, 0.5])                  // [[1, 0.8776, 0.5403]]
+q.QAOA([[0, 1, 2], [0, 0, -1], [1, 1, -1]])            // [["10", -1, 0.508, -1]]: bits, cost, share of shots, mean
 q.QRAND(2, 3); q.QNATIVE(); q.call("QCOUNTS", "h 0")
 ```
 

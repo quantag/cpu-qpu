@@ -28,6 +28,7 @@ SELECT * FROM qcounts('h 0; cx 0 1', 1000);              -- a circuit run 1000 t
 SELECT qenergy('ZZ 0.5; XI 0.2', 'ry 0 p0; cx 0 1', ARRAY[0.4]);        -- the energy of a Hamiltonian
 SELECT * FROM qvqe('ZZ 1; XI 0.5; IX 0.5', 'ry 0 p0; ry 1 p1; cx 0 1'); -- the lowest energy (VQE) and its parameters
 SELECT * FROM qevolve('X 1', 'Z', ARRAY[0, 0.25, 0.5]);  -- an observable at each time
+SELECT (qaoa(i, j, w)).* FROM cost;                      -- the bits that make a cost smallest (QAOA), from rows
 SELECT qnative();                                        -- what is loaded
 </code></pre>
 <p>SQL does not mind the case of a name, so <code>SELECT QRAND()</code> works as in Excel.</p>
@@ -82,6 +83,11 @@ yours.</p>
 </table></div>
 <p>Earlier versions are on the <a href="https://github.com/quantag/cpu-qpu/releases" target="_blank" rel="noopener">releases page</a>, and you can also build the
 extension yourself (<a href="#build-it">Build it</a>).</p>
+<p><strong>From an earlier release.</strong> Install the new package in the same way. Then, in each database that has the
+extension, <code>ALTER EXTENSION qnative UPDATE;</code> adds the new functions (<code>qaoa</code> is new in version 1.1 of the extension,
+release v1.7.0). <code>SELECT extversion FROM pg_extension WHERE extname = 'qnative';</code> shows the version a database has.
+On Windows, restart PostgreSQL before installing if sessions have used the functions: a loaded library cannot be
+replaced.</p>
 <h3 id="on-linux">On Linux</h3>
 <p>The packages are built on Ubuntu 22.04: for Ubuntu 22.04 or later, Debian 12 or later, and the official Docker
 image. On other systems, <a href="#build-it">build it</a>.</p>
@@ -91,8 +97,8 @@ image. On other systems, <a href="#build-it">build it</a>.</p>
 <p><code>curl -fsSLO https://github.com/quantag/cpu-qpu/releases/latest/download/qnative-postgres-pg16-linux-$(uname -m).tar.gz
    tar xzf qnative-postgres-pg16-linux-$(uname -m).tar.gz</code></p>
 <ol start="2">
-<li><strong>Install it.</strong> The installer copies three files into PostgreSQL's directories: <code>qnative.so</code>, <code>qnative.control</code>
-   and <code>qnative--1.0.sql</code>.</li>
+<li><strong>Install it.</strong> The installer copies the extension's files into PostgreSQL's directories: <code>qnative.so</code>,
+   <code>qnative.control</code> and the SQL scripts <code>qnative--*.sql</code>.</li>
 </ol>
 <p><code>sudo qnative-postgres-pg16-linux-$(uname -m)/install.sh</code></p>
 <p>It needs libcurl, which most systems have (<code>sudo apt install libcurl4</code> if the installer says it is missing).</p>
@@ -105,7 +111,7 @@ image. On other systems, <a href="#build-it">build it</a>.</p>
 </ol>
 <p><code>sql
    SELECT qnative();
-   -- QNative for PostgreSQL 1.0 (libqarm 1.0.0, QISA 1.4); backend exact: exact results on this computer; config: none
+   -- QNative for PostgreSQL 1.1 (libqarm 1.0.0, QISA 1.4); backend exact: exact results on this computer; config: none
    SELECT * FROM qcounts('h 0; cx 0 1', 1000);
    --  outcome | count
    --  00      |   507
@@ -117,9 +123,9 @@ libcurl4 &amp;&amp; /path/to/install.sh"</code>. A new container made from the i
 <p>For the PostgreSQL of the installer from postgresql.org (64-bit).</p>
 <ol>
 <li><strong>Download the zip</strong> for your PostgreSQL's version from the table, and unzip it.</li>
-<li><strong>Install it</strong>: right-click <code>install.cmd</code> and choose <strong>Run as administrator</strong>. It copies three files into
-   <code>C:\Program Files\PostgreSQL\&lt;version&gt;</code>: <code>qnative.dll</code> into <code>lib</code>, and <code>qnative.control</code> and <code>qnative--1.0.sql</code>
-   into <code>share\extension</code>. If your PostgreSQL is in another folder, run <code>install.cmd "that folder"</code> in a command
+<li><strong>Install it</strong>: right-click <code>install.cmd</code> and choose <strong>Run as administrator</strong>. It copies the extension's files into
+   <code>C:\Program Files\PostgreSQL\&lt;version&gt;</code>: <code>qnative.dll</code> into <code>lib</code>, and <code>qnative.control</code> and the SQL scripts
+   <code>qnative--*.sql</code> into <code>share\extension</code>. If your PostgreSQL is in another folder, run <code>install.cmd "that folder"</code> in a command
    prompt, or copy the zip's <code>lib</code> and <code>share</code> folders into it yourself.</li>
 <li><strong>Create the extension</strong>, once in each database that should have the functions. It asks for the password of
    the user <code>postgres</code> that you chose in the installer:</li>
@@ -213,6 +219,14 @@ functions can send one. <a href="#backends-and-settings">Backends and settings</
 <td><code>qevolve(hamiltonian, observable, times, [initial], [accuracy], [backend])</code></td>
 <td>rows <code>(t, value)</code></td>
 </tr>
+<tr>
+<td><code>qaoa(cost, [layers], [shots], [backend], [iterations])</code></td>
+<td>one row <code>(bits text, cost, share, mean, ones integer[])</code></td>
+</tr>
+<tr>
+<td><code>qaoa(i, j, w)</code>, an aggregate</td>
+<td>the same row, for the cost whose terms are the rows of a query</td>
+</tr>
 </tbody>
 </table></div>
 <p>An argument left out, or <code>NULL</code>, takes its default. Arguments can be given by name:
@@ -224,6 +238,8 @@ functions can send one. <a href="#backends-and-settings">Backends and settings</
 <li><code>qrand</code> has no rows and columns: it gives one number, or <code>n</code> rows.</li>
 <li><code>qenergy</code> gives one energy for one set of parameters. Call it for each row of a query to get many.</li>
 <li>With <code>outcomes</code>, <code>qcounts</code> gives a row for each outcome asked for, with the count 0 when it did not come.</li>
+<li><code>qaoa</code> has a fifth column, <code>ones</code>: the numbers of the bits that are 1, to join with. And it is also an aggregate,
+  for a cost that is rows; see <a href="#optimization-from-tables-qaoa">Optimization from tables</a>.</li>
 </ul>
 <h2 id="circuits-and-hamiltonians-from-text-and-from-tables">Circuits and Hamiltonians, from text and from tables</h2>
 <p>They are written as in Excel; see <a href="excel.html#writing-circuits-and-hamiltonians">Writing circuits and Hamiltonians</a>. A
@@ -241,6 +257,51 @@ SELECT * FROM qvqe((SELECT string_agg(pauli || ' ' || coeff, '; ') FROM h2), 'ry
 SELECT theta, qenergy((SELECT string_agg(pauli || ' ' || coeff, '; ') FROM h2), 'ry 0 p0; x 1; cx 0 1', ARRAY[theta])
 FROM generate_series(-3.2, -2.6, 0.1) AS theta;          -- the energy curve, a row for each angle
 </code></pre>
+<h2 id="optimization-from-tables-qaoa">Optimization from tables: QAOA</h2>
+<p><code>qaoa</code> looks for the bits x0, x1, … (each 0 or 1) that make a cost as small as possible. The cost, the result, the
+limits and how well it does are described on the Excel page, under
+<a href="excel.html#optimization-with-qaoa">Optimization with QAOA</a>. It is in releases from v1.7.0 on.</p>
+<pre><code class="language-sql">SELECT * FROM qaoa('0 1 2; 1 2 2; 2 3 2; 3 0 2; 0 2 2;  0 -3; 1 -2; 2 -3; 3 -2');   -- the largest cut of a graph
+--  bits | cost | share |        mean         | ones
+--  0101 |   -4 | 0.512 | -3.9839999999999995 | {0,2}
+</code></pre>
+<p>In a database the cost is usually rows already. The aggregate <code>qaoa(i, j, w)</code> takes them as they are: a row
+<code>(i, j, w)</code> adds <code>w</code> when bits <code>i</code> and <code>j</code> are both 1, and a row <code>(i, i, w)</code> adds <code>w</code> when bit <code>i</code> is 1. Here the
+bits are assets, and the cost is low for a high return, a low risk and exactly three assets:</p>
+<pre><code class="language-sql">CREATE TABLE assets (id int PRIMARY KEY, name text, ret float8);      -- the expected return
+CREATE TABLE covariance (i int, j int, c float8);                     -- of the returns, for i &lt;= j
+
+-- cost = 2 x risk - return + (count - 3)^2, as rows (i, j, w)
+CREATE VIEW cost AS
+  SELECT a.id AS i, a.id AS j, 2 * c.c - a.ret + (1 - 2 * 3) AS w
+  FROM assets a JOIN covariance c ON c.i = a.id AND c.j = a.id
+  UNION ALL
+  SELECT c.i, c.j, 2 * 2 * c.c + 2 FROM covariance c WHERE c.i &lt; c.j;
+
+SELECT (qaoa(i, j, w)).* FROM cost;
+--   bits  |        cost        | share |    mean     |  ones
+--  100011 | -9.050199999999997 | 0.112 | -8.01663464 | {0,1,5}
+
+WITH best AS (SELECT qaoa(i, j, w) AS r FROM cost)                    -- the answer, joined back to the names
+SELECT a.name, a.ret FROM best JOIN assets a ON a.id = ANY((best.r).ones) ORDER BY a.id;
+--   name  | ret
+--  Bonds  | 0.03
+--  Gold   | 0.05
+--  Retail | 0.06
+</code></pre>
+<p>The data is that of the demo workbook's Portfolio sheet (six assets), and the answer is the best of the 64 choices.
+<code>share</code> and <code>mean</code> change a little from run to run, as the shots do. In the first example the mirror image <code>1010</code>
+is as good, and comes as often.</p>
+<ul>
+<li>With <code>GROUP BY</code>, the aggregate solves a problem for each group. Over no rows it gives <code>NULL</code>.</li>
+<li>The aggregate takes the cost only: 3 layers, 1000 shots, and the backend of <code>qnative.backend</code>. For other values,
+  call the function with the cost as text:
+  <code>SELECT * FROM qaoa((SELECT string_agg(i || ' ' || j || ' ' || w, ';') FROM cost), layers =&gt; 4, shots =&gt; 2000);</code></li>
+<li>Call the function in <code>FROM</code>, as above. <code>SELECT (qaoa('...')).*</code> makes PostgreSQL call a function once for each
+  column, which is five runs whose columns do not belong together. The aggregate runs once in either form.</li>
+<li>A cost of 18 to 20 bits keeps the server's processor busy for half a minute to two minutes, in the session's
+  process. On <code>ibm</code> a call is one job, as the angles are found on the server; with <code>iterations</code> each one is a job.</li>
+</ul>
 <h2 id="backends-and-settings">Backends and settings</h2>
 <p>The backend is the last argument of each function: <code>exact</code> (the default), <code>simulator</code>, <code>ibm</code> or <code>qdmi</code>, as in
 <a href="excel.html#configuration">Excel</a>. Three settings decide the rest. They are ordinary PostgreSQL settings.</p>
@@ -325,7 +386,7 @@ cmake -S bindings\postgres -B build\postgres -DPG_CONFIG=&quot;C:\Program Files\
 cmake --build build\postgres --config Release
 cmake --install build\postgres --config Release
 </code></pre>
-<p>The last command copies the three files into PostgreSQL's directories. Then <code>CREATE EXTENSION qnative</code>, as above.
+<p>The last command copies the extension's files into PostgreSQL's directories. Then <code>CREATE EXTENSION qnative</code>, as above.
 <code>packaging/build_postgres.py</code> makes the packages of the releases.</p>
 <h2 id="files">Files</h2>
 <div class="table"><table>
@@ -345,6 +406,10 @@ cmake --install build\postgres --config Release
 <td>the SQL functions of version 1.0</td>
 </tr>
 <tr>
+<td><code>qnative--1.0--1.1.sql</code></td>
+<td>what version 1.1 adds: <code>qaoa</code>. <code>CREATE EXTENSION</code> runs both scripts; <code>ALTER EXTENSION qnative UPDATE</code> runs this one</td>
+</tr>
+<tr>
 <td><code>qnative.control</code></td>
 <td>the extension's description for PostgreSQL</td>
 </tr>
@@ -362,7 +427,7 @@ passes the same test on its PostgreSQL before it is published.</p></article>
     <footer>Copyright 2026 Quantag IT Solutions GmbH · Apache License 2.0 ·
       <a href="https://github.com/quantag/cpu-qpu/blob/main/docs/site/runtimes/postgres.md" target="_blank" rel="noopener">Source of this page</a></footer>
   </main>
-  <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li><a href="#download-and-install">Download and install</a></li><li class="h3"><a href="#on-linux">On Linux</a></li><li class="h3"><a href="#on-windows">On Windows</a></li><li><a href="#quick-start-ibm-quantum-from-sql">Quick start: IBM Quantum from SQL</a></li><li><a href="#the-functions">The functions</a></li><li><a href="#circuits-and-hamiltonians-from-text-and-from-tables">Circuits and Hamiltonians, from text and from tables</a></li><li><a href="#backends-and-settings">Backends and settings</a></li><li><a href="#what-to-know">What to know</a></li><li><a href="#how-it-works">How it works</a></li><li><a href="#build-it">Build it</a></li><li><a href="#files">Files</a></li></ul></nav>
+  <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li><a href="#download-and-install">Download and install</a></li><li class="h3"><a href="#on-linux">On Linux</a></li><li class="h3"><a href="#on-windows">On Windows</a></li><li><a href="#quick-start-ibm-quantum-from-sql">Quick start: IBM Quantum from SQL</a></li><li><a href="#the-functions">The functions</a></li><li><a href="#circuits-and-hamiltonians-from-text-and-from-tables">Circuits and Hamiltonians, from text and from tables</a></li><li><a href="#optimization-from-tables-qaoa">Optimization from tables: QAOA</a></li><li><a href="#backends-and-settings">Backends and settings</a></li><li><a href="#what-to-know">What to know</a></li><li><a href="#how-it-works">How it works</a></li><li><a href="#build-it">Build it</a></li><li><a href="#files">Files</a></li></ul></nav>
 </div>
 <script>window.QDOCS_ROOT = "../";</script>
 <script src="../assets/search-index.js"></script>

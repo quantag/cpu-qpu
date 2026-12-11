@@ -2,12 +2,13 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Quantag IT Solutions GmbH
 #
-# QNative for PostgreSQL __MAJOR__ (__VERSION__, Linux __ARCH__): puts the extension's three files into PostgreSQL's
+# QNative for PostgreSQL __MAJOR__ (__VERSION__, Linux __ARCH__): puts the extension's files into PostgreSQL's
 # directories. Then, in each database, as a superuser: CREATE EXTENSION qnative;
+# (a database that has an earlier version: ALTER EXTENSION qnative UPDATE;)
 #
 #   sudo ./install.sh                               the PostgreSQL __MAJOR__ of this system
 #   sudo PG_CONFIG=/path/to/pg_config ./install.sh  another one
-#   sudo ./install.sh --remove                      takes the three files away (DROP EXTENSION qnative first)
+#   sudo ./install.sh --remove                      takes the files away (DROP EXTENSION qnative first)
 set -e
 major=__MAJOR__
 here=$(cd "$(dirname "$0")" && pwd)
@@ -29,7 +30,7 @@ fi
 lib=$("$pg" --pkglibdir)
 ext=$("$pg" --sharedir)/extension
 if [ "${1:-}" = "--remove" ]; then
-    rm -f "$lib/qnative.so" "$ext/qnative.control" "$ext/qnative--1.0.sql"
+    rm -f "$lib/qnative.so" "$ext/qnative.control" "$ext"/qnative--*.sql
     echo "QNative for PostgreSQL $major is removed from $lib and $ext"
     exit 0
 fi
@@ -38,7 +39,8 @@ if [ ! -w "$lib" ] || [ ! -w "$ext" ]; then
     exit 1
 fi
 install -m 755 "$here/qnative.so" "$lib/qnative.so"
-install -m 644 "$here/qnative.control" "$here/qnative--1.0.sql" "$ext/"
+rm -f "$ext"/qnative--*.sql
+install -m 644 "$here/qnative.control" "$here"/qnative--*.sql "$ext/"
 missing=$(ldd "$lib/qnative.so" 2>/dev/null | grep "not found" || true)
 if [ -n "$missing" ]; then
     echo "installed, but this system lacks a library that qnative.so needs:" >&2
@@ -48,3 +50,4 @@ if [ -n "$missing" ]; then
 fi
 echo "QNative for PostgreSQL $major is installed ($lib/qnative.so)."
 echo "Now, in each database that should have the functions, as a superuser:  CREATE EXTENSION qnative;"
+echo "In a database that has an earlier version of it:  ALTER EXTENSION qnative UPDATE;"

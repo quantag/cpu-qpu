@@ -11,6 +11,7 @@ SELECT * FROM qcounts('h 0; cx 0 1', 1000);              -- a circuit run 1000 t
 SELECT qenergy('ZZ 0.5; XI 0.2', 'ry 0 p0; cx 0 1', ARRAY[0.4]);        -- the energy of a Hamiltonian
 SELECT * FROM qvqe('ZZ 1; XI 0.5; IX 0.5', 'ry 0 p0; ry 1 p1; cx 0 1'); -- the lowest energy (VQE) and its parameters
 SELECT * FROM qevolve('X 1', 'Z', ARRAY[0, 0.25, 0.5]);  -- an observable at each time
+SELECT (qaoa(i, j, w)).* FROM cost;                      -- the bits that make a cost smallest (QAOA), from rows
 SELECT qnative();                                        -- what is loaded
 ```
 
@@ -46,6 +47,12 @@ yours.
 Earlier versions are on the [releases page](https://github.com/quantag/cpu-qpu/releases), and you can also build the
 extension yourself ([Build it](#build-it)).
 
+**From an earlier release.** Install the new package in the same way. Then, in each database that has the
+extension, `ALTER EXTENSION qnative UPDATE;` adds the new functions (`qaoa` is new in version 1.1 of the extension,
+release v1.7.0). `SELECT extversion FROM pg_extension WHERE extname = 'qnative';` shows the version a database has.
+On Windows, restart PostgreSQL before installing if sessions have used the functions: a loaded library cannot be
+replaced.
+
 ### On Linux
 
 The packages are built on Ubuntu 22.04: for Ubuntu 22.04 or later, Debian 12 or later, and the official Docker
@@ -58,8 +65,8 @@ image. On other systems, [build it](#build-it).
    tar xzf qnative-postgres-pg16-linux-$(uname -m).tar.gz
    ```
 
-2. **Install it.** The installer copies three files into PostgreSQL's directories: `qnative.so`, `qnative.control`
-   and `qnative--1.0.sql`.
+2. **Install it.** The installer copies the extension's files into PostgreSQL's directories: `qnative.so`,
+   `qnative.control` and the SQL scripts `qnative--*.sql`.
 
    ```
    sudo qnative-postgres-pg16-linux-$(uname -m)/install.sh
@@ -77,7 +84,7 @@ image. On other systems, [build it](#build-it).
 
    ```sql
    SELECT qnative();
-   -- QNative for PostgreSQL 1.0 (libqarm 1.0.0, QISA 1.4); backend exact: exact results on this computer; config: none
+   -- QNative for PostgreSQL 1.1 (libqarm 1.0.0, QISA 1.4); backend exact: exact results on this computer; config: none
    SELECT * FROM qcounts('h 0; cx 0 1', 1000);
    --  outcome | count
    --  00      |   507
@@ -93,9 +100,9 @@ libcurl4 && /path/to/install.sh"`. A new container made from the image needs it 
 For the PostgreSQL of the installer from postgresql.org (64-bit).
 
 1. **Download the zip** for your PostgreSQL's version from the table, and unzip it.
-2. **Install it**: right-click `install.cmd` and choose **Run as administrator**. It copies three files into
-   `C:\Program Files\PostgreSQL\<version>`: `qnative.dll` into `lib`, and `qnative.control` and `qnative--1.0.sql`
-   into `share\extension`. If your PostgreSQL is in another folder, run `install.cmd "that folder"` in a command
+2. **Install it**: right-click `install.cmd` and choose **Run as administrator**. It copies the extension's files into
+   `C:\Program Files\PostgreSQL\<version>`: `qnative.dll` into `lib`, and `qnative.control` and the SQL scripts
+   `qnative--*.sql` into `share\extension`. If your PostgreSQL is in another folder, run `install.cmd "that folder"` in a command
    prompt, or copy the zip's `lib` and `share` folders into it yourself.
 3. **Create the extension**, once in each database that should have the functions. It asks for the password of
    the user `postgres` that you chose in the installer:
@@ -180,6 +187,8 @@ Each function has a page of its own, with its arguments, its defaults and its ca
 | `qenergy(hamiltonian, ansatz, [parameters], [shots], [backend])` | one energy |
 | `qvqe(hamiltonian, ansatz, [start], [backend], [iterations])` | one row `(energy, parameters float8[])` |
 | `qevolve(hamiltonian, observable, times, [initial], [accuracy], [backend])` | rows `(t, value)` |
+| `qaoa(cost, [layers], [shots], [backend], [iterations])` | one row `(bits text, cost, share, mean, ones integer[])` |
+| `qaoa(i, j, w)`, an aggregate | the same row, for the cost whose terms are the rows of a query |
 
 An argument left out, or `NULL`, takes its default. Arguments can be given by name:
 `qcounts('h 0', backend => 'simulator')`.
@@ -191,6 +200,8 @@ What differs from Excel is only what a sheet has and SQL has not:
 - `qrand` has no rows and columns: it gives one number, or `n` rows.
 - `qenergy` gives one energy for one set of parameters. Call it for each row of a query to get many.
 - With `outcomes`, `qcounts` gives a row for each outcome asked for, with the count 0 when it did not come.
+- `qaoa` has a fifth column, `ones`: the numbers of the bits that are 1, to join with. And it is also an aggregate,
+  for a cost that is rows; see [Optimization from tables](#optimization-from-tables-qaoa).
 
 ## Circuits and Hamiltonians, from text and from tables
 
@@ -214,6 +225,58 @@ SELECT * FROM qvqe((SELECT string_agg(pauli || ' ' || coeff, '; ') FROM h2), 'ry
 SELECT theta, qenergy((SELECT string_agg(pauli || ' ' || coeff, '; ') FROM h2), 'ry 0 p0; x 1; cx 0 1', ARRAY[theta])
 FROM generate_series(-3.2, -2.6, 0.1) AS theta;          -- the energy curve, a row for each angle
 ```
+
+## Optimization from tables: QAOA
+
+`qaoa` looks for the bits x0, x1, … (each 0 or 1) that make a cost as small as possible. The cost, the result, the
+limits and how well it does are described on the Excel page, under
+[Optimization with QAOA](excel.md#optimization-with-qaoa). It is in releases from v1.7.0 on.
+
+```sql
+SELECT * FROM qaoa('0 1 2; 1 2 2; 2 3 2; 3 0 2; 0 2 2;  0 -3; 1 -2; 2 -3; 3 -2');   -- the largest cut of a graph
+--  bits | cost | share |        mean         | ones
+--  0101 |   -4 | 0.512 | -3.9839999999999995 | {0,2}
+```
+
+In a database the cost is usually rows already. The aggregate `qaoa(i, j, w)` takes them as they are: a row
+`(i, j, w)` adds `w` when bits `i` and `j` are both 1, and a row `(i, i, w)` adds `w` when bit `i` is 1. Here the
+bits are assets, and the cost is low for a high return, a low risk and exactly three assets:
+
+```sql
+CREATE TABLE assets (id int PRIMARY KEY, name text, ret float8);      -- the expected return
+CREATE TABLE covariance (i int, j int, c float8);                     -- of the returns, for i <= j
+
+-- cost = 2 x risk - return + (count - 3)^2, as rows (i, j, w)
+CREATE VIEW cost AS
+  SELECT a.id AS i, a.id AS j, 2 * c.c - a.ret + (1 - 2 * 3) AS w
+  FROM assets a JOIN covariance c ON c.i = a.id AND c.j = a.id
+  UNION ALL
+  SELECT c.i, c.j, 2 * 2 * c.c + 2 FROM covariance c WHERE c.i < c.j;
+
+SELECT (qaoa(i, j, w)).* FROM cost;
+--   bits  |        cost        | share |    mean     |  ones
+--  100011 | -9.050199999999997 | 0.112 | -8.01663464 | {0,1,5}
+
+WITH best AS (SELECT qaoa(i, j, w) AS r FROM cost)                    -- the answer, joined back to the names
+SELECT a.name, a.ret FROM best JOIN assets a ON a.id = ANY((best.r).ones) ORDER BY a.id;
+--   name  | ret
+--  Bonds  | 0.03
+--  Gold   | 0.05
+--  Retail | 0.06
+```
+
+The data is that of the demo workbook's Portfolio sheet (six assets), and the answer is the best of the 64 choices.
+`share` and `mean` change a little from run to run, as the shots do. In the first example the mirror image `1010`
+is as good, and comes as often.
+
+- With `GROUP BY`, the aggregate solves a problem for each group. Over no rows it gives `NULL`.
+- The aggregate takes the cost only: 3 layers, 1000 shots, and the backend of `qnative.backend`. For other values,
+  call the function with the cost as text:
+  `SELECT * FROM qaoa((SELECT string_agg(i || ' ' || j || ' ' || w, ';') FROM cost), layers => 4, shots => 2000);`
+- Call the function in `FROM`, as above. `SELECT (qaoa('...')).*` makes PostgreSQL call a function once for each
+  column, which is five runs whose columns do not belong together. The aggregate runs once in either form.
+- A cost of 18 to 20 bits keeps the server's processor busy for half a minute to two minutes, in the session's
+  process. On `ibm` a call is one job, as the angles are found on the server; with `iterations` each one is a job.
 
 ## Backends and settings
 
@@ -293,7 +356,7 @@ cmake --build build\postgres --config Release
 cmake --install build\postgres --config Release
 ```
 
-The last command copies the three files into PostgreSQL's directories. Then `CREATE EXTENSION qnative`, as above.
+The last command copies the extension's files into PostgreSQL's directories. Then `CREATE EXTENSION qnative`, as above.
 `packaging/build_postgres.py` makes the packages of the releases.
 
 ## Files
@@ -302,6 +365,7 @@ The last command copies the three files into PostgreSQL's directories. Then `CRE
 | --- | --- |
 | `qnative_pg.c` | the adapter: SQL values to the core's, results to rows, the settings |
 | `qnative--1.0.sql` | the SQL functions of version 1.0 |
+| `qnative--1.0--1.1.sql` | what version 1.1 adds: `qaoa`. `CREATE EXTENSION` runs both scripts; `ALTER EXTENSION qnative UPDATE` runs this one |
 | `qnative.control` | the extension's description for PostgreSQL |
 | `bindings/core/qnative_core.c` | the functions themselves, the same for every host |
 
