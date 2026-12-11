@@ -18,12 +18,12 @@ QNATIVE([backend])
 One line of text:
 
 ```
-QNative for Excel 1.0 (libqarm 1.0.0, QISA 1.4); backend exact: exact results on this computer; config: none
+QNative for Excel 1.1 (libqarm 1.0.0, QISA 1.4); backend exact: exact results on this computer; config: none
 ```
 
 | part | what it says |
 | --- | --- |
-| `QNative for Excel 1.0` | the platform, and the version of the functions. The version is the core's, so it is the same on every platform |
+| `QNative for Excel 1.1` | the platform, and the version of the functions. The version is the core's, so it is the same on every platform |
 | `libqarm 1.0.0, QISA 1.4` | the runtime under the functions, and the instruction set it implements |
 | `backend exact: ...` | the backend you asked about, and what it is |
 | `config: ...` | the configuration file in use, or `none` |
@@ -43,7 +43,7 @@ the first job.
 ### Excel
 
 ```
-=QNATIVE()                      QNative for Excel 1.0 (libqarm 1.0.0, QISA 1.4); backend exact: exact results on this computer; config: none
+=QNATIVE()                      QNative for Excel 1.1 (libqarm 1.0.0, QISA 1.4); backend exact: exact results on this computer; config: none
 =QNATIVE("simulator")           ...; backend simulator: measurements sampled on this computer; config: none
 =QNATIVE("ibm")                 the IBM device of config.json
 ```
@@ -55,7 +55,7 @@ found beside the add-in.
 
 ```sql
 SELECT qnative();
---  QNative for PostgreSQL 1.0 (libqarm 1.0.0, QISA 1.4); backend exact: exact results on this computer; config: none
+--  QNative for PostgreSQL 1.1 (libqarm 1.0.0, QISA 1.4); backend exact: exact results on this computer; config: none
 
 SELECT qnative('simulator');
 SELECT qnative('ibm');           -- the IBM device, once a superuser has allowed the backend
@@ -68,10 +68,10 @@ the setting `qnative.config`.
 
 ```js
 q.QNATIVE()
-// QNative for JavaScript 1.0 (libqarm 1.0.0, QISA 1.4); backend exact: exact results on this computer; config: none
+// QNative for JavaScript 1.1 (libqarm 1.0.0, QISA 1.4); backend exact: exact results on this computer; config: none
 
 q.QNATIVE("simulator")
-// QNative for JavaScript 1.0 (libqarm 1.0.0, QISA 1.4); backend simulator: measurements sampled on this computer; config: none
+// QNative for JavaScript 1.1 (libqarm 1.0.0, QISA 1.4); backend simulator: measurements sampled on this computer; config: none
 ```
 
 The module has no configuration file and no device backends, so `config:` is always `none`.

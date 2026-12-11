@@ -237,8 +237,9 @@ looks for the bits that make it small. Each statement is one term, in one of two
 <li>A <code>Z</code> stands for z = 1 − 2x: it is 1 when the bit is 0, and −1 when the bit is 1. The last letter of a string is
   x0, as in a Pauli string.</li>
 <li>A string has only <code>I</code> and <code>Z</code>, every string of a cost has the same length, and each needs its coefficient.</li>
+<li>A string of only <code>I</code> is a constant.</li>
 </ul>
-<p>In both forms a row without a number is a heading, and is skipped.</p>
+<p>Terms on the same variables add up. Rows without a number above the first term are headings, and are skipped.</p>
 <p>There is no form of its own for the edges of a graph. For MaxCut, an edge between i and j with the weight w is
 three statements, <code>i j 2w; i -w; j -w</code>, or one string with <code>Z</code> at i and at j and the coefficient w/2. The two costs
 differ by a constant, so they have the same best x.</p>

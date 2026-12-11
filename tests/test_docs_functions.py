@@ -163,7 +163,8 @@ def main():
     opt = open(os.path.join(ROOT, "include", "qarm_opt.h"), encoding="utf-8").read()
     limits = dict((r[0], r[1].replace(",", "")) for r in table_rows(section(overview, "## Limits")))
     for words, value in (("QRAND", define("MAX_CELLS")), ("shots", define("MAX_SHOTS")), ("qubits", define("LOCAL_QUBITS")),
-                         ("parameters", define("QARM_OPT_MAX_PARAMS", opt))):
+                         ("parameters", define("QARM_OPT_MAX_PARAMS", opt)), ("variables", define("QAOA_LOCAL")),
+                         ("variables", define("QAOA_VARS"))):
         row = [v for k, v in limits.items() if words in k]
         assert len(row) == 1 and re.search(r"\b%d\b" % value, row[0]), f"the overview's limit of {words} is the core's {value}"
     backends = re.search(r'NAMES\[\] = \{([^}]*)\}', core).group(1).replace('"', "").replace(" ", "").split(",")

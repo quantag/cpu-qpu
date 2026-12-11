@@ -153,8 +153,9 @@ ZZI 0.5; IZZ 0.5                 0.5 z2 z1 + 0.5 z1 z0, where z = 1 - 2x
 - A `Z` stands for z = 1 − 2x: it is 1 when the bit is 0, and −1 when the bit is 1. The last letter of a string is
   x0, as in a Pauli string.
 - A string has only `I` and `Z`, every string of a cost has the same length, and each needs its coefficient.
+- A string of only `I` is a constant.
 
-In both forms a row without a number is a heading, and is skipped.
+Terms on the same variables add up. Rows without a number above the first term are headings, and are skipped.
 
 There is no form of its own for the edges of a graph. For MaxCut, an edge between i and j with the weight w is
 three statements, `i j 2w; i -w; j -w`, or one string with `Z` at i and at j and the coefficient w/2. The two costs

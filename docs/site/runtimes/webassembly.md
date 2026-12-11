@@ -70,7 +70,7 @@ package (`bindings/js/package.json`), so `npm install path/to/cpu-qpu/bindings/j
 import { Library } from "libqarm";
 const q = await Library.load();
 console.log(q.QNATIVE());
-// QNative for JavaScript 1.0 (libqarm 1.0.0, QISA 1.4); backend exact: exact results on this computer; config: none
+// QNative for JavaScript 1.1 (libqarm 1.0.0, QISA 1.4); backend exact: exact results on this computer; config: none
 ```
 
 ## The functions

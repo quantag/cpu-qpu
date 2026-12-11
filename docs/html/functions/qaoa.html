@@ -26,8 +26,9 @@ mean cost.</p>
 <p>It is for problems of yes-or-no choices: which side of a cut each vertex goes to, which items go into a selection.
 Each choice is a bit, x0, x1 and so on, and the <strong>cost</strong> is a number for each combination of bits. QAOA, the
 quantum approximate optimization algorithm, builds a circuit whose measurements favour the combinations with a low
-cost. The circuit has <code>layers</code> layers with two angles each. The angles are trained so that the mean cost of the
-measurements goes down, and then the trained circuit is measured <code>shots</code> times.</p>
+cost. The circuit has <code>layers</code> layers with two angles each. The angles are trained so that the measurements give
+x with a low cost, and then the trained circuit is measured <code>shots</code> times.</p>
+<p><code>QAOA</code> is in releases from v1.7.0 on.</p>
 <h2 id="arguments">Arguments</h2>
 <div class="table"><table>
 <thead>
@@ -99,21 +100,26 @@ near 0.5 is as good as it gets. The shots are samples, so <code>share</code> and
 and so does which of several equally good x is reported.</p>
 <p><strong>The angles are trained in one of two ways:</strong></p>
 <ul>
-<li><strong>Without <code>iterations</code></strong>, on this computer, with an exact simulation, whatever the backend. Only the trained
-  circuit goes to the backend, to be measured. On <code>ibm</code> and <code>qdmi</code> that is one job. The cost has up to 20
-  variables.</li>
-<li><strong>With <code>iterations</code></strong>, on the backend's own measurements, with SPSA, a method that tolerates shot noise. On a
-  device each step is a job, and there are three more jobs. The cost has up to 24 variables.</li>
+<li><strong>Without <code>iterations</code></strong>, on this computer, with an exact simulation, whatever the backend. The simulation
+  starts from four sets of angles and keeps the trained angles whose best tenth of the outcomes has the lowest
+  mean cost. Only the trained circuit goes to the backend, to be measured. On <code>ibm</code> and <code>qdmi</code> that is one job.
+  The cost has up to 20 variables.</li>
+<li><strong>With <code>iterations</code></strong>, on <code>simulator</code>, <code>ibm</code> and <code>qdmi</code>: on the backend's own measurements, with SPSA, a method
+  that tolerates shot noise. On a device each step is a job, and there are three more jobs. The cost has up to 24
+  variables. On <code>exact</code>, <code>iterations</code> changes nothing.</li>
 </ul>
-<p>So a call on a device needs no <code>iterations</code>, and without them it spends one job.</p>
+<p>So a call on a device needs no <code>iterations</code>, and without them it spends one job. Training on measurements is the
+noisier of the two. For the example below on <code>simulator</code>, 30 to 300 steps found the best x each time, with a mean
+cost of −3.0 to −3.8; the training on this computer gives −3.99.</p>
 <p><strong>Training on this computer takes longer with every variable.</strong> As a guide, for a cost with a term for every pair
 of variables and 3 layers, one computer took 0.4 seconds for 12 variables, 5 seconds for 16, 35 seconds for 18,
 and a little over 2 minutes for 20.</p>
-<p><strong>QAOA is a heuristic.</strong> It finds a good x, often the best one, and it does not prove that there is no better. In
-the project's own checks, on 48 problems of 6 to 12 variables it found the true minimum in 47 or 48 of them. On 14
-to 16 variables it found it for every graph problem and every random cost, and for 10 of 17 portfolio problems
-with a penalty term; for the other 7 it gave one of the few best x. More <code>layers</code> can help a hard problem, at the
-price of a longer training.</p>
+<p><strong>QAOA is a heuristic.</strong> The result is the best of the x that were measured, and it does not prove that there is
+no better one. Measured on <code>exact</code> with 3 layers, against a search of every x, it gave the true minimum for 47 of
+48 costs of 6 to 12 variables, and for all 34 graph cuts and random costs of 14 to 16 variables. For portfolio
+costs of 14 to 16 variables with a constraint on the count, it gave it for 10 of 17; in the other 7 a few of the
+16,000 to 65,000 choices were better. More <code>layers</code> can help a hard problem, at the price of a longer training. On
+real hardware, noise lowers the share of good outcomes; that has not been measured here.</p>
 <p><a href="../qarm/vqe.html#example-qaoa-examplesqarmmaxcut_qaoac">VQE, QAOA and molecules</a> shows QAOA at the level of the
 instruction set.</p>
 <h2 id="on-each-platform">On each platform</h2>
@@ -150,7 +156,7 @@ i and j gives the cost three rows, <code>i j 2; i -1; j -1</code>, so the cost o
 </code></pre>
 <p>The best cut has 4 edges, with vertices 0 and 2 on one side: x = <code>0101</code>, or <code>1010</code>, which is the same cut.</p>
 <h3 id="excel">Excel</h3>
-<pre><code>=QAOA(&quot;0 1 2; 1 2 2; 2 3 2; 3 0 2; 0 2 2;  0 -3; 1 -2; 2 -3; 3 -2&quot;)       fills four cells: 0101, -4, 0.509, -3.993
+<pre><code>=QAOA(&quot;0 1 2; 1 2 2; 2 3 2; 3 0 2; 0 2 2;  0 -3; 1 -2; 2 -3; 3 -2&quot;)       fills four cells, such as 0101, -4, 0.536, -3.989
 =QAOA(A2:C10)                                the cost in cells: i, j and w in each row
 =QAOA(A2:C10, 5)                             5 layers
 =QAOA(A2:C10, , 4000, &quot;simulator&quot;)
@@ -158,12 +164,14 @@ i and j gives the cost three rows, <code>i j 2; i -1; j -1</code>, so the cost o
 =QAOA(A2:C10, , 1000, &quot;ibm&quot;, 30)             trained on the device: 30 steps, 33 jobs
 </code></pre>
 <p>In a table of three columns, a term of one variable can be written with the variable twice: <code>0</code>, <code>0</code>, <code>-3</code> is
-−3·x0, the same as <code>0</code>, <code>-3</code>.</p>
+−3·x0, the same as <code>0</code>, <code>-3</code> and an empty cell. Rows of headings above the first term are skipped.
+<a href="../runtimes/excel.html#optimization-with-qaoa">Optimization with QAOA</a> on the Excel page has more: a constraint as
+a penalty, and the Portfolio sheet of the demo workbook.</p>
 <h3 id="postgresql">PostgreSQL</h3>
 <pre><code class="language-sql">SELECT * FROM qaoa('0 1 2; 1 2 2; 2 3 2; 3 0 2; 0 2 2;  0 -3; 1 -2; 2 -3; 3 -2');
---  bits | cost | share |  mean  | ones
--- ------+------+-------+--------+-------
---  0101 |   -4 | 0.509 | -3.993 | {0,2}
+--  bits | cost | share |        mean         | ones
+-- ------+------+-------+---------------------+-------
+--  0101 |   -4 | 0.536 | -3.9890000000000003 | {0,2}
 
 SELECT * FROM qaoa('0 1 2; 1 2 2; 2 3 2; 3 0 2; 0 2 2;  0 -3; 1 -2; 2 -3; 3 -2', layers =&gt; 5, backend =&gt; 'simulator');
 </code></pre>
@@ -176,10 +184,19 @@ the rows of the query are the cost. With <code>GROUP BY</code> there is a proble
 SELECT (qaoa(i, j, w)).* FROM terms WHERE problem = 'cut';
 SELECT problem, (qaoa(i, j, w)).* FROM terms GROUP BY problem;
 </code></pre>
-<p><code>QAOA</code> is in version 1.1 of the extension.</p>
+<ul>
+<li>The aggregate takes the cost only: it runs with 3 layers and 1000 shots, on the backend of the setting
+  <code>qnative.backend</code>. Over no rows it gives <code>NULL</code>.</li>
+<li>Call the function in <code>FROM</code>, as above. Written as <code>SELECT (qaoa('...')).*</code>, PostgreSQL calls it once for each
+  column. The aggregate runs once in either form.</li>
+<li><code>qaoa</code> is new in version 1.1 of the extension: in a database that has 1.0, <code>ALTER EXTENSION qnative UPDATE;</code>
+  adds it.</li>
+</ul>
+<p><a href="../runtimes/postgres.html#optimization-from-tables-qaoa">Optimization from tables</a> on the PostgreSQL page has a
+whole example: a portfolio chosen from tables of assets, with the answer joined back to their names.</p>
 <h3 id="javascript">JavaScript</h3>
 <pre><code class="language-js">q.QAOA(&quot;0 1 2; 1 2 2; 2 3 2; 3 0 2; 0 2 2;  0 -3; 1 -2; 2 -3; 3 -2&quot;)
-// such as [[&quot;0101&quot;, -4, 0.509, -3.993]]
+// such as [[&quot;0101&quot;, -4, 0.495, -3.99]]
 
 const [[bits, cost, share, mean]] = q.QAOA(&quot;0 1 2; 1 2 2; 2 3 2; 3 0 2; 0 2 2;  0 -3; 1 -2; 2 -3; 3 -2&quot;);
 
@@ -194,8 +211,10 @@ cost: strings of 2 and 3 characters
 cost: it is the same for every x (3)
 cost: 22 variables; QAOA trains up to 20 on this computer (with iterations, the backend trains: up to 24)
 cost: 26 variables; QAOA takes up to 24
+cost, row 1: a variable above 63
 QAOA: layers, 1 to 32
 QAOA: shots, 1 to 1000000
+QAOA: iterations, a whole number
 </code></pre></article>
     <nav class="pager"><a class="prev" href="../functions/qevolve.html"><span class="lbl">Previous</span>QEVOLVE: time evolution</a><a class="next" href="../functions/qnative.html"><span class="lbl">Next</span>QNATIVE: what is loaded</a></nav>
     <footer>Copyright 2026 Quantag IT Solutions GmbH · Apache License 2.0 ·
