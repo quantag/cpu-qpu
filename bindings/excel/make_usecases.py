@@ -308,6 +308,7 @@ def notes(ws, row, lines, last=0):
 def page(ws, area):
     ws.print_area = area
     ws.page_setup.orientation = "landscape"
+    ws.page_setup.paperSize = ws.PAPERSIZE_A4
     ws.sheet_properties.pageSetUpPr = PageSetupProperties(fitToPage=True)
     ws.page_setup.fitToWidth = ws.page_setup.fitToHeight = 1
 
