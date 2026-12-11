@@ -27,6 +27,7 @@ chart over those cells is a histogram of the measurement. It is one file, with n
 =QENERGY(A6:B11, D6:F8, H6:H38)                 the energy of a Hamiltonian, for each set of parameters
 =QVQE(A6:B11, D6:F8)                            the lowest energy (VQE) and the parameters that give it
 =QEVOLVE(A7:B13, D7:E10, G7:G37)                an observable at each time, evolving under a Hamiltonian
+=QAOA(A6:C26)                                   the bits that make a cost smallest (QAOA): a portfolio, a graph's cut
 =QNATIVE()                                      what is loaded
 </code></pre>
 <p><strong>A real quantum computer from a cell.</strong> The backend is the last argument of each function, so the same formula runs
@@ -118,6 +119,10 @@ quantum time. <a href="#configuration">Configuration</a> has the details, and ho
 <td>Dynamics</td>
 <td><code>QEVOLVE</code>: four spins after a field is switched on, the magnetization against time, as a chart</td>
 </tr>
+<tr>
+<td>Portfolio</td>
+<td><code>QAOA</code>: three of six assets, chosen for a high return and a low risk; the cost is a table of rows (from v1.7.0 on)</td>
+</tr>
 </tbody>
 </table></div>
 <h2 id="the-functions">The functions</h2>
@@ -149,6 +154,10 @@ quantum time. <a href="#configuration">Configuration</a> has the details, and ho
 <tr>
 <td><code>QEVOLVE(hamiltonian, observable, times, [initial], [accuracy], [backend])</code></td>
 <td>the observable's value at each time</td>
+</tr>
+<tr>
+<td><code>QAOA(cost, [layers], [shots], [backend], [iterations])</code></td>
+<td>one row: the bits with the lowest cost found, their cost, their share of the shots, the mean cost. See <a href="#optimization-with-qaoa">Optimization with QAOA</a></td>
 </tr>
 <tr>
 <td><code>QNATIVE([backend])</code></td>
@@ -245,6 +254,60 @@ energy, then each parameter.</p>
 <p><strong><code>QEVOLVE</code></strong> starts from <code>initial</code>, a bit pattern such as <code>0101</code> (all zeros when left out). The runtime chooses the
 method that keeps every value within <code>accuracy</code> of the exact one (default 0.001): exact evolution, a product formula,
 or qDRIFT. See <a href="../qarm/evolution.html">Time evolution</a>.</p>
+<h2 id="optimization-with-qaoa">Optimization with QAOA</h2>
+<p><code>QAOA</code> looks for the bits x0, x1, … (each 0 or 1) that make a cost as small as possible: which assets to hold, on
+which side of a cut each vertex of a graph goes, which items to take. It is in releases from v1.7.0 on.</p>
+<p><strong>The cost</strong> is a range with one term in each row, or text with semicolons between the rows:</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>row</th>
+<th>what it adds to the cost</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>i</code> · <code>j</code> · <code>w</code></td>
+<td><code>w</code> when bits <code>i</code> and <code>j</code> are both 1</td>
+</tr>
+<tr>
+<td><code>i</code> · <code>w</code>, or <code>i</code> · <code>i</code> · <code>w</code></td>
+<td><code>w</code> when bit <code>i</code> is 1</td>
+</tr>
+<tr>
+<td>a string of <code>I</code> and <code>Z</code> · its coefficient</td>
+<td>the coefficient times +1 or −1: each <code>Z</code> stands for 1 − 2x of its bit, and the last character is bit 0</td>
+</tr>
+</tbody>
+</table></div>
+<p>The first two forms are a QUBO, the third is an Ising model. Bits are numbered from 0, and <code>3</code>, <code>x3</code> and <code>q3</code> name
+the same bit. Rows that name the same bits add up. Heading rows above the first term are skipped.</p>
+<pre><code>=QAOA(A6:C26)                          3 layers, 1000 shots, on this computer
+=QAOA(A6:C26, 4, 2000)                 4 layers, 2000 shots
+=QAOA(&quot;0 1 2; 0 -1; 1 -1&quot;)             the cost as text
+</code></pre>
+<p><strong>The result</strong> is one row of four cells: the best bits found, as text with bit 0 last; their cost; the share of the
+shots that gave them; and the mean cost of all shots.</p>
+<p><strong>An example: the largest cut of a graph.</strong> For an edge between vertices <code>i</code> and <code>j</code>, the rows <code>i j 2</code>, <code>i -1</code> and
+<code>j -1</code> add −1 to the cost when the edge is cut, and nothing when it is not. For the edges 0–1, 1–2, 2–3, 3–0 and
+0–2 that is <code>"0 1 2; 1 2 2; 2 3 2; 3 0 2; 0 2 2; 0 -3; 1 -2; 2 -3; 3 -2"</code>, and <code>QAOA</code> gives <code>0101</code>, −4, about
+0.5 and about −3.99: vertices 0 and 2 on one side cut four of the five edges. The mirror image <code>1010</code> is as good
+and comes as often.</p>
+<p><strong>A constraint goes into the cost as a penalty.</strong> "Exactly three of the assets" is <code>P (x0 + x1 + … − 3)²</code>, written
+out as rows: <code>P (1 − 2·3)</code> for each bit and <code>2P</code> for each pair. The Portfolio sheet of the demo workbook is this
+example.</p>
+<p><strong>How it runs.</strong> The circuit has <code>layers</code> layers (3 when left out, up to 32), with two angles each. The angles are
+found on this computer, by simulating the circuit. Then the backend prepares the trained circuit and measures it
+<code>shots</code> times (1000 when left out). On <code>ibm</code> and <code>qdmi</code> a call is therefore one job. With <code>iterations</code>, the backend
+trains the angles from its own measurements instead (SPSA): a job for each iteration, and three more.</p>
+<p><strong>Limits.</strong> A cost has up to 20 bits, or 24 when a backend trains it with <code>iterations</code>. The time doubles with each
+bit. With 3 layers and a term for every pair of bits, 12 bits took 0.4 seconds, 16 bits 5 seconds, 18 bits half a
+minute and 20 bits a little over two minutes on the machine it was tested on. Excel waits meanwhile.</p>
+<p><strong>It is a heuristic.</strong> The result is the best of the bits that were measured, not a proven minimum. Measured on
+<code>exact</code> with 3 layers, against a search of every x: the true minimum for 47 of 48 costs of 6 to 12 bits; for all 34
+graph cuts and random costs of 14 to 16 bits; and for 10 of 17 portfolio costs with a count constraint of 14 to 16
+bits, where in the other 7 a few of the 16,000 to 65,000 choices were better. On real hardware, noise lowers the
+share of good outcomes; that has not been measured here.</p>
 <h2 id="configuration">Configuration</h2>
 <p>Two things decide where a function runs: the <strong>backend argument</strong> of the cell, and, for a quantum computer, the
 <strong>configuration file</strong> that holds your account's settings.</p>
@@ -460,6 +523,11 @@ afterwards calls the add-in's <code>xlAutoFree12</code> to release the memory.</
   −1.137306 Ha for H₂. On measured backends it uses SPSA, whose steps tolerate shot noise, with one job per step.</li>
 <li><strong><code>QEVOLVE</code></strong> applies e<sup>−iHt</sup> to the initial state, exactly or in small steps. It picks the method and
   the step count so that every value stays within the accuracy asked for, then measures the observable.</li>
+<li><strong><code>QAOA</code></strong> turns the cost into a sum of Z terms and builds the circuit: a Hadamard gate on every qubit, then for
+  each layer a rotation for every term and an X rotation on every qubit. It simulates that circuit here to train
+  the angles, from four starting points, once for the mean cost and once for the mean of the best tenth of the
+  outcomes, and keeps the angles whose best tenth is lowest. The backend then measures the trained circuit, and
+  the cost of each outcome is computed from its bits.</li>
 <li><strong><code>QRAND</code></strong> on <code>exact</code> and <code>simulator</code> gives ordinary pseudo-random numbers. On <code>ibm</code> it puts 8 qubits into
   superposition, measures them once per byte, and builds each number from 8 bytes.</li>
 </ul>
@@ -511,7 +579,7 @@ workbook (it needs openpyxl).</p>
     <footer>Copyright 2026 Quantag IT Solutions GmbH · Apache License 2.0 ·
       <a href="https://github.com/quantag/cpu-qpu/blob/main/docs/site/runtimes/excel.md" target="_blank" rel="noopener">Source of this page</a></footer>
   </main>
-  <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li><a href="#download-and-install">Download and install</a></li><li><a href="#quick-start-ibm-quantum-from-excel">Quick start: IBM Quantum from Excel</a></li><li><a href="#the-demo-workbook">The demo workbook</a></li><li><a href="#the-functions">The functions</a></li><li><a href="#writing-circuits-and-hamiltonians">Writing circuits and Hamiltonians</a></li><li><a href="#configuration">Configuration</a></li><li class="h3"><a href="#1-the-backend-in-each-cell">1. The backend: in each cell</a></li><li class="h3"><a href="#2-the-configuration-file-beside-the-add-in">2. The configuration file: beside the add-in</a></li><li class="h3"><a href="#3-what-goes-in-the-file">3. What goes in the file</a></li><li class="h3"><a href="#keep-the-api-key-safe">Keep the API key safe</a></li><li class="h3"><a href="#before-you-use-a-quantum-computer-from-a-worksheet">Before you use a quantum computer from a worksheet</a></li><li><a href="#how-it-works">How it works</a></li><li class="h3"><a href="#excel-loads-the-add-in">Excel loads the add-in</a></li><li class="h3"><a href="#a-formula-calls-the-add-in">A formula calls the add-in</a></li><li class="h3"><a href="#cells-become-a-circuit">Cells become a circuit</a></li><li class="h3"><a href="#libqarm-runs-it">libqarm runs it</a></li><li class="h3"><a href="#the-result-goes-back">The result goes back</a></li><li class="h3"><a href="#the-other-functions">The other functions</a></li><li class="h3"><a href="#what-it-is-and-what-it-is-not">What it is, and what it is not</a></li><li><a href="#build-it">Build it</a></li></ul></nav>
+  <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li><a href="#download-and-install">Download and install</a></li><li><a href="#quick-start-ibm-quantum-from-excel">Quick start: IBM Quantum from Excel</a></li><li><a href="#the-demo-workbook">The demo workbook</a></li><li><a href="#the-functions">The functions</a></li><li><a href="#writing-circuits-and-hamiltonians">Writing circuits and Hamiltonians</a></li><li><a href="#optimization-with-qaoa">Optimization with QAOA</a></li><li><a href="#configuration">Configuration</a></li><li class="h3"><a href="#1-the-backend-in-each-cell">1. The backend: in each cell</a></li><li class="h3"><a href="#2-the-configuration-file-beside-the-add-in">2. The configuration file: beside the add-in</a></li><li class="h3"><a href="#3-what-goes-in-the-file">3. What goes in the file</a></li><li class="h3"><a href="#keep-the-api-key-safe">Keep the API key safe</a></li><li class="h3"><a href="#before-you-use-a-quantum-computer-from-a-worksheet">Before you use a quantum computer from a worksheet</a></li><li><a href="#how-it-works">How it works</a></li><li class="h3"><a href="#excel-loads-the-add-in">Excel loads the add-in</a></li><li class="h3"><a href="#a-formula-calls-the-add-in">A formula calls the add-in</a></li><li class="h3"><a href="#cells-become-a-circuit">Cells become a circuit</a></li><li class="h3"><a href="#libqarm-runs-it">libqarm runs it</a></li><li class="h3"><a href="#the-result-goes-back">The result goes back</a></li><li class="h3"><a href="#the-other-functions">The other functions</a></li><li class="h3"><a href="#what-it-is-and-what-it-is-not">What it is, and what it is not</a></li><li><a href="#build-it">Build it</a></li></ul></nav>
 </div>
 <script>window.QDOCS_ROOT = "../";</script>
 <script src="../assets/search-index.js"></script>

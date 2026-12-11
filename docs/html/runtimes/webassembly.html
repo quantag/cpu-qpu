@@ -22,13 +22,14 @@
 <p>QNative for JavaScript puts quantum computing into web pages and Node.js programs. The module, <code>libqarm.wasm</code>, is
 libqarm compiled to WebAssembly, with the QNative functions of the <a href="excel.html">Excel add-in</a> and the
 <a href="postgres.html">PostgreSQL extension</a> built in. A call such as <code>q.QCOUNTS("h 0; cx 0 1", 1000)</code> runs a circuit in the
-browser and returns each outcome with its count. It is three files, about 280 KB in all, with no dependencies, no server
+browser and returns each outcome with its count. It is three files, about 290 KB in all, with no dependencies, no server
 and nothing to install.</p>
 <pre><code class="language-js">q.QRAND()                                              // a random number from 0 to 1
 q.QCOUNTS(&quot;h 0; cx 0 1&quot;, 1000)                         // a circuit run 1000 times: [[&quot;00&quot;, 507], [&quot;11&quot;, 493]]
 q.QENERGY(&quot;ZZ 0.5; XI 0.2&quot;, &quot;ry 0 p0; cx 0 1&quot;, [0.4])  // the energy of a Hamiltonian
 q.QVQE(&quot;ZZ 1; XI 0.5; IX 0.5&quot;, &quot;ry 0 p0; ry 1 p1; cx 0 1&quot;)  // the lowest energy (VQE) and its parameters
 q.QEVOLVE(&quot;X 1&quot;, &quot;Z&quot;, [0, 0.25, 0.5])                  // an observable at each time
+q.QAOA(&quot;0 1 2; 0 -1; 1 -1&quot;)                            // the bits that make a cost smallest (QAOA)
 q.QNATIVE()                                            // what is loaded
 </code></pre>
 <p>The functions are the same as in Excel and SQL, with the same names, arguments and results, because all three are
@@ -102,6 +103,10 @@ console.log(q.QNATIVE());
 <tr>
 <td><code>q.QEVOLVE(hamiltonian, observable, times, [initial], [accuracy], [backend])</code></td>
 <td>one row: the observable's value at each time</td>
+</tr>
+<tr>
+<td><code>q.QAOA(cost, [layers], [shots], [backend], [iterations])</code></td>
+<td>one row <code>[bits, cost, share, mean]</code>: the bits with the lowest cost found. The cost is rows <code>[i, j, w]</code>, or text; see <a href="excel.html#optimization-with-qaoa">Optimization with QAOA</a>. From v1.7.0 on</td>
 </tr>
 <tr>
 <td><code>q.QNATIVE([backend])</code></td>
