@@ -1,12 +1,12 @@
-# Q-ARM on QDMI devices
+# QISA on QDMI devices
 
-Q-ARM programs can run on any quantum device behind **QDMI**, the Quantum Device Management Interface of the
+QISA programs can run on any quantum device behind **QDMI**, the Quantum Device Management Interface of the
 Munich Quantum Software Stack ([github.com/Munich-Quantum-Software-Stack/QDMI](https://github.com/Munich-Quantum-Software-Stack/QDMI)).
 QDMI is a C interface: a *driver* loads *device* libraries, and a *client* queries the devices and submits jobs
-through one set of calls. libqarm, the native Q-ARM runtime, is a QDMI client. So the same program runs:
+through one set of calls. libqarm, the native QISA runtime, is a QDMI client. So the same program runs:
 
 - natively, built with libqarm (`-DQARM_RUNTIME`);
-- as an unmodified AArch64 binary under `qemu-aarch64` with the Q-ARM plugin.
+- as an unmodified AArch64 binary under `qemu-aarch64` with the QISA plugin.
 
 Either way, only `config.json` changes. The program itself does not.
 
@@ -96,7 +96,7 @@ Top-level `shots` sets the shots per circuit, as for the other backends.
 
 ## What runs
 
-| Q-ARM instruction | on a QDMI device |
+| QISA instruction | on a QDMI device |
 |---|---|
 | `QCIRC` (any circuit), `QRAND` | yes |
 | `QVLOAD`, `QEXPECT`, `QEXPECTN`, `QGRAD`, `QVSAMPLE` (VQE, QAOA) | yes; energies readout-corrected |

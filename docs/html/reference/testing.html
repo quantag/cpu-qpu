@@ -160,6 +160,10 @@ counts per outcome); it takes about an hour (<code>--quick</code> for less).</p>
 <td>the qdmi backend through QDMI's example driver (<code>QDMI_SRC</code>: a checkout)</td>
 </tr>
 <tr>
+<td><code>python3 -m tests.test_qrmi</code></td>
+<td>the qrmi backend through QRMI's own C library and the mock of IBM's API (<code>QRMI_LIBRARY</code>, or built with cargo)</td>
+</tr>
+<tr>
 <td><code>QARM_QEMU=~/qemu/bin/qemu-aarch64 python3 -m tests.test_qarm_qemu</code></td>
 <td>the QEMU plugin (QEMU 10.1+)</td>
 </tr>

@@ -49,7 +49,7 @@ a config only when one is given (<code>qarm_exec.py --qpu</code> or <code>--conf
 <tbody>
 <tr>
 <td><code>backend</code></td>
-<td><code>simulator</code>: exact simulation. <code>aer</code>: Qiskit Aer, sampled. <code>ibm</code>: IBM Quantum hardware. <code>preview</code>: the noise model of an IBM device (<code>qcpu_run.py</code>, <code>qarm_exec.py</code>). <code>qdmi</code>: a QDMI device (libqarm). <code>cudaq</code>: CUDA-Q (<code>qarm_exec.py</code>). libqarm also takes <code>exact</code></td>
+<td><code>simulator</code>: exact simulation. <code>aer</code>: Qiskit Aer, sampled. <code>ibm</code>: IBM Quantum hardware. <code>preview</code>: the noise model of an IBM device (<code>qcpu_run.py</code>, <code>qarm_exec.py</code>). <code>qdmi</code>: a QDMI device (libqarm). <code>qrmi</code>: a QPU scheduled with QRMI (libqarm). <code>cudaq</code>: CUDA-Q (<code>qarm_exec.py</code>). libqarm also takes <code>exact</code></td>
 </tr>
 <tr>
 <td><code>mode</code></td>
@@ -159,6 +159,41 @@ a config only when one is given (<code>qarm_exec.py --qpu</code> or <code>--conf
 <tr>
 <td><code>hardware</code></td>
 <td><code>true</code> when the device is quantum hardware: <code>QCAPS</code> reports it and <code>QRAND</code> vouches for its bytes</td>
+</tr>
+<tr>
+<td><code>poll_seconds</code>, <code>readout_mitigation</code></td>
+<td>as for <code>ibm</code></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="qrmi"><code>qrmi</code></h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>library</code></td>
+<td>QRMI's C library (default: <code>libqrmi.so</code> on the library path)</td>
+</tr>
+<tr>
+<td><code>resource</code></td>
+<td>the resource, such as a device's name (default: the first of <code>QRMI_JOB_QPU_RESOURCES</code>, which a Slurm job has)</td>
+</tr>
+<tr>
+<td><code>type</code></td>
+<td>its QRMI type: <code>ibm-quantum-compute-service</code> (default) or <code>ibm-quantum-system</code></td>
+</tr>
+<tr>
+<td><code>settings</code></td>
+<td>the resource's QRMI settings, without the <code>&lt;resource&gt;_</code> prefix; a value <code>env:VAR</code> is read from the environment. Without <code>settings</code>, QRMI reads <code>&lt;resource&gt;_QRMI_*</code> from the environment</td>
+</tr>
+<tr>
+<td><code>hardware</code></td>
+<td><code>0</code> when the resource is a simulator. By default it is quantum hardware: <code>QCAPS</code> reports it and <code>QRAND</code> vouches for its bytes</td>
 </tr>
 <tr>
 <td><code>poll_seconds</code>, <code>readout_mitigation</code></td>
@@ -326,7 +361,7 @@ a config only when one is given (<code>qarm_exec.py --qpu</code> or <code>--conf
     <footer>Copyright 2026 Quantag IT Solutions GmbH · Apache License 2.0 ·
       <a href="https://github.com/quantag/cpu-qpu/blob/main/docs/site/reference/configuration.md" target="_blank" rel="noopener">Source of this page</a></footer>
   </main>
-  <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li><a href="#configjson">config.json</a></li><li class="h3"><a href="#common-keys">Common keys</a></li><li class="h3"><a href="#backend-options">Backend options</a></li><li class="h3"><a href="#qdmi">qdmi</a></li><li class="h3"><a href="#quantum-cpu-keys">Quantum-CPU keys</a></li><li><a href="#environment-variables">Environment variables</a></li><li class="h3"><a href="#qisa">QISA</a></li><li class="h3"><a href="#quantum-cpu-programs-built-with-qcpucc">Quantum CPU (programs built with qcpucc)</a></li></ul></nav>
+  <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li><a href="#configjson">config.json</a></li><li class="h3"><a href="#common-keys">Common keys</a></li><li class="h3"><a href="#backend-options">Backend options</a></li><li class="h3"><a href="#qdmi">qdmi</a></li><li class="h3"><a href="#qrmi">qrmi</a></li><li class="h3"><a href="#quantum-cpu-keys">Quantum-CPU keys</a></li><li><a href="#environment-variables">Environment variables</a></li><li class="h3"><a href="#qisa">QISA</a></li><li class="h3"><a href="#quantum-cpu-programs-built-with-qcpucc">Quantum CPU (programs built with qcpucc)</a></li></ul></nav>
 </div>
 <script>window.QDOCS_ROOT = "../";</script>
 <script src="../assets/search-index.js"></script>

@@ -1,12 +1,12 @@
-# Q-ARM on QRMI resources
+# QISA on QRMI resources
 
-Q-ARM programs can run on quantum resources managed by **QRMI**, the Quantum Resource Management Interface
+QISA programs can run on quantum resources managed by **QRMI**, the Quantum Resource Management Interface
 ([github.com/qiskit-community/qrmi](https://github.com/qiskit-community/qrmi)). HPC centres use QRMI to make QPUs
 schedulable resources: a Slurm job asks for a QPU the way it asks for a GPU, and QRMI's plugin hands the job the
-resource and its session. libqarm, the native Q-ARM runtime, is a QRMI client. So the same program runs:
+resource and its session. libqarm, the native QISA runtime, is a QRMI client. So the same program runs:
 
 - natively, built with libqarm (`-DQARM_RUNTIME`), inside a Slurm job or on a login node;
-- as an unmodified AArch64 binary under `qemu-aarch64` with the Q-ARM plugin.
+- as an unmodified AArch64 binary under `qemu-aarch64` with the QISA plugin.
 
 Only `config.json` changes. The program itself does not. This is the scheduling side; for devices behind the
 Munich Quantum Software Stack's device interface, see [README-qdmi.md](README-qdmi.md).
@@ -97,7 +97,7 @@ job's session (`QRMI_JOB_ACQUISITION_TOKEN`) is used and left open for the job.
 
 ## What runs
 
-| Q-ARM instruction | on a QRMI resource |
+| QISA instruction | on a QRMI resource |
 |---|---|
 | `QCIRC` (any circuit), `QRAND` | yes |
 | `QVLOAD`, `QEXPECT`, `QEXPECTN`, `QGRAD`, `QVSAMPLE` (VQE, QAOA) | yes; energies readout-corrected |

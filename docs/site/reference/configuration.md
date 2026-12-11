@@ -29,7 +29,7 @@ a config only when one is given (`qarm_exec.py --qpu` or `--config`, `qarm-run -
 
 | Key | Meaning |
 | --- | --- |
-| `backend` | `simulator`: exact simulation. `aer`: Qiskit Aer, sampled. `ibm`: IBM Quantum hardware. `preview`: the noise model of an IBM device (`qcpu_run.py`, `qarm_exec.py`). `qdmi`: a QDMI device (libqarm). `cudaq`: CUDA-Q (`qarm_exec.py`). libqarm also takes `exact` |
+| `backend` | `simulator`: exact simulation. `aer`: Qiskit Aer, sampled. `ibm`: IBM Quantum hardware. `preview`: the noise model of an IBM device (`qcpu_run.py`, `qarm_exec.py`). `qdmi`: a QDMI device (libqarm). `qrmi`: a QPU scheduled with QRMI (libqarm). `cudaq`: CUDA-Q (`qarm_exec.py`). libqarm also takes `exact` |
 | `mode` | the Qiskit Runtime primitive: `sampler` |
 | `shots` | measurements per run (default 1024) |
 | `options` | settings of the chosen backend, below |
@@ -59,6 +59,17 @@ a config only when one is given (`qarm_exec.py --qpu` or `--config`, `qarm-run -
 | `format` | `qasm3` or `qasm2`, when the device takes both (default `qasm3`) |
 | `bit_order` | how a shot's string lists the classical bits: `msb_first` (default) or `lsb_first` |
 | `hardware` | `true` when the device is quantum hardware: `QCAPS` reports it and `QRAND` vouches for its bytes |
+| `poll_seconds`, `readout_mitigation` | as for `ibm` |
+
+### `qrmi`
+
+| Option | Meaning |
+| --- | --- |
+| `library` | QRMI's C library (default: `libqrmi.so` on the library path) |
+| `resource` | the resource, such as a device's name (default: the first of `QRMI_JOB_QPU_RESOURCES`, which a Slurm job has) |
+| `type` | its QRMI type: `ibm-quantum-compute-service` (default) or `ibm-quantum-system` |
+| `settings` | the resource's QRMI settings, without the `<resource>_` prefix; a value `env:VAR` is read from the environment. Without `settings`, QRMI reads `<resource>_QRMI_*` from the environment |
+| `hardware` | `0` when the resource is a simulator. By default it is quantum hardware: `QCAPS` reports it and `QRAND` vouches for its bytes |
 | `poll_seconds`, `readout_mitigation` | as for `ibm` |
 
 ### Quantum-CPU keys

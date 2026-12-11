@@ -5,7 +5,7 @@ whatever the number of parameters. `QGRAD` uses it on exact backends.
 
 **Ansatz.** A parameterized state preparation, |ψ(θ)⟩. In QISA a table of `qarm_op` operations from a basis state.
 
-**Backend.** Where a runtime sends quantum work: `exact`, `simulator`, `aer`, `preview`, `ibm`, `qdmi`, `cudaq`.
+**Backend.** Where a runtime sends quantum work: `exact`, `simulator`, `aer`, `preview`, `ibm`, `qdmi`, `qrmi`, `cudaq`.
 
 **BBHT.** Boyer, Brassard, Høyer and Tapp's Grover search for an unknown number of solutions; `QSEARCH` on a simulator.
 

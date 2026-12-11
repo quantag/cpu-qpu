@@ -67,6 +67,12 @@
 <td>depends on the device</td>
 </tr>
 <tr>
+<td><code>qrmi</code></td>
+<td>a QPU that an HPC centre schedules with QRMI and Slurm</td>
+<td>libqarm</td>
+<td>the centre's</td>
+</tr>
+<tr>
 <td><code>cudaq</code></td>
 <td>NVIDIA CUDA-Q, on any of its targets</td>
 <td><code>qarm_exec.py</code></td>
@@ -101,6 +107,11 @@ noise as on a device. <code>QARM_SEED</code> (libqarm) or <code>QCPU_SEED</code>
 <p>The Quantum Device Management Interface of the Munich Quantum Software Stack. libqarm loads the QDMI driver named in
 the config, reads the device (sites, couplings, gates, fidelities, program formats), compiles to its native gates,
 and submits OpenQASM 3 or 2. See <a href="libqarm.html#the-qdmi-backend">libqarm</a>.</p>
+<h2 id="qrmi">QRMI</h2>
+<p>The Quantum Resource Management Interface, with which HPC centres make QPUs schedulable resources: a Slurm job asks
+for a QPU as it asks for a GPU. libqarm loads QRMI's C library at run time, takes the resource from the config or
+from the job's environment, acquires it once per program (or uses the job's session), compiles for the device and
+runs each batch as one task. It takes QRMI's IBM resource types. See <a href="libqarm.html#the-qrmi-backend">libqarm</a>.</p>
 <h2 id="cuda-q">CUDA-Q</h2>
 <p><code>qarm_exec.py --backend cudaq [--cudaq-target nvidia]</code> (or <code>"backend": "cudaq"</code> and <code>"options": {"target": ...}</code>)
 runs the Variational, Circuit and randomness instructions on NVIDIA CUDA-Q:</p>
@@ -137,6 +148,10 @@ itself). <a href="../reference/benchmarks.html">Benchmarks</a> compares QISA wit
 <td><code>qdmi</code></td>
 <td><code>MEASURED</code>, <code>ASYNC</code>, plus <code>HARDWARE</code> when the config says <code>"hardware": true</code></td>
 </tr>
+<tr>
+<td><code>qrmi</code></td>
+<td><code>HARDWARE</code>, <code>MEASURED</code>, <code>ASYNC</code>; no <code>HARDWARE</code> when the config says <code>"hardware": 0</code></td>
+</tr>
 </tbody>
 </table></div>
 <p>Only a backend with <code>HARDWARE</code> makes <code>qarm_rand()</code> return 1.</p></article>
@@ -144,7 +159,7 @@ itself). <a href="../reference/benchmarks.html">Benchmarks</a> compares QISA wit
     <footer>Copyright 2026 Quantag IT Solutions GmbH · Apache License 2.0 ·
       <a href="https://github.com/quantag/cpu-qpu/blob/main/docs/site/runtimes/backends.md" target="_blank" rel="noopener">Source of this page</a></footer>
   </main>
-  <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li><a href="#exact-and-simulator">Exact and simulator</a></li><li><a href="#ibm-quantum">IBM Quantum</a></li><li><a href="#qdmi">QDMI</a></li><li><a href="#cuda-q">CUDA-Q</a></li><li><a href="#what-each-backend-reports">What each backend reports</a></li></ul></nav>
+  <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li><a href="#exact-and-simulator">Exact and simulator</a></li><li><a href="#ibm-quantum">IBM Quantum</a></li><li><a href="#qdmi">QDMI</a></li><li><a href="#qrmi">QRMI</a></li><li><a href="#cuda-q">CUDA-Q</a></li><li><a href="#what-each-backend-reports">What each backend reports</a></li></ul></nav>
 </div>
 <script>window.QDOCS_ROOT = "../";</script>
 <script src="../assets/search-index.js"></script>

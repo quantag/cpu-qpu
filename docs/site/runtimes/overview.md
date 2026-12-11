@@ -37,6 +37,7 @@ Each runtime sends the work to a backend ([Backends](backends.md)):
 | `preview` | the noise model of an IBM device, no account | `qarm_exec.py` |
 | `ibm` | IBM Quantum hardware | libqarm (REST, in C) and `qarm_exec.py` (Qiskit) |
 | `qdmi` | any device behind QDMI (Munich Quantum Software Stack) | libqarm |
+| `qrmi` | a QPU that an HPC centre schedules with QRMI and Slurm | libqarm |
 | `cudaq` | NVIDIA CUDA-Q | `qarm_exec.py` |
 
 No run spends QPU time unless asked: a config file is read only when given (`-c`, `--qpu`, `config=`,
