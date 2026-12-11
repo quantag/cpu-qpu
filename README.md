@@ -157,6 +157,9 @@ On Android, libqarm is a native library for apps and games (`libqarm.so` for arm
 built with the NDK: `python3 packaging/build_android.py`. See
 [Android](https://quantag.github.io/cpu-qpu/runtimes/android.html).
 
+On iOS, it is `QNative.xcframework`, a static library for the device and the simulator with a module map for Swift,
+built with Xcode: `python3 packaging/build_ios.py`. See [iOS](https://quantag.github.io/cpu-qpu/runtimes/ios.html).
+
 In Excel (64-bit, Windows), the add-in `qnative.xll` puts the same runtime in worksheet cells: `=QRAND()`,
 `=QCOUNTS("h 0; cx 0 1", 1000)`, `=QVQE(...)`, also on IBM Quantum hardware from a cell:
 `=QCOUNTS("h 0; cx 0 1", 1000, "ibm")`. [Download it](https://github.com/quantag/cpu-qpu/releases/latest/download/qnative-excel.zip) (`qnative-excel.zip`, from the latest release); it comes with a demo workbook. See
@@ -307,7 +310,7 @@ The full list, and the conformance program for QISA runtimes, are in
 | `examples/`, `examples/qarm/` | quantum-CPU programs; QISA programs |
 | `qarm_exec.py`, `runtime/qemu/`, `runtime/libqarm/`, `runtime/minimal/` | the QISA runtimes: Python, QEMU plugin, C library, a 200-line reference runtime |
 | `compiler/` | QArmAuto, the LLVM pass |
-| `bindings/` | libqarm for Python, C#, Rust, JavaScript (WebAssembly, `bindings/js`) and Android (`bindings/android`); the QNative functions (`bindings/core`) in Excel (`bindings/excel`) and PostgreSQL (`bindings/postgres`) |
+| `bindings/` | libqarm for Python, C#, Rust, JavaScript (WebAssembly, `bindings/js`), Android (`bindings/android`) and iOS (`bindings/ios`); the QNative functions (`bindings/core`) in Excel (`bindings/excel`) and PostgreSQL (`bindings/postgres`) |
 | `cpu_qpu.py`, `grover.py`, `shor.py`, `qcpucc.py`, `qcpu_run.py`, `qpu_dll.py`, `qcpu/` | the quantum CPU and its tools |
 | `tools/` | `qarm_patch.py`, `qarm_molecule.py`, the oracle helper, the documentation builder |
 | `docs/site/` | the documentation's sources; `docs/html/` is the built site |

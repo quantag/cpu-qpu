@@ -82,6 +82,14 @@ and simulator backends: everything is computed on the device. `python3 packaging
 with the Android NDK and makes `qnative-android.zip`; `core/check.c` is a program that calls every function and checks
 its result, for a device (`adb`). Details: the documentation's Android page.
 
+## iOS: `ios/`
+
+libqarm as a static library for iPhone, iPad and the simulator, with the QNative functions in it, packaged as
+`QNative.xcframework` with its headers and a module map (`import QNative` in Swift). Only the library's interface
+is visible in it. It has the exact and simulator backends: everything is computed on the device.
+`python3 packaging/build_ios.py` builds it on a Mac with Xcode and makes `qnative-ios.zip`; `check.swift` calls
+the functions from Swift. Details: the documentation's iOS page.
+
 ## C#: `csharp/`
 
 `Qarm.cs` holds the binding (P/Invoke, .NET 6 or newer) and `Program.cs` is the demo: a Bell pair, QRAND, and H2

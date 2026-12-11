@@ -33,9 +33,6 @@ and Embedded Content leave it as "Do Not Embed" (it is a static library, linked 
 In Unity: add QNative.xcframework to the project as an iOS plugin, and declare the functions with
 [DllImport("__Internal")].
 
-In Flutter: add the framework to the Runner target in Xcode, and reach the functions with
-DynamicLibrary.process() (dart:ffi).
-
 What is in it
 -------------
 The backends "exact" and "simulator": everything runs on the device, with no network. A circuit of n qubits

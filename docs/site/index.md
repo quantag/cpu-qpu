@@ -136,7 +136,7 @@ ordinary programs that are ready for quantum hardware, run correctly without it,
   [QVQE](functions/qvqe.md) · [QEVOLVE](functions/qevolve.md) · [QAOA](functions/qaoa.md) ·
   [QNATIVE](functions/qnative.md)
 - **Runtimes:** [Overview](runtimes/overview.md) · [qarm-run](runtimes/qarm-run.md) ·
-  [qarm_exec.py](runtimes/qarm-exec.md) · [QEMU](runtimes/qemu.md) · [libqarm](runtimes/libqarm.md) · [Excel add-in](runtimes/excel.md) · [PostgreSQL extension](runtimes/postgres.md) · [WebAssembly](runtimes/webassembly.md) · [Android](runtimes/android.md) ·
+  [qarm_exec.py](runtimes/qarm-exec.md) · [QEMU](runtimes/qemu.md) · [libqarm](runtimes/libqarm.md) · [Excel add-in](runtimes/excel.md) · [PostgreSQL extension](runtimes/postgres.md) · [WebAssembly](runtimes/webassembly.md) · [Android](runtimes/android.md) · [iOS](runtimes/ios.md) ·
   [Backends](runtimes/backends.md) · [Device compiler](runtimes/transpiler.md) ·
   [Writing a runtime](runtimes/writing-a-runtime.md)
 - **Reference:** [ISA 1.4](reference/isa.md) · [C API](reference/c-api.md) · [CLI](reference/cli.md) ·

@@ -246,3 +246,8 @@ jobs:
     uses: ./.github/workflows/android.yml
     with:
       version: ci-${{ github.run_number }}
+  ios:
+    # libqarm for iOS, built and tested in the simulator as release.yml makes it (not published)
+    uses: ./.github/workflows/ios.yml
+    with:
+      version: ci-${{ github.run_number }}

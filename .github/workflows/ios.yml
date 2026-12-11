@@ -18,7 +18,12 @@ on:
     branches: [ios]
 jobs:
   ios:
-    runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-latest, macos-15-intel]     # Apple silicon: the simulator's arm64 library runs; Intel: its x86_64
+    name: ios (${{ matrix.runner }})
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
@@ -34,6 +39,7 @@ jobs:
           QNATIVE_IOS_PACKAGE: dist/qnative-ios.zip
           QNATIVE_IOS_SIMULATOR: "1"
       - uses: actions/upload-artifact@v6
+        if: matrix.runner == 'macos-latest'
         with:
           name: tarball-ios
           path: dist/qnative-ios.zip

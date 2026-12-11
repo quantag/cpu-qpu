@@ -62,8 +62,9 @@ adapter has a few hundred lines and no quantum code.
 | PostgreSQL | the extension `qnative` | [PostgreSQL extension](../runtimes/postgres.md) |
 | JavaScript | the module `libqarm.wasm`, for browsers and Node.js | [WebAssembly](../runtimes/webassembly.md) |
 
-The [Android library](../runtimes/android.md) has the core in it too. It has no syntax of its own: an app calls
-the functions in C, as in [Another platform](#another-platform) below.
+The [Android library](../runtimes/android.md) and the [iOS library](../runtimes/ios.md) have the core in them
+too. They have no syntax of their own: an app calls the functions in C, as in [Another platform](#another-platform)
+below.
 
 Two things follow from this design:
 

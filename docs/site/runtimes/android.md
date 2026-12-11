@@ -64,10 +64,13 @@ call with `[DllImport("qarm")]`.
 **Flutter.** Copy `jniLibs/` into `android/app/src/main/jniLibs/` and open the library with
 `DynamicLibrary.open("libqarm.so")` (`dart:ffi`).
 
+CI runs the library itself on Android, with the check program below. A Gradle, Unity or Flutter project is not
+built there.
+
 ## The functions
 
 The library has the [QNative functions](../functions/overview.md) of the Excel add-in, the PostgreSQL extension
-and the JavaScript module: the same core, so the same arguments, defaults, limits and results. An app calls them
+the JavaScript module and the [iOS library](ios.md): the same core, so the same arguments, defaults, limits and results. An app calls them
 in C with `qn_call`:
 
 | function | `qn_call`'s first argument | its page |

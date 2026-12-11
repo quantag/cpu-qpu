@@ -44,6 +44,7 @@ counts per outcome); it takes about an hour (`--quick` for less).
 | `python3 -m tests.test_libqarm` | libqarm native: exact, simulator, ibm against `tests/ibm_mock.py` |
 | `python3 -m tests.test_qdmi` | the qdmi backend through QDMI's example driver (`QDMI_SRC`: a checkout) |
 | `python3 -m tests.test_android` | libqarm for Android, built with the NDK (`ANDROID_NDK_HOME`): each library's exports and needs, the check program under `qemu-user`, and on a device or an emulator on `adb` |
+| `python3 -m tests.test_ios` | libqarm for iOS, on a Mac with Xcode: each library's platform and visible names, the check program and a Swift program against the package in the simulator |
 | `python3 -m tests.test_qrmi` | the qrmi backend through QRMI's own C library and the mock of IBM's API (`QRMI_LIBRARY`, or built with cargo) |
 | `QARM_QEMU=~/qemu/bin/qemu-aarch64 python3 -m tests.test_qarm_qemu` | the QEMU plugin (QEMU 10.1+) |
 | `python3 -m tests.test_qarm_x86` | QISA on x86-64: packets, plugin, patching |

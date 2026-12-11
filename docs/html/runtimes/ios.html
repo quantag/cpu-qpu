@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>iOS · QNative documentation</title>
+<meta name="description" content="libqarm as a static library for iOS apps and games: QNative.xcframework, for iPhone, iPad and the simulator, with the QNative functions in it. Circuits, energies, VQE, time evolution and QAOA are comp">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="top">
+  <button class="menu" aria-label="Menu" aria-expanded="false">&#9776;</button>
+  <a class="brand" href="../index.html">QNative <span>docs</span></a>
+  <div class="search"><input type="search" placeholder="Search the docs" aria-label="Search" autocomplete="off">
+    <div class="results" hidden></div></div>
+  <a class="gh" href="https://github.com/quantag/cpu-qpu" target="_blank" rel="noopener">GitHub</a>
+</header>
+<div class="layout">
+  <aside class="sidebar"><div class="nav-section"><div class="nav-title">Start</div><ul><li><a href="../index.html">Home</a></li><li><a href="../getting-started.html">Getting started</a></li><li><a href="../concepts.html">Concepts</a></li><li><a href="../playground.html">Playground</a></li></ul></div><div class="nav-section"><div class="nav-title">Quantum CPU</div><ul><li><a href="../quantum-cpu/running-binaries.html">Running binaries on the quantum CPU</a></li><li><a href="../quantum-cpu/machine.html">The machine</a></li><li><a href="../quantum-cpu/grover-shor.html">Grover and Shor with compiled C</a></li><li><a href="../quantum-cpu/qcpucc.html">__qcpu__ functions and qcpucc</a></li><li><a href="../quantum-cpu/export-and-search.html">Oracles for quantum programs</a></li><li><a href="../quantum-cpu/qcpu-run.html">On a real quantum computer</a></li><li><a href="../quantum-cpu/dll.html">QPU libraries</a></li></ul></div><div class="nav-section"><div class="nav-title">QISA</div><ul><li><a href="../qarm/overview.html">QISA overview</a></li><li><a href="../qarm/oracles.html">Oracle instructions</a></li><li><a href="../qarm/circuits.html">Circuits, random bytes and capabilities</a></li><li><a href="../qarm/dynamic-circuits.html">Dynamic circuits</a></li><li><a href="../qarm/vqe.html">VQE, QAOA and molecules</a></li><li><a href="../qarm/evolution.html">Time evolution</a></li><li><a href="../qarm/async.html">Asynchronous execution</a></li><li><a href="../qarm/auto.html">QArmAuto</a></li><li><a href="../qarm/patch.html">Patching built binaries</a></li><li><a href="../qarm/x86-64.html">QISA on x86-64</a></li><li><a href="../qarm/v1.html">QISA v1</a></li></ul></div><div class="nav-section"><div class="nav-title">Functions</div><ul><li><a href="../functions/overview.html">QNative functions</a></li><li><a href="../functions/language.html">Circuits and Hamiltonians</a></li><li><a href="../functions/qrand.html">QRAND</a></li><li><a href="../functions/qcounts.html">QCOUNTS</a></li><li><a href="../functions/qenergy.html">QENERGY</a></li><li><a href="../functions/qvqe.html">QVQE</a></li><li><a href="../functions/qevolve.html">QEVOLVE</a></li><li><a href="../functions/qaoa.html">QAOA</a></li><li><a href="../functions/qnative.html">QNATIVE</a></li></ul></div><div class="nav-section"><div class="nav-title">Runtimes</div><ul><li><a href="../runtimes/overview.html">Runtimes</a></li><li><a href="../runtimes/qarm-run.html">qarm-run and qarm-cc</a></li><li><a href="../runtimes/qarm-exec.html">qarm_exec.py</a></li><li><a href="../runtimes/qemu.html">The QEMU plugin</a></li><li><a href="../runtimes/libqarm.html">libqarm</a></li><li><a href="../runtimes/excel.html">Excel add-in</a></li><li><a href="../runtimes/postgres.html">PostgreSQL extension</a></li><li><a href="../runtimes/webassembly.html">WebAssembly</a></li><li><a href="../runtimes/android.html">Android</a></li><li><a href="../runtimes/ios.html" class="active" aria-current="page">iOS</a></li><li><a href="../runtimes/backends.html">Backends</a></li><li><a href="../runtimes/transpiler.html">The device compiler</a></li><li><a href="../runtimes/writing-a-runtime.html">Writing a QISA runtime</a></li></ul></div><div class="nav-section"><div class="nav-title">Reference</div><ul><li><a href="../reference/isa.html">QISA 1.4 reference</a></li><li><a href="../reference/c-api.html">C API</a></li><li><a href="../reference/cli.html">Command-line tools</a></li><li><a href="../reference/configuration.html">Configuration</a></li><li><a href="../reference/examples.html">Examples</a></li><li><a href="../reference/testing.html">Testing</a></li><li><a href="../reference/benchmarks.html">Benchmarks</a></li><li><a href="../reference/status.html">Status and limits</a></li><li><a href="../reference/releases.html">Releases</a></li><li><a href="../reference/prior-work.html">Prior work</a></li><li><a href="../reference/glossary.html">Glossary</a></li></ul></div></aside>
+  <main>
+    <article><h1 id="ios">iOS</h1>
+<p>libqarm as a static library for iOS apps and games: <code>QNative.xcframework</code>, for iPhone, iPad and the simulator,
+with the QNative functions in it. Circuits, energies, VQE, time evolution and QAOA are computed on the device, with
+no network and no account.</p>
+<pre><code class="language-c">#include &lt;QNative/qnative_core.h&gt;
+
+qn_init(&quot;MyApp&quot;, NULL, NULL);                                   /* once */
+
+qn_cell circuit = {QN_TEXT, 0, &quot;h 0; cx 0 1&quot;}, shots = {QN_NUM, 1000, NULL};
+qn_arg a0 = {&amp;circuit, 1, 1, 0}, a1 = {&amp;shots, 1, 1, 0};
+const qn_arg *args[QN_MAX_ARGS] = {&amp;a0, &amp;a1};
+
+qn_result r;
+if (qn_call(QN_F_COUNTS, args, &amp;r))                             /* a Bell pair, 1000 times */
+    for (int i = 0; i &lt; r.rows; i++) printf(&quot;%s %g\n&quot;, r.c[2 * i].text, r.c[2 * i + 1].num);
+qn_free(&amp;r);
+</code></pre>
+<p>It is the library, its C headers and a module map, so Swift can <code>import QNative</code>. A Swift API of its own is not
+part of it yet: Swift calls the C functions.</p>
+<h2 id="download">Download</h2>
+<p><code>qnative-ios.zip</code>, from the <a href="https://github.com/quantag/cpu-qpu/releases/latest" target="_blank" rel="noopener">latest release</a> (in releases
+from v1.7.0 on):</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>in <code>QNative.xcframework</code></th>
+<th>what it is</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ios-arm64/libqarm.a</code></td>
+<td>iPhone and iPad</td>
+</tr>
+<tr>
+<td><code>ios-arm64_x86_64-simulator/libqarm.a</code></td>
+<td>the simulator, on Apple silicon and Intel Macs</td>
+</tr>
+<tr>
+<td><code>Headers/QNative/</code> in each</td>
+<td><code>qnative_core.h</code> (the functions), <code>qarm_lib.h</code>, <code>qarm_rt.h</code>, <code>qarm_isa.h</code> (the runtime), and <code>module.modulemap</code></td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>iOS 13 and newer.</strong></li>
+<li><strong>Nothing else to ship.</strong> The library is static: it is linked into the app, and needs only the system's own
+  libraries.</li>
+<li><strong>Only its interface is visible.</strong> Every object of the library is linked into one, in which only the functions
+  of the headers are visible. Nothing of libqarm's insides can clash with a name of your app or of another
+  library.</li>
+</ul>
+<h2 id="add-it-to-a-project">Add it to a project</h2>
+<p><strong>Xcode.</strong> Drag <code>QNative.xcframework</code> into the project. Under the target's General &gt; Frameworks, Libraries, and
+Embedded Content, leave it as "Do Not Embed": a static library is linked, not embedded.</p>
+<ul>
+<li>Swift: <code>import QNative</code>.</li>
+<li>C and Objective-C: <code>#include &lt;QNative/qnative_core.h&gt;</code>.</li>
+</ul>
+<p><strong>Unity.</strong> Add <code>QNative.xcframework</code> to the project as an iOS plugin, and declare the functions you call with
+<code>[DllImport("__Internal")]</code>, as for any static library on iOS.</p>
+<p>CI builds a C program and a Swift program against the package and runs them in the simulator. An Xcode project
+and a Unity project are not built there.</p>
+<h2 id="the-functions">The functions</h2>
+<p>The library has the <a href="../functions/overview.html">QNative functions</a> of the Excel add-in, the PostgreSQL extension,
+the JavaScript module and the <a href="android.html">Android library</a>: the same core, so the same arguments, defaults,
+limits and results. An app calls them with <code>qn_call</code>:</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>function</th>
+<th><code>qn_call</code>'s first argument</th>
+<th>its page</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>QNATIVE([backend])</code></td>
+<td><code>QN_F_NATIVE</code></td>
+<td><a href="../functions/qnative.html">QNATIVE</a></td>
+</tr>
+<tr>
+<td><code>QRAND([rows], [columns], [backend])</code></td>
+<td><code>QN_F_RAND</code></td>
+<td><a href="../functions/qrand.html">QRAND</a></td>
+</tr>
+<tr>
+<td><code>QCOUNTS(circuit, [shots], [backend], [outcomes])</code></td>
+<td><code>QN_F_COUNTS</code></td>
+<td><a href="../functions/qcounts.html">QCOUNTS</a></td>
+</tr>
+<tr>
+<td><code>QENERGY(hamiltonian, ansatz, parameters, [shots], [backend])</code></td>
+<td><code>QN_F_ENERGY</code></td>
+<td><a href="../functions/qenergy.html">QENERGY</a></td>
+</tr>
+<tr>
+<td><code>QVQE(hamiltonian, ansatz, [start], [backend], [iterations])</code></td>
+<td><code>QN_F_VQE</code></td>
+<td><a href="../functions/qvqe.html">QVQE</a></td>
+</tr>
+<tr>
+<td><code>QEVOLVE(hamiltonian, observable, times, [initial], [accuracy], [backend])</code></td>
+<td><code>QN_F_EVOLVE</code></td>
+<td><a href="../functions/qevolve.html">QEVOLVE</a></td>
+</tr>
+<tr>
+<td><code>QAOA(cost, [layers], [shots], [backend], [iterations])</code></td>
+<td><code>QN_F_QAOA</code></td>
+<td><a href="../functions/qaoa.html">QAOA</a></td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>An argument</strong> is a <code>qn_arg</code>: one value or a grid of them, row by row. A value is a <code>qn_cell</code>: a number
+  (<code>QN_NUM</code>) or a text (<code>QN_TEXT</code>). An argument that is left out is <code>NULL</code>.</li>
+<li><strong>The result</strong> is a <code>qn_result</code>: <code>rows</code> × <code>cols</code> values in <code>c</code>, row by row. When <code>qn_call</code> returns 0, <code>error</code> has
+  the reason. <code>qn_free</code> frees it either way.</li>
+<li>Circuits, Hamiltonians and costs are text, such as <code>"h 0; cx 0 1"</code>:
+  <a href="../functions/language.html">Circuits and Hamiltonians</a>.</li>
+</ul>
+<p>The library also has libqarm's own interface, <code>qarm_lib.h</code>: circuits, VQE and time evolution as C tables, and the
+settings (<code>qarm_lib_set("QARM_SEED", "7")</code>). See <a href="libqarm.html#as-a-shared-library-for-other-languages">libqarm</a>.</p>
+<h2 id="from-swift">From Swift</h2>
+<p>The C functions are in the module <code>QNative</code>. A small function of your own turns Swift values into the core's
+values and back; <code>bindings/ios/check.swift</code> has one, which CI runs in the simulator:</p>
+<pre><code class="language-swift">import Foundation
+import QNative
+
+/// One QNative function with text and number arguments: the result's values row by row, or the reason it failed.
+func qnative(_ function: Int, _ arguments: [Any?]) -&gt; (values: [Any], rows: Int, error: String?) {
+    var texts: [UnsafeMutablePointer&lt;CChar&gt;?] = []
+    var cells = [qn_cell](repeating: qn_cell(), count: arguments.count)
+    for (i, a) in arguments.enumerated() {
+        if let s = a as? String {
+            let p = strdup(s)
+            texts.append(p)
+            cells[i] = qn_cell(kind: Int32(QN_TEXT), num: 0, text: UnsafePointer(p))
+        } else if let v = a as? Double {
+            cells[i] = qn_cell(kind: Int32(QN_NUM), num: v, text: nil)
+        }
+    }
+    defer { texts.forEach { free($0) } }
+    var result = qn_result()
+    let ok: Int32 = cells.withUnsafeBufferPointer { c in
+        var args = [qn_arg](repeating: qn_arg(), count: Int(QN_MAX_ARGS))
+        for i in 0..&lt;arguments.count where arguments[i] != nil {
+            args[i] = qn_arg(c: c.baseAddress! + i, rows: 1, cols: 1, grid: 0)
+        }
+        return args.withUnsafeBufferPointer { a in
+            let pointers: [UnsafePointer&lt;qn_arg&gt;?] = (0..&lt;Int(QN_MAX_ARGS)).map { $0 &lt; arguments.count &amp;&amp; arguments[$0] != nil ? a.baseAddress! + $0 : nil }
+            return qn_call(Int32(function), pointers, &amp;result)
+        }
+    }
+    defer { qn_free(&amp;result) }
+    if ok == 0 {
+        let reason = withUnsafeBytes(of: &amp;result.error) { String(cString: $0.bindMemory(to: CChar.self).baseAddress!) }
+        return ([], 0, reason)
+    }
+    var values: [Any] = []
+    for i in 0..&lt;Int(result.rows * result.cols) {
+        let cell = result.c[i]
+        values.append(cell.kind == Int32(QN_TEXT) ? String(cString: cell.text) as Any : cell.num as Any)
+    }
+    return (values, Int(result.rows), nil)
+}
+
+qn_init(&quot;MyApp&quot;, nil, nil)                                                    // once
+let counts = qnative(QN_F_COUNTS, [&quot;h 0; cx 0 1&quot;, 1000.0])                    // [&quot;00&quot;, 512.0, &quot;11&quot;, 488.0]
+let vqe = qnative(QN_F_VQE, [&quot;ZZ 1; XI 0.5; IX 0.5&quot;, &quot;ry 0 p0; ry 1 p1; cx 0 1&quot;])   // [-1.414214, 1.570796, -2.356194]
+</code></pre>
+<h2 id="backends">Backends</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>backend</th>
+<th>on iOS</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>exact</code></td>
+<td>on the device, with exact results. The default</td>
+</tr>
+<tr>
+<td><code>simulator</code></td>
+<td>on the device, with measurements sampled as on a quantum computer</td>
+</tr>
+<tr>
+<td><code>ibm</code></td>
+<td>not in this build</td>
+</tr>
+</tbody>
+</table></div>
+<p>An app is not the place for an IBM Quantum API key: whoever has the app can read it. To use a quantum computer from
+an app, call a server of yours, and let the server call IBM with <a href="libqarm.html">libqarm</a> or the
+<a href="postgres.html">PostgreSQL extension</a>.</p>
+<h2 id="what-to-know">What to know</h2>
+<ul>
+<li><strong>Memory.</strong> A circuit of n qubits needs 16 bytes × 2ⁿ for its state: 16 MB for 20 qubits, 270 MB for 24, which
+  is the limit. iOS ends an app that takes too much memory, so keep circuits small.</li>
+<li><strong>Time.</strong> The state is computed on one core: Apple's compiler has no OpenMP. A long call, such as <code>QAOA</code> with 16
+  variables or more, takes seconds or longer: make it off the main thread.</li>
+<li><strong>One call at a time.</strong> The functions keep their working memory between calls, so they are not to be called
+  from two threads at once.</li>
+<li><strong>No files.</strong> The library reads no configuration file unless you name one (<code>qarm_lib_set("QARM_CONFIG", path)</code>),
+  and writes none.</li>
+</ul>
+<h2 id="how-it-is-built-and-tested">How it is built and tested</h2>
+<p><code>packaging/build_ios.py</code> builds the device's and the simulator's libraries with Xcode and CMake (<code>bindings/ios</code>),
+links each into one object with only the interface visible, and makes the XCFramework and the package.
+<code>tests/test_ios.py</code> then checks, in CI on every change:</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>check</th>
+<th>what it shows</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>each <code>libqarm.a</code> of the package</td>
+<td>its architectures; built for iOS or for the simulator, from iOS 13 on; only the interface's names are visible; it needs only the system's libraries</td>
+</tr>
+<tr>
+<td>the check program (<code>bindings/core/check.c</code>), against the package</td>
+<td>it links for the device; in the simulator every function gives its result</td>
+</tr>
+<tr>
+<td><code>bindings/ios/check.swift</code>, against the package</td>
+<td><code>import QNative</code> works from the module map; the functions give their results from Swift, in the simulator</td>
+</tr>
+</tbody>
+</table></div>
+<p>The simulator runs the simulator's library. The device's library is checked and linked, but not run: CI has no
+iPhone.</p>
+<h2 id="build-it">Build it</h2>
+<p>On a Mac with Xcode and CMake:</p>
+<pre><code>python3 packaging/build_ios.py --out dist                 # dist/qnative-ios.zip
+</code></pre>
+<h2 id="files">Files</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>file</th>
+<th>contents</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>bindings/ios/CMakeLists.txt</code></td>
+<td>the static library with the QNative functions in it</td>
+</tr>
+<tr>
+<td><code>bindings/ios/check.swift</code></td>
+<td>the functions from Swift</td>
+</tr>
+<tr>
+<td><code>bindings/core/check.c</code></td>
+<td>the check program, also Android's</td>
+</tr>
+<tr>
+<td><code>packaging/build_ios.py</code></td>
+<td>the slices, the XCFramework and the package</td>
+</tr>
+<tr>
+<td><code>tests/test_ios.py</code></td>
+<td>the test</td>
+</tr>
+<tr>
+<td><code>.github/workflows/ios.yml</code></td>
+<td>the build and the simulator in CI</td>
+</tr>
+</tbody>
+</table></div></article>
+    <nav class="pager"><a class="prev" href="../runtimes/android.html"><span class="lbl">Previous</span>Android</a><a class="next" href="../runtimes/backends.html"><span class="lbl">Next</span>Backends</a></nav>
+    <footer>Copyright 2026 Quantag IT Solutions GmbH · Apache License 2.0 ·
+      <a href="https://github.com/quantag/cpu-qpu/blob/main/docs/site/runtimes/ios.md" target="_blank" rel="noopener">Source of this page</a></footer>
+  </main>
+  <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li><a href="#download">Download</a></li><li><a href="#add-it-to-a-project">Add it to a project</a></li><li><a href="#the-functions">The functions</a></li><li><a href="#from-swift">From Swift</a></li><li><a href="#backends">Backends</a></li><li><a href="#what-to-know">What to know</a></li><li><a href="#how-it-is-built-and-tested">How it is built and tested</a></li><li><a href="#build-it">Build it</a></li><li><a href="#files">Files</a></li></ul></nav>
+</div>
+<script>window.QDOCS_ROOT = "../";</script>
+<script src="../assets/search-index.js"></script>
+<script src="../assets/site.js"></script>
+</body>
+</html>
