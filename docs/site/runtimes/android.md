@@ -185,7 +185,7 @@ cmake --build build                                                             
 | file | contents |
 | --- | --- |
 | `bindings/android/CMakeLists.txt` | the library with the QNative functions in it, and the check program |
-| `bindings/android/check.c` | the check program |
+| `bindings/core/check.c` | the check program |
 | `packaging/build_android.py` | every ABI, and the package |
 | `tests/test_android.py` | the test |
 | `.github/workflows/android.yml` | the build and the emulators in CI |

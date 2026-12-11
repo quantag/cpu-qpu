@@ -1,0 +1,39 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Quantag IT Solutions GmbH
+# libqarm for iOS (packaging/build_ios.py): QNative.xcframework, the static library for the device and for the
+# simulator with the QNative functions in it, built with the runner's Xcode and packaged as qnative-ios.zip.
+# tests/test_ios.py checks each library (its platform, that only the interface is visible in it), and builds the
+# check program and a Swift program against the package and runs them in the iOS simulator.
+# Called by qcpucc.yml on each push, and by release.yml (the package goes onto the GitHub release). A push to the
+# branch ios, or a manual run, builds and tests it without a release.
+name: ios
+on:
+  workflow_call:
+    inputs:
+      version:
+        type: string
+        required: true
+  workflow_dispatch:
+  push:
+    branches: [ios]
+jobs:
+  ios:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: packaging/build_ios.py (the runner's Xcode)
+        run: python packaging/build_ios.py --out dist --work build/ios --version "${{ inputs.version || 'dev' }}"
+      - name: test_ios (each library; the check program and Swift against the package, in the simulator)
+        run: python -m tests.test_ios
+        env:
+          QNATIVE_IOS_BUILD: build/ios
+          QNATIVE_IOS_PACKAGE: dist/qnative-ios.zip
+          QNATIVE_IOS_SIMULATOR: "1"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: tarball-ios
+          path: dist/qnative-ios.zip
