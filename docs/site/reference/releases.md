@@ -9,6 +9,22 @@ Android and for iOS (`qnative-android.zip`, `qnative-ios.zip`, from v1.7.0), the
 source (`qemu-10.2.4.tar.xz`, for the GPL). Published ISA versions are tagged `isa-v*`. Install instructions:
 [qarm-run and qarm-cc](../runtimes/qarm-run.md).
 
+## v1.7.0 (2026-12-11)
+
+- **QAOA:** a new QNative function, `QAOA(cost, [layers], [shots], [backend], [iterations])`, which looks for the
+  bits that make a cost smallest: a portfolio, a graph's cut, a selection. It is in Excel, in PostgreSQL (version 1.1
+  of the extension, also as an aggregate over rows) and in JavaScript. See [QAOA](../functions/qaoa.md).
+- **QNative for Android and for iOS:** libqarm as a native library for apps and games, with the QNative functions
+  in it: `qnative-android.zip` (`libqarm.so` for three ABIs) and `qnative-ios.zip` (`QNative.xcframework`, with a
+  module map for Swift). Everything is computed on the device. See [Android](../runtimes/android.md) and
+  [iOS](../runtimes/ios.md).
+- **The functions, documented once:** a page for each QNative function with its call on every platform, and a test
+  that keeps the pages true to the core. See [QNative functions](../functions/overview.md).
+- **QRMI:** libqarm's `qrmi` backend, for QPUs that HPC centres schedule with QRMI and Slurm. See
+  [libqarm](../runtimes/libqarm.md#the-qrmi-backend).
+
+The ISA is unchanged (1.4). The QNative functions are version 1.1.
+
 ## v1.6.0 (2026-12-10)
 
 - **QNative for PostgreSQL:** the extension `qnative`, with the functions of the Excel add-in in SQL
