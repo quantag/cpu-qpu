@@ -15,6 +15,9 @@ set(QARM_SHARED OFF CACHE BOOL "the static library only" FORCE)
 set(QARM_EXAMPLES OFF CACHE BOOL "no examples" FORCE)
 set(QARM_OPENMP OFF CACHE BOOL "no OpenMP in Apple's compiler" FORCE)
 set(CMAKE_DISABLE_FIND_PACKAGE_CURL ON CACHE BOOL "no libcurl on iOS" FORCE)
+# a variable without an initializer is a definition, not a common symbol: only a definition can be made invisible
+# when packaging/build_ios.py links the objects into one
+add_compile_options(-fno-common)
 add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/../../runtime/libqarm libqarm)
 
 # QCOUNTS, QVQE, ... (qn_call) in the library, as in the Android library
