@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Quantag IT Solutions GmbH
 # A release, on pushing a tag v<version> (e.g. v1.1.0): the Linux tarballs for x86-64 and ARM64 and the Windows zip
-# with their checksums and QEMU's source, the Excel add-in, and the PostgreSQL extension for each major version of
-# PostgreSQL and each system (postgres-binaries.yml), on a GitHub release (its notes: the ISA version from include/qarm_isa.h, then
+# with their checksums and QEMU's source, the Excel add-in, the PostgreSQL extension for each major version of
+# PostgreSQL and each system (postgres-binaries.yml), and libqarm for Android (android.yml), on a GitHub release (its notes: the ISA version from include/qarm_isa.h, then
 # docs/releases/<tag>.md when there is one); the image ghcr.io/quantag/qarm:<version> and :latest.
 name: release
 on:
@@ -21,8 +21,12 @@ jobs:
     uses: ./.github/workflows/postgres-binaries.yml
     with:
       version: ${{ github.ref_name }}
+  android:
+    uses: ./.github/workflows/android.yml
+    with:
+      version: ${{ github.ref_name }}
   release:
-    needs: [package, postgres]
+    needs: [package, postgres, android]
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
@@ -53,6 +57,10 @@ jobs:
           \`qnative-postgres-pg16-linux-x86_64.tar.gz\`, ...), run its installer, then \`CREATE EXTENSION qnative\`. See
           https://quantag.github.io/cpu-qpu/runtimes/postgres.html
 
+          **Android** (5.0 and newer; arm64-v8a, armeabi-v7a, x86_64): \`qnative-android.zip\` below has libqarm as a
+          native library for apps and games, with the same functions, computed on the device. See
+          https://quantag.github.io/cpu-qpu/runtimes/android.html
+
           **Linux** (Ubuntu 22.04+, Debian 12+; needs libglib2.0-0, libcurl4, libgomp1):
           \`\`\`
           curl -fsSL https://github.com/quantag/cpu-qpu/releases/download/$v/qarm-$v-linux-\$(uname -m).tar.gz | tar xz
@@ -81,7 +89,8 @@ jobs:
           # the PostgreSQL packages have names without the version (.../releases/latest/download/<name>): one list of checksums
           ls dist/qnative-postgres-pg*-linux-x86_64.tar.gz dist/qnative-postgres-pg*-linux-aarch64.tar.gz dist/qnative-postgres-pg*-windows-x64.zip
           (cd dist && sha256sum qnative-postgres-pg* > qnative-postgres-SHA256SUMS.txt && cat qnative-postgres-SHA256SUMS.txt)
-          assets="dist/qarm-* dist/qnative-excel-* dist/qnative-excel.zip dist/qnative-postgres-* dist/qemu-10.2.4.tar.xz"
+          ls dist/qnative-android.zip
+          assets="dist/qarm-* dist/qnative-excel-* dist/qnative-excel.zip dist/qnative-postgres-* dist/qnative-android.zip dist/qemu-10.2.4.tar.xz"
           if gh release view "$v" --repo "${{ github.repository }}" >/dev/null 2>&1; then
             # made on GitHub's page (Draft a new release): its notes and files are filled in
             gh release edit "$v" --repo "${{ github.repository }}" --title "Q-ARM $v" --notes-file notes.md

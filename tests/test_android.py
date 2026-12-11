@@ -133,6 +133,7 @@ def main():
             p = sh([adb, "shell", f"cd {dest} && chmod 755 qnative_check && LD_LIBRARY_PATH=. ./qnative_check"], check=False)
             lines = passed(p.stdout, f"the device ({abi})\n{p.stderr[-800:]}")
             page = sh([adb, "shell", "getconf", "PAGE_SIZE"], check=False).stdout.strip()
+            page = page if page.isdigit() else ""                    # Android 5 has no getconf
             sh([adb, "shell", f"rm -rf {dest}"])
             print(f"4) on the device (Android {prop('ro.build.version.release')}, API {prop('ro.build.version.sdk')}, {abi}, "
                   f"pages of {page or '?'} bytes): the package's libqarm.so, loaded by its check program, passes:")

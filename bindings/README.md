@@ -74,6 +74,14 @@ const q = await Library.load();
 console.log(q.counts(2, [["h", 0], ["cx", 0, 1]], { shots: 1000 }));   // { '00': 507, '11': 493 }
 ```
 
+## Android: `android/`
+
+libqarm as a native library for Android apps and games: `libqarm.so` for arm64-v8a, armeabi-v7a and x86_64, with
+the QNative functions in it (`qn_call` of `core/qnative_core.h` beside the `qarm_rt_*` functions). It has the exact
+and simulator backends: everything is computed on the device. `python3 packaging/build_android.py` builds every ABI
+with the Android NDK and makes `qnative-android.zip`; `check.c` is a program that calls every function and checks
+its result, for a device (`adb`). Details: the documentation's Android page.
+
 ## C#: `csharp/`
 
 `Qarm.cs` holds the binding (P/Invoke, .NET 6 or newer) and `Program.cs` is the demo: a Bell pair, QRAND, and H2
