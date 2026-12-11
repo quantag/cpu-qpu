@@ -1,13 +1,16 @@
 /* SPDX-License-Identifier: Apache-2.0
  * Copyright 2026 Quantag IT Solutions GmbH
  *
- * A check of libqarm on a device: the QNative functions (qn_call, bindings/core) and the library's own interface
- * (qarm_lib_*), each with the result it must give. It needs no arguments, no files and no network.
+ * A check of libqarm on a device: the QNative functions (qn_call) and the library's own interface (qarm_lib_*),
+ * each with the result it must give. It needs no arguments, no files and no network. QN_HOST is the host's name in
+ * QNATIVE's text ("Android", "iOS").
  *
- * packaging/build_android.py builds it for every ABI, against the shared library and on its own (static);
- * tests/test_android.py runs it under qemu-user and in an Android emulator. On a device:
+ * Android: packaging/build_android.py builds it for every ABI, against the shared library and on its own (static);
+ * tests/test_android.py runs it under qemu-user and in Android emulators. On a device:
  *   adb push libqarm.so qnative_check /data/local/tmp/
  *   adb shell "cd /data/local/tmp && chmod 755 qnative_check && LD_LIBRARY_PATH=. ./qnative_check"
+ * iOS: packaging/build_ios.py builds it against the package's library, and tests/test_ios.py runs it in the
+ * simulator (xcrun simctl spawn).
  * It prints a line for each check, then PASS; or the check that failed, and exits 1. */
 #include <math.h>
 #include <stdio.h>
@@ -16,6 +19,9 @@
 #include "qarm_lib.h"
 #include "qnative_core.h"
 
+#ifndef QN_HOST
+#define QN_HOST "Android"
+#endif
 #define H2 "II -1.052373245772859; IZ 0.39793742484318045; ZI -0.39793742484318045; " \
            "ZZ -0.01128010425623538; XX 0.18093119978423156; II 0.7199689944489797"
 #define CUT "0 1 2; 1 2 2; 2 3 2; 3 0 2; 0 2 2;  0 -3; 1 -2; 2 -3; 3 -2"
@@ -66,7 +72,7 @@ int main(void)
     qn_result r;
     uint32_t v = qarm_lib_version(), isa = qarm_lib_isa();
 
-    qn_init("Android", NULL, NULL);
+    qn_init(QN_HOST, NULL, NULL);
     snprintf(line, sizeof line, "libqarm %u.%u.%u, QISA %u.%u, %d-bit, backend %s", (unsigned)(v >> 16),
              (unsigned)(v >> 8 & 255), (unsigned)(v & 255), (unsigned)(isa >> 8), (unsigned)(isa & 255),
              (int)(8 * sizeof(void *)), qarm_lib_backend());
@@ -74,7 +80,7 @@ int main(void)
 
     /* QNATIVE: the text names the host and the backend */
     int ok = call(QN_F_NATIVE, NULL, NULL, NULL, NULL, NULL, NULL, &r);
-    check(ok && r.c[0].kind == QN_TEXT && strstr(r.c[0].text, "QNative for Android") && strstr(r.c[0].text, "backend exact"),
+    check(ok && r.c[0].kind == QN_TEXT && strstr(r.c[0].text, "QNative for " QN_HOST) && strstr(r.c[0].text, "backend exact"),
           "QNATIVE", ok ? r.c[0].text : r.error);
     qn_free(&r);
 

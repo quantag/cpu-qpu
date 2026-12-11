@@ -79,8 +79,16 @@ console.log(q.counts(2, [["h", 0], ["cx", 0, 1]], { shots: 1000 }));   // { '00'
 libqarm as a native library for Android apps and games: `libqarm.so` for arm64-v8a, armeabi-v7a and x86_64, with
 the QNative functions in it (`qn_call` of `core/qnative_core.h` beside the `qarm_rt_*` functions). It has the exact
 and simulator backends: everything is computed on the device. `python3 packaging/build_android.py` builds every ABI
-with the Android NDK and makes `qnative-android.zip`; `check.c` is a program that calls every function and checks
+with the Android NDK and makes `qnative-android.zip`; `core/check.c` is a program that calls every function and checks
 its result, for a device (`adb`). Details: the documentation's Android page.
+
+## iOS: `ios/`
+
+libqarm as a static library for iPhone, iPad and the simulator, with the QNative functions in it, packaged as
+`QNative.xcframework` with its headers and a module map (`import QNative` in Swift). Only the library's interface
+is visible in it. It has the exact and simulator backends: everything is computed on the device.
+`python3 packaging/build_ios.py` builds it on a Mac with Xcode and makes `qnative-ios.zip`; `check.swift` calls
+the functions from Swift. Details: the documentation's iOS page.
 
 ## C#: `csharp/`
 

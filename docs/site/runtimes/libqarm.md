@@ -80,6 +80,12 @@ binding's checks in Node.js.
 functions in it, for apps and games: everything is computed on the device. It has the exact and simulator
 backends. See [Android](android.md).
 
+## On iOS
+
+`bindings/ios` builds libqarm as a static library for iPhone, iPad and the simulator, with the QNative functions in
+it, packaged as `QNative.xcframework` with a module map for Swift. It has the exact and simulator backends. See
+[iOS](ios.md).
+
 ## In Excel
 
 `bindings/excel` builds `qnative.xll`, an add-in for 64-bit Excel on Windows with libqarm linked into it. It adds

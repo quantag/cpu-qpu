@@ -7,7 +7,7 @@ builds and packages it with the Android NDK.
   2. Each libqarm.so is one an app can ship: its name inside is libqarm.so (no version); it needs only Android's own
      libc, libm and libdl (OpenMP is inside); it exports exactly the QARM_API functions of qarm_rt.h and the six of
      the core (qn_init, qn_call, ...); the 64-bit ones are aligned for 16 KB pages.
-  3. The check program (bindings/android/check.c: every QNative function with the result it must give), built static,
+  3. The check program (bindings/core/check.c: every QNative function with the result it must give), built static,
      runs for each ABI on this machine: x86_64 as it is, arm64-v8a under qemu-aarch64, armeabi-v7a under qemu-arm.
   4. (adb with a device or an emulator; required when QNATIVE_ANDROID_DEVICE=1) libqarm.so and the check program of
      the device's ABI, pushed to the device: the check passes there, on Android's own loader and libc.
