@@ -22,7 +22,7 @@ compiles the circuit for the device, sends the job and reads back the measuremen
 `QNative-demo.xlsx` shows them at work: random numbers, an entangled circuit with a chart of its outcomes, the
 hydrogen molecule's energy curve with its minimum found by VQE, and a chain of spins evolving in time.
 
-`QNative-usecases.xlsx` answers six business questions with `QAOA`: which assets to hold, the shortest delivery
+[`QNative-usecases.xlsx`](../../examples/excel) answers six business questions with `QAOA`: which assets to hold, the shortest delivery
 round, the loads of two vans, which depots to open, a timetable of courses, which power units to run. Each sheet has
 its data in yellow cells, the cost table that ordinary formulas compute from them, the decision `QAOA` finds, and
 every choice with its cost to check it against. The data are samples; the Recipes sheet shows how to write the cost
@@ -145,7 +145,7 @@ and without OpenMP, so the file needs only DLLs that are part of Windows. Excel'
 | `excel_capi.h` | the part of Excel's C API an XLL of functions needs |
 | `mock_excel.c` | a stand-in for Excel, for the tests |
 | `make_demo.py` | writes `QNative-demo.xlsx` (needs openpyxl) |
-| `make_usecases.py` | writes `QNative-usecases.xlsx` (needs openpyxl) |
+| `make_usecases.py` | writes `examples/excel/QNative-usecases.xlsx` (needs openpyxl) |
 
 ## Status
 

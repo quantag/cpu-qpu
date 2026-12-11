@@ -100,7 +100,7 @@ quantum time. [Configuration](#configuration) has the details, and how to keep t
 ## The use-case workbook
 
 `QNative-usecases.xlsx` answers six business questions with `QAOA`. It comes with the add-in in releases after
-v1.7.0, and it is in the repository: [download QNative-usecases.xlsx](https://github.com/quantag/cpu-qpu/raw/main/bindings/excel/QNative-usecases.xlsx).
+v1.7.0, and it is in the repository, in `examples/excel`: [download QNative-usecases.xlsx](https://github.com/quantag/cpu-qpu/raw/main/examples/excel/QNative-usecases.xlsx).
 
 | sheet | the question | bits |
 | --- | --- | --- |
@@ -469,4 +469,4 @@ workbook and `make_usecases.py` the use-case workbook (they need openpyxl).
 | `excel_capi.h` | the part of Excel's C API an XLL of functions needs |
 | `mock_excel.c` | a stand-in for Excel, for the tests |
 | `make_demo.py` | writes `QNative-demo.xlsx` |
-| `make_usecases.py` | writes `QNative-usecases.xlsx` |
+| `make_usecases.py` | writes `examples/excel/QNative-usecases.xlsx` |

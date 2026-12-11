@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Quantag IT Solutions GmbH
-"""Writes QNative-usecases.xlsx: six business questions answered by the QAOA function of the Excel add-in
-(qnative.xll): a portfolio, a delivery round, the loads of two vans, depot sites, a timetable, power units.
+"""Writes examples/excel/QNative-usecases.xlsx: six business questions answered by the QAOA function of the Excel
+add-in (qnative.xll): a portfolio, a delivery round, the loads of two vans, depot sites, a timetable, power units.
 
     python3 bindings/excel/make_usecases.py [OUTPUT.xlsx]
 
@@ -897,6 +897,8 @@ def build():
 
 
 if __name__ == "__main__":
-    out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(os.path.abspath(__file__)), "QNative-usecases.xlsx")
+    here = os.path.dirname(os.path.abspath(__file__))
+    out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(here, "..", "..", "examples", "excel", "QNative-usecases.xlsx")
+    out = os.path.normpath(out)
     build().save(out)
     print(out)

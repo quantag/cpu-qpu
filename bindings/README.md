@@ -117,7 +117,7 @@ QARM_LIB_DIR=build/libqarm cargo run --example demo
 `qnative.xll` is an add-in for 64-bit Excel on Windows, with libqarm built in: `=QRAND()`,
 `=QCOUNTS("h 0; cx 0 1", 1000)`, `=QENERGY(...)`, `=QVQE(...)`, `=QEVOLVE(...)` and `=QAOA(...)` in worksheet cells. Circuits and
 Hamiltonians are ranges or text, and the backend is an argument. `QNative-demo.xlsx` is a demo workbook with
-charts, and `QNative-usecases.xlsx` answers six business questions with `QAOA`. See [excel/README.md](excel/README.md).
+charts, and `examples/excel/QNative-usecases.xlsx` answers six business questions with `QAOA`. See [excel/README.md](excel/README.md).
 
 ## PostgreSQL: `postgres/`
 

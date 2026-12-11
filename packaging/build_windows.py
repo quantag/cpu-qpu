@@ -15,6 +15,7 @@
                                         ...: share\\qarm\\bindings
     excel\\qnative.xll, QNative-demo.xlsx  the Excel add-in (libqarm inside) and its demo workbook (bindings\\excel)
     excel\\QNative-usecases.xlsx           its workbook of use cases: QAOA on a portfolio, a round, loads, depots, ...
+                                        (examples\\excel)
     include\\qarm\\                      qarm.h and the headers it includes
     share\\qarm\\                        qarm_exec.py and its modules, tools\\, examples\\, the conformance program
     share\\doc\\qarm\\                   the specification, the runtime guide, LICENSE, NOTICE
@@ -101,8 +102,9 @@ def main():
         os.makedirs(excel)
         if not a.no_lib:
             shutil.copy(build_xll(work), excel)
-        for f in ("QNative-demo.xlsx", "QNative-usecases.xlsx", "README.md"):
+        for f in ("QNative-demo.xlsx", "README.md"):
             shutil.copy(os.path.join(ROOT, "bindings", "excel", f), excel)
+        shutil.copy(os.path.join(ROOT, "examples", "excel", "QNative-usecases.xlsx"), excel)
         shutil.copy(os.path.join(ROOT, "bindings", "excel", "config.example.json"), excel)   # ibm and qdmi sections
         bind = os.path.join(p, "share", "qarm", "bindings")
         for sub in ("python", "csharp", "rust", "core", "excel", "postgres"):

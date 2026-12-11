@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Quantag IT Solutions GmbH
-"""The use-case workbook of the Excel add-in: bindings/excel/QNative-usecases.xlsx, which make_usecases.py writes.
+"""The use-case workbook of the Excel add-in: examples/excel/QNative-usecases.xlsx, which make_usecases.py writes.
 Six questions (a portfolio, a delivery round, the loads of two vans, depot sites, a timetable, power units), each
 answered by QAOA on a cost table that the sheet's ordinary formulas compute from its data.
 
@@ -21,7 +21,7 @@ import os, shutil, subprocess, sys, tempfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 EXCEL = os.path.join(ROOT, "bindings", "excel")
 WIN = os.name == "nt"
-BOOK = os.path.join(EXCEL, "QNative-usecases.xlsx")
+BOOK = os.path.join(ROOT, "examples", "excel", "QNative-usecases.xlsx")
 FOUND = {"Route": "L17", "Depots": "L20"}         # the cell that says QAOA found the best choice; elsewhere L23
 LOWEST = {"Route": "L16", "Depots": "L19"}        # the lowest cost of every choice (Route: the shortest round)
 
@@ -91,7 +91,7 @@ def main():
         U.build().save(fresh)
         want, have = cells(fresh), cells(BOOK)
         differ = sorted(k for k in set(want) | set(have) if want.get(k) != have.get(k))
-        assert not differ, f"bindings/excel/QNative-usecases.xlsx is out of date: run make_usecases.py ({differ[:5]})"
+        assert not differ, f"examples/excel/QNative-usecases.xlsx is out of date: run bindings/excel/make_usecases.py ({differ[:5]})"
         sheets = [s for s in openpyxl.load_workbook(BOOK).sheetnames]
         assert sheets == ["Start"] + list(U.SHEETS) + ["Recipes"], sheets
         tables = {name: U.ROWS[name]() for name in U.SHEETS}
