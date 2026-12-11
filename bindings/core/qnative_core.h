@@ -1,7 +1,8 @@
 /* SPDX-License-Identifier: Apache-2.0
  * Copyright 2026 Quantag IT Solutions GmbH
  *
- * The QNative functions, for any host: QNATIVE, QRAND, QCOUNTS, QENERGY, QVQE, QEVOLVE on libqarm, the QISA runtime.
+ * The QNative functions, for any host: QNATIVE, QRAND, QCOUNTS, QENERGY, QVQE, QEVOLVE, QAOA on libqarm, the QISA
+ * runtime.
  * A host (Excel: bindings/excel, PostgreSQL: bindings/postgres) is an adapter: it turns its own values into qn_arg,
  * calls qn_call, and turns the qn_result into what it returns. The names, the arguments and their order, the
  * defaults, the limits and the messages are the same in every host, because they are here.
@@ -12,6 +13,7 @@
  *   QENERGY(hamiltonian, ansatz, parameters, [shots], [backend])   <psi(theta)|H|psi(theta)>
  *   QVQE(hamiltonian, ansatz, [start], [backend], [iterations])    the lowest energy and its parameters
  *   QEVOLVE(hamiltonian, observable, times, [initial], [accuracy], [backend])      <O(t)> under H
+ *   QAOA(cost, [layers], [shots], [backend], [iterations])         the bits x with a small cost (a QUBO)
  *
  * A circuit, a Hamiltonian and an ansatz are statements: text ("h 0; cx 0 1; ry 1 pi/2"), or a grid with one
  * statement in each row (gate, qubits, angle; Pauli string, coefficient). The last character of a Pauli string, and
@@ -26,7 +28,7 @@
 extern "C" {
 #endif
 
-#define QN_VERSION "1.0"
+#define QN_VERSION "1.1"
 #define QN_MAX_ARGS 6
 
 /* a value. Text is ASCII (other bytes are read as '?'); an argument's text is the host's, a result's is freed by
@@ -42,7 +44,7 @@ typedef struct { const qn_cell *c; int rows, cols, grid; } qn_arg;
 typedef struct { int rows, cols; qn_cell *c; char error[592]; } qn_result;
 
 /* the functions, in the order of the enum: a host registers them from this table */
-enum { QN_F_NATIVE, QN_F_RAND, QN_F_COUNTS, QN_F_ENERGY, QN_F_VQE, QN_F_EVOLVE };
+enum { QN_F_NATIVE, QN_F_RAND, QN_F_COUNTS, QN_F_ENERGY, QN_F_VQE, QN_F_EVOLVE, QN_F_QAOA };
 typedef struct {
     const char *name;                            /* "QCOUNTS" */
     int nargs;

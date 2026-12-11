@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Quantag IT Solutions GmbH
 #
-# QNative for PostgreSQL: the extension "qnative" (SQL functions QRAND, QCOUNTS, QENERGY, QVQE, QEVOLVE) with
+# QNative for PostgreSQL: the extension "qnative" (SQL functions QRAND, QCOUNTS, QENERGY, QVQE, QEVOLVE, QAOA) with
 # libqarm linked into its library: the PostgreSQL adapter (qnative_pg.c) of the QNative functions
 # (../core/qnative_core.c).
 #   cmake -S bindings/postgres -B build/postgres -DCMAKE_BUILD_TYPE=Release && cmake --build build/postgres
@@ -71,4 +71,4 @@ elseif(APPLE)
 endif()
 
 install(TARGETS qnative_pg LIBRARY DESTINATION ${PG_pkglibdir} RUNTIME DESTINATION ${PG_pkglibdir})
-install(FILES qnative.control qnative--1.0.sql DESTINATION ${PG_sharedir}/extension)
+install(FILES qnative.control qnative--1.0.sql qnative--1.0--1.1.sql DESTINATION ${PG_sharedir}/extension)

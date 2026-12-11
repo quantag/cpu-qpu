@@ -10,6 +10,7 @@
  *   =QENERGY(hamiltonian, ansatz, parameters, [shots], [backend])  <psi(theta)|H|psi(theta)> (QEXPECTN)
  *   =QVQE(hamiltonian, ansatz, [start], [backend], [iterations])   the lowest energy and its parameters
  *   =QEVOLVE(hamiltonian, observable, times, [initial], [accuracy], [backend])     <O(t)> under H (QEVOLVE)
+ *   =QAOA(cost, [layers], [shots], [backend], [iterations])        the bits with a small cost (a QUBO)
  *
  * This file is the Excel adapter of the QNative functions (bindings/core/qnative_core.c has the functions
  * themselves, the same for every host): it turns Excel's values into the core's, a result into a value or an array
@@ -303,6 +304,11 @@ XLL_EXPORT LPXLOPER12 XLL_CALL QEVOLVE(LPXLOPER12 hamiltonian, LPXLOPER12 observ
                                        LPXLOPER12 accuracy, LPXLOPER12 backend)
 {
     return run(QN_F_EVOLVE, hamiltonian, observable, times, initial, accuracy, backend);
+}
+
+XLL_EXPORT LPXLOPER12 XLL_CALL QAOA(LPXLOPER12 cost, LPXLOPER12 layers, LPXLOPER12 shots, LPXLOPER12 backend, LPXLOPER12 iterations)
+{
+    return run(QN_F_QAOA, cost, layers, shots, backend, iterations, NULL);
 }
 
 /* ---------------------------------------------------------------- the add-in */

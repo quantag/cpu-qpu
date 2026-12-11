@@ -2,8 +2,9 @@
 rem SPDX-License-Identifier: Apache-2.0
 rem Copyright 2026 Quantag IT Solutions GmbH
 rem
-rem QNative for PostgreSQL __MAJOR__ (__VERSION__, Windows x64): puts the extension's three files into PostgreSQL's folder.
+rem QNative for PostgreSQL __MAJOR__ (__VERSION__, Windows x64): puts the extension's files into PostgreSQL's folder.
 rem Then, in each database, as the user postgres: CREATE EXTENSION qnative;
+rem (a database that has an earlier version: ALTER EXTENSION qnative UPDATE;)
 rem
 rem   install.cmd                         C:\Program Files\PostgreSQL\__MAJOR__
 rem   install.cmd "D:\PostgreSQL\__MAJOR__"       another folder
@@ -23,13 +24,15 @@ if errorlevel 1 (
 )
 copy /Y "%~dp0lib\qnative.dll" "%PG%\lib\" >nul || goto :denied
 copy /Y "%~dp0share\extension\qnative.control" "%PG%\share\extension\" >nul || goto :denied
-copy /Y "%~dp0share\extension\qnative--1.0.sql" "%PG%\share\extension\" >nul || goto :denied
+copy /Y "%~dp0share\extension\qnative--*.sql" "%PG%\share\extension\" >nul || goto :denied
 echo QNative for PostgreSQL __MAJOR__ is installed in "%PG%".
 echo Now, in each database that should have the functions, as the user postgres:  CREATE EXTENSION qnative;
+echo In a database that has an earlier version of it:  ALTER EXTENSION qnative UPDATE;
 if not defined QNATIVE_NO_PAUSE pause
 exit /b 0
 :denied
 echo The files could not be copied into "%PG%": run this as an administrator.
+echo If an earlier qnative.dll is in use there, restart PostgreSQL first: Windows does not replace a loaded library.
 :failed
 if not defined QNATIVE_NO_PAUSE pause
 exit /b 1

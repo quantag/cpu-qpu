@@ -8,7 +8,8 @@
   2. node bindings/js/test.mjs: the checks of the Python binding (tests/test_libqarm_shared.py) on the module:
      version, settings, Bell pair, seeds, H2 VQE with gradient and QVSAMPLE, feed-forward, QSEARCH and QMIN,
      QEVOLVE within its bound, a refused circuit; and the QNative functions of Excel and PostgreSQL (bindings/core):
-     QCOUNTS, QENERGY (H2), QVQE, QEVOLVE, QRAND, QNATIVE, an unknown gate, the ibm backend refused.
+     QCOUNTS, QENERGY (H2), QVQE, QEVOLVE, QRAND, QNATIVE, QAOA (a graph's largest cut, the true minimum of a cost of
+     10 bits), an unknown gate, the ibm backend refused.
   3. node bindings/js/examples/demo.mjs: the Bell pair and H2 at -1.137306 Ha.
 
     python3 -m tests.test_js"""
@@ -41,7 +42,7 @@ def main():
     print("2) Node.js " + subprocess.run([node, "--version"], capture_output=True, text=True).stdout.strip()
           + ": " + " ".join(t.stdout.split()[:4]) + "; Bell pair, seeds, H2 VQE " + t.stdout.split("vqe ")[1].split()[0]
           + " Ha with gradient and samples, feed-forward, QSEARCH, QMIN, QEVOLVE, a refused circuit; the QNative "
-          "functions QCOUNTS, QENERGY, QVQE, QEVOLVE, QRAND, QNATIVE")
+          "functions QCOUNTS, QENERGY, QVQE, QEVOLVE, QRAND, QNATIVE, QAOA")
     demo = subprocess.run([node, os.path.join(JS, "examples", "demo.mjs")], capture_output=True, text=True)
     assert demo.returncode == 0 and "E = -1.137306 Ha" in demo.stdout, demo.stdout + demo.stderr
     print("3) examples/demo.mjs: " + demo.stdout.strip().splitlines()[-1])

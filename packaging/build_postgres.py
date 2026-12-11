@@ -9,7 +9,7 @@ and each system, since a library built for one major version is not loaded by an
 A PG is a major version (16: /usr/lib/postgresql/16/bin/pg_config, or C:\\Program Files\\PostgreSQL\\16) or the path
 of a pg_config. For each, in DIR:
 
-    qnative-postgres-pg16-linux-x86_64.tar.gz     qnative.so, qnative.control, qnative--1.0.sql, install.sh
+    qnative-postgres-pg16-linux-x86_64.tar.gz     qnative.so, qnative.control, qnative--*.sql, install.sh
     qnative-postgres-pg16-linux-aarch64.tar.gz    the same, built on ARM64
     qnative-postgres-pg16-windows-x64.zip         lib\\qnative.dll, share\\extension\\..., install.cmd
 
@@ -27,6 +27,7 @@ import argparse, hashlib, os, platform, re, shutil, subprocess, sys, tarfile, te
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "bindings", "postgres")
+SCRIPTS = sorted(f for f in os.listdir(SRC) if f.startswith("qnative--") and f.endswith(".sql"))
 PARTS = os.path.join(ROOT, "packaging", "postgres")
 WIN = os.name == "nt"
 IS_ROOT = hasattr(os, "geteuid") and os.geteuid() == 0
@@ -81,7 +82,7 @@ def build(pg_config, version, outdir, work):
         os.makedirs(os.path.join(stage, "lib"))
         os.makedirs(os.path.join(stage, "share", "extension"))
         shutil.copy(lib, os.path.join(stage, "lib", "qnative.dll"))
-        for f in ("qnative.control", "qnative--1.0.sql"):
+        for f in ["qnative.control"] + SCRIPTS:
             shutil.copy(os.path.join(SRC, f), os.path.join(stage, "share", "extension", f))
         open(os.path.join(stage, "install.cmd"), "w", encoding="ascii", newline="").write(fill("install.cmd", values, crlf=True))
         values["INSTALL"] = (f"Right-click install.cmd and choose \"Run as administrator\". It copies the files into\n"
@@ -89,13 +90,13 @@ def build(pg_config, version, outdir, work):
                              f"Or copy the folders lib and share into PostgreSQL's folder yourself.")
         values["FILES"] = ("lib\\qnative.dll                        the extension's library, libqarm inside\n"
                            "share\\extension\\qnative.control       the extension's description for PostgreSQL\n"
-                           "share\\extension\\qnative--1.0.sql      its SQL functions\n"
+                           "share\\extension\\qnative--*.sql        its SQL functions, a script for each version\n"
                            "install.cmd                            copies them into PostgreSQL's folder")
     else:
         os.makedirs(stage)
         shutil.copy(lib, os.path.join(stage, "qnative.so"))
         subprocess.run(["strip", "--strip-unneeded", os.path.join(stage, "qnative.so")], check=False)
-        for f in ("qnative.control", "qnative--1.0.sql"):
+        for f in ["qnative.control"] + SCRIPTS:
             shutil.copy(os.path.join(SRC, f), os.path.join(stage, f))
         sh = os.path.join(stage, "install.sh")
         open(sh, "w", encoding="utf-8", newline="\n").write(fill("install.sh", values))
@@ -106,7 +107,7 @@ def build(pg_config, version, outdir, work):
                              "(apt install libcurl4). On other systems, build it: see the page below.")
         values["FILES"] = ("qnative.so          the extension's library, libqarm inside\n"
                            "qnative.control     the extension's description for PostgreSQL\n"
-                           "qnative--1.0.sql    its SQL functions\n"
+                           "qnative--*.sql      its SQL functions, a script for each version\n"
                            "install.sh          copies them into PostgreSQL's directories (--remove takes them away)")
     readme = fill("README.txt", values, crlf=WIN)
     open(os.path.join(stage, "README.txt"), "w", encoding="utf-8", newline="").write(readme)
@@ -136,8 +137,8 @@ def test(path, pg_config, major, work):
         top = os.path.join(d, os.listdir(d)[0])
         pg_home = os.path.dirname(os.path.dirname(pg_config))
         installer = ["cmd", "/c", os.path.join(top, "install.cmd"), pg_home]
-        remove = [os.path.join(pg_home, "lib", "qnative.dll"), os.path.join(pg_home, "share", "extension", "qnative.control"),
-                  os.path.join(pg_home, "share", "extension", "qnative--1.0.sql")]
+        remove = [os.path.join(pg_home, "lib", "qnative.dll")] + \
+                 [os.path.join(pg_home, "share", "extension", f) for f in ["qnative.control"] + SCRIPTS]
     else:
         with tarfile.open(path) as t:
             t.extractall(d)
@@ -154,7 +155,7 @@ def test(path, pg_config, major, work):
         assert p.returncode == 0 and lines and lines[-1] == "PASS", p.stdout[-3000:] + p.stderr[-3000:]
         first = [l for l in lines if l.startswith("1) ")][0]
         assert "from the files a package's installer" in first, first
-        return [l for l in lines if re.match(r"\d\) ", l)]
+        return [l for l in lines if re.match(r"\d+a?\) ", l)]
     finally:
         if WIN:
             for f in remove:

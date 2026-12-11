@@ -720,6 +720,386 @@ done:
     return ok;
 }
 
+/* ---------------------------------------------------------------- QAOA */
+#define QAOA_VARS 24                             /* as libqarm's state vector, when a backend trains the angles */
+#define QAOA_LOCAL 20                            /* trained on this computer: 2^20 amplitudes, minutes */
+#define QAOA_STARTS 4
+#define QAOA_BEST 0.1                            /* the angles are judged by the mean cost of the best tenth of the
+                                                    outcomes (CVaR): it finds a good x more often than the mean */
+
+/* A cost of the bits x0, x1, ...: a row (i, j, w) is w x_i x_j, a row (i, w) or (i, i, w) is w x_i (a QUBO); or a row
+ * is a string of I and Z and its coefficient, with Z = 1 - 2x (an Ising Hamiltonian; the last character is x0). Kept
+ * as terms of Z: the qubits of each, its coefficient; the terms on the same qubits are added up. */
+typedef struct { uint64_t z; double c; } zterm;
+
+static int by_mask(const void *a, const void *b)
+{
+    uint64_t x = ((const zterm *)a)->z, y = ((const zterm *)b)->z;
+    return x < y ? -1 : x > y;
+}
+
+static int odd(uint64_t v) { v ^= v >> 32; v ^= v >> 16; v ^= v >> 8; v ^= v >> 4; return (0x6996 >> (v & 15)) & 1; }
+
+static int cost_of(arg a, zterm **terms, int *nterms, int *vars, double *constant, char *why, size_t len)
+{
+    static const char FORM[] = "i j w (w x_i x_j), i w (w x_i), or a string of I and Z and its coefficient";
+    stmts L;
+    *terms = NULL;
+    if (!st_read(a, &L, "cost", why, len)) { free(L.s); return 0; }
+    zterm *t = calloc(3 * (size_t)L.n + 1, sizeof *t);
+    int n = 0, top = -1, size = 0, rows = 0, ok = t != NULL;
+    double k = 0;
+    if (!ok) snprintf(why, len, "no memory");
+    for (int r = 0; ok && r < L.n; r++) {
+        const stmt *s = &L.s[r];
+        double v[WORDS], w = 0;
+        int number[WORDS], numbers = 0, i = 0, j = 0;
+        uint64_t px = 0, pz = 0;
+        for (int q = 0; q < s->n; q++) numbers += number[q] = real_of(s->w[q], &v[q]);
+        if (!rows && !numbers) continue;          /* a heading */
+        rows++;
+        for (int q = 0; q < s->n; q++)            /* sums of the weights stay numbers */
+            if (number[q] && fabs(v[q]) > 1e100) { snprintf(why, len, "cost, row %d: a number beyond 1e100", rows); ok = 0; }
+        if (!ok) break;
+        int word = s->n == 2 ? (number[0] ? 1 : 0) : -1;           /* of two words, the one that is not the number */
+        if (s->n == 2 && numbers == 1 && pauli_of(s->w[word], &px, &pz)) {
+            int length = (int)strlen(s->w[word]);
+            if (px) { snprintf(why, len, "cost, row %d: \"%s\": a cost has only I and Z", rows, s->w[word]); ok = 0; break; }
+            if (size && length != size) { snprintf(why, len, "cost: strings of %d and %d characters", size, length); ok = 0; break; }
+            size = length;
+            t[n++] = (zterm){pz, v[1 - word]};
+            continue;
+        }
+        if (s->n == 3 && index_of(s->w[0], &i) && index_of(s->w[1], &j) && number[2]) w = v[2];
+        else if (s->n == 2 && index_of(s->w[0], &i) && number[1]) { j = i; w = v[1]; }
+        else { snprintf(why, len, "cost, row %d: %s", rows, FORM); ok = 0; break; }
+        if (i > 63 || j > 63) { snprintf(why, len, "cost, row %d: a variable above 63", rows); ok = 0; break; }
+        if (i > top) top = i;
+        if (j > top) top = j;
+        if (i == j) {                             /* w x = w/2 - w/2 Z */
+            k += w / 2;
+            t[n++] = (zterm){1ULL << i, -w / 2};
+        } else {                                  /* w x_i x_j = w/4 (1 - Z_i - Z_j + Z_i Z_j) */
+            k += w / 4;
+            t[n++] = (zterm){1ULL << i, -w / 4};
+            t[n++] = (zterm){1ULL << j, -w / 4};
+            t[n++] = (zterm){1ULL << i | 1ULL << j, w / 4};
+        }
+    }
+    free(L.s);
+    if (ok && !rows) { snprintf(why, len, "cost: no terms; a row is %s", FORM); ok = 0; }
+    if (!ok) { free(t); return 0; }
+    qsort(t, (size_t)n, sizeof *t, by_mask);
+    int m = 0;
+    for (int q = 0; q < n; q++) {                 /* one term for each set of qubits; the constant apart */
+        if (!t[q].z) { k += t[q].c; continue; }
+        if (m && t[m - 1].z == t[q].z) t[m - 1].c += t[q].c;
+        else t[m++] = t[q];
+    }
+    n = m;
+    m = 0;
+    for (int q = 0; q < n; q++)
+        if (t[q].c != 0) t[m++] = t[q];
+    *vars = top + 1 > size ? top + 1 : size;
+    if (!m) { free(t); snprintf(why, len, "cost: it is the same for every x (%g)", k); return 0; }
+    *terms = t;
+    *nterms = m;
+    *constant = k;
+    return 1;
+}
+
+/* QAOA's state on this computer, to train the angles: the cost is a number for each x (c, scaled to 1 at most), so a
+ * layer is a phase for each amplitude and a rotation of each qubit, whatever the number of terms. psi and lambda (the
+ * state the gradient needs): 2^n complex numbers each; order: the x from the lowest cost, for the best alpha. */
+typedef struct { int n, layers; size_t size; double *c, *re, *im, *lre, *lim, alpha; uint32_t *order; } qaoa_sim;
+
+static void qs_free(qaoa_sim *q) { free(q->c); free(q->re); free(q->im); free(q->lre); free(q->lim); free(q->order); }
+
+static const double *qs_sort_by;
+static int qs_by_cost(const void *a, const void *b)
+{
+    double x = qs_sort_by[*(const uint32_t *)a], y = qs_sort_by[*(const uint32_t *)b];
+    return x < y ? -1 : x > y ? 1 : *(const uint32_t *)a < *(const uint32_t *)b ? -1 : 1;
+}
+
+static int qs_new(qaoa_sim *q, int n, int layers, const zterm *t, int nt, double norm)
+{
+    memset(q, 0, sizeof *q);
+    q->n = n;
+    q->layers = layers;
+    q->size = (size_t)1 << n;
+    q->c = calloc(q->size, sizeof(double));
+    q->re = malloc(sizeof(double) * q->size);
+    q->im = malloc(sizeof(double) * q->size);
+    q->lre = malloc(sizeof(double) * q->size);
+    q->lim = malloc(sizeof(double) * q->size);
+    if (!q->c || !q->re || !q->im || !q->lre || !q->lim) { qs_free(q); return 0; }
+    q->order = malloc(sizeof(uint32_t) * q->size);
+    if (!q->order) { qs_free(q); return 0; }
+    for (int k = 0; k < nt; k++) {
+        double v = t[k].c / norm;
+        uint64_t z = t[k].z;
+        for (size_t b = 0; b < q->size; b++) q->c[b] += odd(b & z) ? -v : v;
+    }
+    for (size_t b = 0; b < q->size; b++) q->order[b] = (uint32_t)b;
+    qs_sort_by = q->c;
+    qsort(q->order, q->size, sizeof(uint32_t), qs_by_cost);
+    q->alpha = 1;
+    return 1;
+}
+
+/* exp(-i gamma c) */
+static void qs_phase(double *re, double *im, const double *c, size_t size, double gamma)
+{
+    for (size_t b = 0; b < size; b++) {
+        double t = gamma * c[b], cs = cos(t), sn = sin(t), r = re[b], i = im[b];
+        re[b] = cs * r + sn * i;
+        im[b] = cs * i - sn * r;
+    }
+}
+
+/* exp(-i beta X) on every qubit */
+static void qs_mixer(double *re, double *im, int n, size_t size, double beta)
+{
+    double cb = cos(beta), sb = sin(beta);
+    for (int q = 0; q < n; q++) {
+        size_t m = (size_t)1 << q;
+        for (size_t b = 0; b < size; b += 2 * m)
+            for (size_t k = b; k < b + m; k++) {
+                double ar = re[k], ai = im[k], br = re[k + m], bi = im[k + m];
+                re[k] = cb * ar + sb * bi;
+                im[k] = cb * ai - sb * br;
+                re[k + m] = cb * br + sb * ai;
+                im[k + m] = cb * bi - sb * ar;
+            }
+    }
+}
+
+/* What is trained, in the state of the angles theta (gamma_0, beta_0, gamma_1, ...): the mean of c over the best alpha
+ * of the outcomes (alpha 1: <c>), and its gradient when grad is not NULL: one pass forward and one back (adjoint
+ * differentiation). With v the cost where the best alpha ends, the gradient is that of <min(c - v, 0)> / alpha. */
+static double qs_energy(qaoa_sim *q, const double *theta, double *grad)
+{
+    size_t size = q->size;
+    double a0 = 1 / sqrt((double)size), e = 0;
+    for (size_t b = 0; b < size; b++) { q->re[b] = a0; q->im[b] = 0; }
+    for (int l = 0; l < q->layers; l++) {
+        qs_phase(q->re, q->im, q->c, size, theta[2 * l]);
+        qs_mixer(q->re, q->im, q->n, size, theta[2 * l + 1]);
+    }
+    if (q->alpha >= 1) {
+        for (size_t b = 0; b < size; b++) e += (q->re[b] * q->re[b] + q->im[b] * q->im[b]) * q->c[b];
+        if (!grad) return e;
+        for (size_t b = 0; b < size; b++) { q->lre[b] = q->c[b] * q->re[b]; q->lim[b] = q->c[b] * q->im[b]; }
+    } else {                                     /* the mean of the best alpha of the outcomes (CVaR) */
+        double sum = 0, part = 0, v = 0;
+        size_t k = 0;
+        for (; k < size; k++) {
+            size_t b = q->order[k];
+            double pr = q->re[b] * q->re[b] + q->im[b] * q->im[b];
+            if (sum + pr >= q->alpha) { v = q->c[b]; part += (q->alpha - sum) * v; break; }
+            sum += pr;
+            part += pr * q->c[b];
+        }
+        if (k == size) { k = size - 1; v = q->c[q->order[k]]; }
+        e = part / q->alpha;
+        if (!grad) return e;
+        for (size_t b = 0; b < size; b++) { q->lre[b] = 0; q->lim[b] = 0; }
+        for (size_t i = 0; i < k; i++) {
+            size_t b = q->order[i];
+            double o = (q->c[b] - v) / q->alpha;
+            q->lre[b] = o * q->re[b];
+            q->lim[b] = o * q->im[b];
+        }
+    }
+    for (int l = q->layers - 1; l >= 0; l--) {   /* dE/dtheta = 2 Im <lambda| G |psi>, G the generator of the gate */
+        double z = 0;
+        for (int k = 0; k < q->n; k++) {
+            size_t m = (size_t)1 << k;
+            for (size_t b = 0; b < size; b += 2 * m)
+                for (size_t i = b; i < b + m; i++)
+                    z += q->lre[i] * q->im[i + m] - q->lim[i] * q->re[i + m] + q->lre[i + m] * q->im[i] - q->lim[i + m] * q->re[i];
+        }
+        grad[2 * l + 1] = 2 * z;
+        qs_mixer(q->re, q->im, q->n, size, -theta[2 * l + 1]);
+        qs_mixer(q->lre, q->lim, q->n, size, -theta[2 * l + 1]);
+        z = 0;
+        for (size_t b = 0; b < size; b++) z += q->c[b] * (q->lre[b] * q->im[b] - q->lim[b] * q->re[b]);
+        grad[2 * l] = 2 * z;
+        qs_phase(q->re, q->im, q->c, size, -theta[2 * l]);
+        qs_phase(q->lre, q->lim, q->c, size, -theta[2 * l]);
+    }
+    return e;
+}
+
+/* BFGS with a backtracking line search, from x (m numbers): the lowest <c> it reaches, x there */
+static double qs_minimize(qaoa_sim *q, double *x, int m, int max_iter)
+{
+    static double H[64][64], g[64], gn[64], d[64], xn[64], sv[64], y[64], Hy[64];
+    double f = qs_energy(q, x, g);
+    int still = 0;
+    for (int i = 0; i < m; i++)
+        for (int j = 0; j < m; j++) H[i][j] = i == j;
+    for (int it = 0; it < max_iter; it++) {
+        double gg = 0, slope = 0, t = 1, fn = f;
+        int moved = 0;
+        for (int i = 0; i < m; i++) gg += g[i] * g[i];
+        if (sqrt(gg) < 1e-7) break;
+        for (int i = 0; i < m; i++) {
+            d[i] = 0;
+            for (int j = 0; j < m; j++) d[i] -= H[i][j] * g[j];
+            slope += d[i] * g[i];
+        }
+        if (!(slope < 0)) {                       /* not a descent direction: start again from the gradient */
+            for (int i = 0; i < m; i++) {
+                for (int j = 0; j < m; j++) H[i][j] = i == j;
+                d[i] = -g[i];
+            }
+            slope = -gg;
+        }
+        if (it == 0 && sqrt(gg) > 0.5) t = 0.5 / sqrt(gg);      /* a first step of about half a radian at most */
+        for (int tries = 0; tries < 30 && !moved; tries++, t *= 0.5) {
+            for (int i = 0; i < m; i++) xn[i] = x[i] + t * d[i];
+            fn = qs_energy(q, xn, NULL);
+            moved = fn <= f + 1e-4 * t * slope;
+        }
+        if (!moved) break;
+        qs_energy(q, xn, gn);
+        double sy = 0, yHy = 0;
+        for (int i = 0; i < m; i++) { sv[i] = xn[i] - x[i]; y[i] = gn[i] - g[i]; sy += sv[i] * y[i]; }
+        if (sy > 1e-12) {                         /* H = (1 - s y'/sy) H (1 - y s'/sy) + s s'/sy */
+            for (int i = 0; i < m; i++) {
+                Hy[i] = 0;
+                for (int j = 0; j < m; j++) Hy[i] += H[i][j] * y[j];
+                yHy += y[i] * Hy[i];
+            }
+            for (int i = 0; i < m; i++)
+                for (int j = 0; j < m; j++)
+                    H[i][j] += (1 + yHy / sy) * sv[i] * sv[j] / sy - (Hy[i] * sv[j] + sv[i] * Hy[j]) / sy;
+        }
+        still = f - fn < 1e-9 ? still + 1 : 0;
+        f = fn;
+        memcpy(x, xn, sizeof(double) * (size_t)m);
+        memcpy(g, gn, sizeof(double) * (size_t)m);
+        if (still == 3) break;
+    }
+    return f;
+}
+
+/* the angles a run starts from: gamma grows and beta shrinks over the layers (a slow change from the mixer to the
+ * cost), in four variants: the size of the steps, and the sign of gamma */
+static void qaoa_start(int k, int layers, double *theta)
+{
+    double size = k & 2 ? 0.9 : 0.45, sign = k & 1 ? -1 : 1;
+    for (int l = 0; l < layers; l++) {
+        theta[2 * l] = sign * size * (l + 1) / layers;
+        theta[2 * l + 1] = size * (layers - l) / layers;
+    }
+}
+
+static int f_qaoa(const qn_arg *const x[], qn_result *out)
+{
+    char why[400], text[80];
+    const char *name;
+    int remote, layers, shots, iters, nt = 0, n = 0, ok = 0, loaded = 0;
+    zterm *zt = NULL;
+    qarm_pauli *terms = NULL;
+    qarm_op *ops = NULL;
+    uint64_t *s = NULL;
+    double constant = 0;
+    qarm_vqe v;
+    static double theta[64], best[64];
+    if (!opt_int(x[1], 3, 1, 32, &layers)) return fail(out, "QAOA: layers, 1 to 32");
+    if (!opt_int(x[2], 1000, 1, MAX_SHOTS, &shots)) return fail(out, "QAOA: shots, 1 to %d", MAX_SHOTS);
+    if (!opt_int(x[4], 0, 0, 100000, &iters)) return fail(out, "QAOA: iterations, a whole number");
+    if (!cost_of(x[0], &zt, &nt, &n, &constant, why, sizeof why)) return fail(out, "%s", why);
+    if (n > QAOA_VARS) { free(zt); return fail(out, "cost: %d variables; QAOA takes up to %d", n, QAOA_VARS); }
+    if (!use_backend(x[3], &name, &remote, why, sizeof why)) { free(zt); return fail(out, "%s", why); }
+    int measured = strcmp(name, "exact") != 0;
+    if (n > QAOA_LOCAL && !(measured && iters)) {
+        free(zt);
+        return fail(out, "cost: %d variables; QAOA trains up to %d on this computer%s", n, QAOA_LOCAL,
+                    measured ? " (with iterations, the backend trains: up to 24)" : "");
+    }
+    double norm = 0;
+    for (int k = 0; k < nt; k++) norm = fabs(zt[k].c) > norm ? fabs(zt[k].c) : norm;
+    int nops = n + layers * (nt + n), o = 0;
+    terms = calloc((size_t)nt, sizeof *terms);
+    ops = calloc((size_t)nops, sizeof *ops);
+    s = malloc(sizeof *s * (size_t)shots);
+    if (!terms || !ops || !s) { no_memory(out); goto done; }
+    for (int k = 0; k < nt; k++) terms[k] = (qarm_pauli){0, zt[k].z, zt[k].c};
+    for (int q = 0; q < n; q++) ops[o++] = (qarm_op){QARM_H, (uint8_t)q, 0, 0, 0, 0, 0, 0};
+    for (int l = 0; l < layers; l++) {
+        for (int k = 0; k < nt; k++)              /* exp(-i gamma_l c_k Z..Z), the cost scaled to 1 at most */
+            ops[o++] = (qarm_op){QARM_PAULI_ROT, 0, 0, (uint8_t)(2 * l), 0, zt[k].c / norm, 0, zt[k].z};
+        for (int q = 0; q < n; q++)               /* exp(-i beta_l X) on each qubit */
+            ops[o++] = (qarm_op){QARM_PAULI_ROT, 0, 0, (uint8_t)(2 * l + 1), 0, 1.0, 1ULL << q, 0};
+    }
+    const qarm_hamiltonian h = {(uint32_t)n, (uint32_t)nt, constant, terms};
+    const qarm_ansatz a = {(uint32_t)n, (uint32_t)(2 * layers), (uint32_t)nops, 0, 0, ops};
+    if (measured && iters) {                     /* the angles from the backend's measurements: SPSA, a job a step */
+        if (qarm_vqe_load(&h, &a, &v) < 0) { fail(out, "%s", qarm_lib_last_message()); goto done; }
+        loaded = 1;
+        qarm_spsa_options so = QARM_SPSA_DEFAULTS;
+        so.iterations = iters;
+        so.target_step = 0.15;
+        so.c = 0.1;
+        if (so.average_last > so.iterations) so.average_last = so.iterations;
+        qaoa_start(0, layers, best);
+        if (isnan(qarm_spsa(&v, best, &so, NULL, NULL))) { fail(out, "%s", qarm_lib_last_message()); goto done; }
+    } else {                                     /* the angles by exact simulation on this computer */
+        qaoa_sim sim;
+        if (!qs_new(&sim, n, layers, zt, nt, norm)) { no_memory(out); goto done; }
+        /* From each start the angles are trained twice: on the mean cost, and on the mean of the best tenth of the
+         * outcomes. Of all these, the angles with the lowest best tenth are kept; among equals (an easy cost: its
+         * best x already comes in a tenth of the shots) those with the lowest mean. */
+        double low = 0, low_mean = 0;
+        for (int k = 0; k < 2 * QAOA_STARTS; k++) {
+            qaoa_start(k / 2, layers, theta);
+            sim.alpha = k % 2 ? QAOA_BEST : 1;
+            qs_minimize(&sim, theta, 2 * layers, 200);
+            sim.alpha = 1;
+            double m = qs_energy(&sim, theta, NULL);
+            sim.alpha = QAOA_BEST;
+            double e = qs_energy(&sim, theta, NULL);
+            if (k && (e > low + 1e-7 || (e > low - 1e-7 && m >= low_mean))) continue;
+            low = e;
+            low_mean = m;
+            memcpy(best, theta, sizeof(double) * 2 * (size_t)layers);
+        }
+        qs_free(&sim);
+        /* the trained circuit, prepared and measured on the backend: one job on a device */
+        if (measured && qarm_lib_set("QARM_BACKEND", name) < 0) { fail(out, "%s", qarm_lib_last_message()); goto done; }
+        if (qarm_vqe_load(&h, &a, &v) < 0) { fail(out, "%s", qarm_lib_last_message()); goto done; }
+        loaded = 1;
+    }
+    if (qarm_vsample(&v, best, shots, s) < 0) { fail(out, "%s", qarm_lib_last_message()); goto done; }
+    qsort(s, (size_t)shots, sizeof *s, by_value);
+    double mean = 0, lowest = 0;
+    uint64_t at = 0;
+    int count = 0;
+    for (int i = 0, run = 0; i < shots; i += run) {      /* each outcome once: its cost, how often it came */
+        double c = constant;
+        for (run = 1; i + run < shots && s[i + run] == s[i]; run++) ;
+        for (int k = 0; k < nt; k++) c += odd(s[i] & zt[k].z) ? -zt[k].c : zt[k].c;
+        mean += c * run / shots;
+        if (!count || c < lowest || (c == lowest && run > count)) { lowest = c; at = s[i]; count = run; }
+    }
+    ok = r_grid(out, 1, 4);                      /* the best x, its cost, its share of the shots, the mean cost */
+    if (ok) {
+        bits_text(at, n, text);
+        g_text(out, 0, text);
+        g_num(out, 1, lowest);
+        g_num(out, 2, (double)count / shots);
+        g_num(out, 3, mean);
+    }
+done:
+    if (loaded) qarm_vqe_free(&v);
+    free(zt); free(terms); free(ops); free(s);
+    return ok;
+}
+
 /* ---------------------------------------------------------------- the table */
 const qn_function qn_functions[] = {
     {"QNATIVE", 1, "[backend]", "The QNative add-in: its version, and what a backend is.",
@@ -745,10 +1125,17 @@ const qn_function qn_functions[] = {
      "Time evolution under a Hamiltonian: the value of an observable at each time.",
      {"rows of a Pauli string and its coefficient", "what is measured: a Pauli string such as ZIII, or rows as for the Hamiltonian",
       "the times", "the state at time 0, as bits such as 0101 (all 0)", "the largest error allowed (0.001)",
-      "exact (the default), simulator, ibm or qdmi"}}};
+      "exact (the default), simulator, ibm or qdmi"}},
+    {"QAOA", 5, "cost,[layers],[shots],[backend],[iterations]",
+     "Looks for the bits x that make a cost small (QAOA): the best x found, its cost, its share of the shots, the mean cost.",
+     {"rows i, j, w for w x_i x_j (i, w for w x_i), or rows of a string of I and Z and its coefficient",
+      "layers of the circuit (3)", "how many times the trained circuit is measured (1000)",
+      "exact (the default), simulator, ibm or qdmi",
+      "steps that train the angles on the backend's measurements, each a job (none: trained on this computer)"}}};
 const int qn_function_count = (int)(sizeof qn_functions / sizeof qn_functions[0]);
 
-static int (*const CALLS[])(const qn_arg *const a[], qn_result *out) = {f_native, f_rand, f_counts, f_energy, f_vqe, f_evolve};
+static int (*const CALLS[])(const qn_arg *const a[], qn_result *out) = {f_native, f_rand, f_counts, f_energy, f_vqe, f_evolve,
+                                                                           f_qaoa};
 
 int qn_call(int f, const qn_arg *const args[], qn_result *out)
 {
