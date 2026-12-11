@@ -63,7 +63,7 @@ from v1.7.0 on):</p>
 </tbody>
 </table></div>
 <ul>
-<li><strong>iOS 13 and newer.</strong></li>
+<li><strong>iOS 13 and newer.</strong> The simulator on Apple silicon begins with iOS 14. The device's library is 0.3 MB.</li>
 <li><strong>Nothing else to ship.</strong> The library is static: it is linked into the app, and needs only the system's own
   libraries.</li>
 <li><strong>Only its interface is visible.</strong> Every object of the library is linked into one, in which only the functions
@@ -186,7 +186,7 @@ func qnative(_ function: Int, _ arguments: [Any?]) -&gt; (values: [Any], rows: I
 }
 
 qn_init(&quot;MyApp&quot;, nil, nil)                                                    // once
-let counts = qnative(QN_F_COUNTS, [&quot;h 0; cx 0 1&quot;, 1000.0])                    // [&quot;00&quot;, 512.0, &quot;11&quot;, 488.0]
+let counts = qnative(QN_F_COUNTS, [&quot;h 0; cx 0 1&quot;, 1000.0])                    // [&quot;00&quot;, 484.0, &quot;11&quot;, 516.0]
 let vqe = qnative(QN_F_VQE, [&quot;ZZ 1; XI 0.5; IX 0.5&quot;, &quot;ry 0 p0; ry 1 p1; cx 0 1&quot;])   // [-1.414214, 1.570796, -2.356194]
 </code></pre>
 <h2 id="backends">Backends</h2>
@@ -252,8 +252,8 @@ links each into one object with only the interface visible, and makes the XCFram
 </tr>
 </tbody>
 </table></div>
-<p>The simulator runs the simulator's library. The device's library is checked and linked, but not run: CI has no
-iPhone.</p>
+<p>CI does this on an Apple-silicon Mac, where the simulator runs the arm64 library, and on an Intel Mac, where it
+runs the x86_64 one. The device's library is checked and linked, but not run: CI has no iPhone.</p>
 <h2 id="build-it">Build it</h2>
 <p>On a Mac with Xcode and CMake:</p>
 <pre><code>python3 packaging/build_ios.py --out dist                 # dist/qnative-ios.zip

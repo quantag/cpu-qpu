@@ -33,7 +33,7 @@ from v1.7.0 on):
 | `ios-arm64_x86_64-simulator/libqarm.a` | the simulator, on Apple silicon and Intel Macs |
 | `Headers/QNative/` in each | `qnative_core.h` (the functions), `qarm_lib.h`, `qarm_rt.h`, `qarm_isa.h` (the runtime), and `module.modulemap` |
 
-- **iOS 13 and newer.**
+- **iOS 13 and newer.** The simulator on Apple silicon begins with iOS 14. The device's library is 0.3 MB.
 - **Nothing else to ship.** The library is static: it is linked into the app, and needs only the system's own
   libraries.
 - **Only its interface is visible.** Every object of the library is linked into one, in which only the functions
@@ -128,7 +128,7 @@ func qnative(_ function: Int, _ arguments: [Any?]) -> (values: [Any], rows: Int,
 }
 
 qn_init("MyApp", nil, nil)                                                    // once
-let counts = qnative(QN_F_COUNTS, ["h 0; cx 0 1", 1000.0])                    // ["00", 512.0, "11", 488.0]
+let counts = qnative(QN_F_COUNTS, ["h 0; cx 0 1", 1000.0])                    // ["00", 484.0, "11", 516.0]
 let vqe = qnative(QN_F_VQE, ["ZZ 1; XI 0.5; IX 0.5", "ry 0 p0; ry 1 p1; cx 0 1"])   // [-1.414214, 1.570796, -2.356194]
 ```
 
@@ -167,8 +167,8 @@ links each into one object with only the interface visible, and makes the XCFram
 | the check program (`bindings/core/check.c`), against the package | it links for the device; in the simulator every function gives its result |
 | `bindings/ios/check.swift`, against the package | `import QNative` works from the module map; the functions give their results from Swift, in the simulator |
 
-The simulator runs the simulator's library. The device's library is checked and linked, but not run: CI has no
-iPhone.
+CI does this on an Apple-silicon Mac, where the simulator runs the arm64 library, and on an Intel Mac, where it
+runs the x86_64 one. The device's library is checked and linked, but not run: CI has no iPhone.
 
 ## Build it
 
