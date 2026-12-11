@@ -22,6 +22,12 @@ compiles the circuit for the device, sends the job and reads back the measuremen
 `QNative-demo.xlsx` shows them at work: random numbers, an entangled circuit with a chart of its outcomes, the
 hydrogen molecule's energy curve with its minimum found by VQE, and a chain of spins evolving in time.
 
+`QNative-usecases.xlsx` answers six business questions with `QAOA`: which assets to hold, the shortest delivery
+round, the loads of two vans, which depots to open, a timetable of courses, which power units to run. Each sheet has
+its data in yellow cells, the cost table that ordinary formulas compute from them, the decision `QAOA` finds, and
+every choice with its cost to check it against. The data are samples; the Recipes sheet shows how to write the cost
+table of a problem of your own.
+
 ## Load it
 
 Windows, 64-bit Excel (2010 or newer; Microsoft 365 is 64-bit by default).
@@ -139,6 +145,7 @@ and without OpenMP, so the file needs only DLLs that are part of Windows. Excel'
 | `excel_capi.h` | the part of Excel's C API an XLL of functions needs |
 | `mock_excel.c` | a stand-in for Excel, for the tests |
 | `make_demo.py` | writes `QNative-demo.xlsx` (needs openpyxl) |
+| `make_usecases.py` | writes `QNative-usecases.xlsx` (needs openpyxl) |
 
 ## Status
 
@@ -146,5 +153,9 @@ and without OpenMP, so the file needs only DLLs that are part of Windows. Excel'
 part: it loads the add-in, lets it register its functions, calls them with values as Excel passes them and frees
 the results. It also runs every formula of the demo workbook with the workbook's own cells. On Windows it checks
 that the real `qnative.xll` exports what an XLL must and imports only Windows' own DLLs.
+
+`tests/test_excel_usecases.py` checks the use-case workbook: `QAOA`, called through the add-in under `mock_excel`,
+finds the best choice of all on each sheet's cost table, and LibreOffice, where it is installed, calculates the
+workbook's ordinary formulas: the cost tables, the decisions and the checks.
 
 The add-in has not been run in Excel itself by these tests: CI's machines have no Excel.

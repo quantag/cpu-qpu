@@ -14,11 +14,12 @@
     lib\\qarm\\qarm.dll, qarm_imp.lib     libqarm as a shared library (include\\qarm_lib.h), for Python, C#, Rust,
                                         ...: share\\qarm\\bindings
     excel\\qnative.xll, QNative-demo.xlsx  the Excel add-in (libqarm inside) and its demo workbook (bindings\\excel)
+    excel\\QNative-usecases.xlsx           its workbook of use cases: QAOA on a portfolio, a round, loads, depots, ...
     include\\qarm\\                      qarm.h and the headers it includes
     share\\qarm\\                        qarm_exec.py and its modules, tools\\, examples\\, the conformance program
     share\\doc\\qarm\\                   the specification, the runtime guide, LICENSE, NOTICE
 
-With libqarm it also writes qnative-excel-V.zip: the Excel add-in (qnative.xll), its demo workbook, README.md and
+With libqarm it also writes qnative-excel-V.zip: the Excel add-in (qnative.xll), its two workbooks, README.md and
 config.example.json, for Excel users who need nothing else.
 
 Runs on Windows with CMake and Visual Studio's C compiler (cl). --no-lib leaves libqarm out (any OS: for checking
@@ -96,11 +97,11 @@ def main():
         if not a.no_lib:
             for f in build_lib(work):
                 shutil.copy(f, dirs["lib/qarm"])
-        excel = os.path.join(p, "excel")              # the Excel add-in, its demo workbook, how to load it
+        excel = os.path.join(p, "excel")              # the Excel add-in, its workbooks, how to load it
         os.makedirs(excel)
         if not a.no_lib:
             shutil.copy(build_xll(work), excel)
-        for f in ("QNative-demo.xlsx", "README.md"):
+        for f in ("QNative-demo.xlsx", "QNative-usecases.xlsx", "README.md"):
             shutil.copy(os.path.join(ROOT, "bindings", "excel", f), excel)
         shutil.copy(os.path.join(ROOT, "bindings", "excel", "config.example.json"), excel)   # ibm and qdmi sections
         bind = os.path.join(p, "share", "qarm", "bindings")
@@ -141,7 +142,7 @@ def main():
                     "qarm-cc --native needs clang (winget install -e --id LLVM.LLVM) or Visual Studio's cl.\n"
                     "lib\\qarm\\qarm.dll is libqarm for other languages: share\\qarm\\bindings (Python, C#, Rust).\n"
                     "excel\\qnative.xll adds quantum functions to Excel cells (64-bit Excel): excel\\README.md, and\n"
-                    "excel\\QNative-demo.xlsx to try them.\n"
+                    "excel\\QNative-demo.xlsx to try them; excel\\QNative-usecases.xlsx has business questions for QAOA.\n"
                     "x86-64 programs, --minimal, --cpu and --auto run under QEMU, on Linux: use WSL2 or the container\n"
                     "image (ghcr.io/quantag/qarm). Specification: share\\doc\\qarm\\qarm_isa.md.\n")
         zpath = os.path.join(a.out, name + ".zip")
