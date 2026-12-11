@@ -1,0 +1,53 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Quantag IT Solutions GmbH
+# libqarm for Android (packaging/build_android.py): libqarm.so for arm64-v8a, armeabi-v7a and x86_64 with the QNative
+# functions in it, built with the runner's Android NDK and packaged as qnative-android.zip. tests/test_android.py
+# checks what each library needs and exports, runs the check program of every ABI under qemu-user, and runs the
+# package's library on Android itself, in an emulator.
+# Called by qcpucc.yml on each push, and by release.yml (the package goes onto the GitHub release). A push to the
+# branch android, or a manual run, builds and tests it without a release.
+name: android
+on:
+  workflow_call:
+    inputs:
+      version:
+        type: string
+        required: true
+  workflow_dispatch:
+  push:
+    branches: [android]
+jobs:
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: qemu-user (the ARM builds run on this machine) and Ninja
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q qemu-user ninja-build
+      - name: packaging/build_android.py (the runner's newest NDK)
+        run: |
+          ANDROID_NDK_HOME=$ANDROID_NDK_LATEST_HOME python packaging/build_android.py --out dist --work build/android \
+            --version "${{ inputs.version || 'dev' }}"
+      - name: KVM for the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: test_android (each library; the check under qemu-user; the package on Android 15 in an emulator)
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          script: ANDROID_NDK_HOME=$ANDROID_NDK_LATEST_HOME QNATIVE_ANDROID_BUILD=build/android QNATIVE_ANDROID_PACKAGE=dist/qnative-android.zip QNATIVE_ANDROID_DEVICE=1 python -m tests.test_android
+      - uses: actions/upload-artifact@v6
+        with:
+          name: tarball-android
+          path: dist/qnative-android.zip
