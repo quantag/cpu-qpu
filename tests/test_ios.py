@@ -101,7 +101,7 @@ def main():
         ids = sorted(l["LibraryIdentifier"] for l in info["AvailableLibraries"])
         assert ids == sorted(PLATFORM), ids
         readme = zipfile.ZipFile(pkg).read("README.txt").decode()
-        assert "__" not in readme and "QNative.xcframework" in readme, readme[:300]
+        assert not re.search(r"__[A-Z]+__", readme) and "QNative.xcframework" in readme, readme[:300]
         sizes = {s: os.path.getsize(os.path.join(x, fw, s, "libqarm.a")) // 1024 for s in PLATFORM}
         print(f"1) {tools}: QNative.xcframework with libqarm.a for {', '.join(f'{s} ({k} KB)' for s, k in sizes.items())}; "
               f"qnative-ios.zip: {os.path.getsize(pkg) // 1024} KB, {len(names)} files")

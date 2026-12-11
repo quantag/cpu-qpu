@@ -108,7 +108,7 @@ def package(xcframework, version, ios, tools, outdir):
     text = open(os.path.join(PARTS, "README.txt"), encoding="utf-8").read().replace("\r\n", "\n")
     for k, v in {"VERSION": version, "IOS": ios, "XCODE": tools}.items():
         text = text.replace(f"__{k}__", v)
-    assert "__" not in text, re.findall(r"__\w+__", text)
+    assert not re.search(r"__[A-Z]+__", text), re.findall(r"__[A-Z]+__", text)    # __Internal is Unity's
     os.makedirs(outdir, exist_ok=True)
     path = os.path.join(outdir, "qnative-ios.zip")
     with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
