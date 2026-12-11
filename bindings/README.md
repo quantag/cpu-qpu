@@ -63,7 +63,7 @@ q.on_message(print)                                                # the runtime
 ## JavaScript: `js/`
 
 libqarm compiled to WebAssembly, for browsers and Node.js 18+: an ES module (`libqarm.js`, `wasi.js`) and the
-250 KB `libqarm.wasm`, with no native library and nothing to install. It has the QNative functions of Excel and
+260 KB `libqarm.wasm`, with no native library and nothing to install. It has the QNative functions of Excel and
 PostgreSQL too (`q.QCOUNTS("h 0; cx 0 1", 1000)`). It has the exact and simulator backends; IBM
 Quantum and QDMI need the native library. `node bindings/js/examples/demo.mjs` runs the demo, and the documentation's
 playground runs it in the browser. Details: `js/README.md`.
@@ -99,18 +99,18 @@ QARM_LIB_DIR=build/libqarm cargo run --example demo
 ## Excel: `excel/`
 
 `qnative.xll` is an add-in for 64-bit Excel on Windows, with libqarm built in: `=QRAND()`,
-`=QCOUNTS("h 0; cx 0 1", 1000)`, `=QENERGY(...)`, `=QVQE(...)` and `=QEVOLVE(...)` in worksheet cells. Circuits and
+`=QCOUNTS("h 0; cx 0 1", 1000)`, `=QENERGY(...)`, `=QVQE(...)`, `=QEVOLVE(...)` and `=QAOA(...)` in worksheet cells. Circuits and
 Hamiltonians are ranges or text, and the backend is an argument. `QNative-demo.xlsx` is a demo workbook with
 charts. See [excel/README.md](excel/README.md).
 
 ## PostgreSQL: `postgres/`
 
 The extension `qnative` has the same functions in SQL: `SELECT * FROM qcounts('h 0; cx 0 1', 1000)`,
-`SELECT qenergy(...)`, `SELECT * FROM qvqe(...)`. See [postgres/README.md](postgres/README.md).
+`SELECT qenergy(...)`, `SELECT * FROM qvqe(...)`, `SELECT (qaoa(i, j, w)).* FROM cost`. See [postgres/README.md](postgres/README.md).
 
 ## One core, an adapter for each host: `core/`
 
-`core/qnative_core.c` has the QNative functions themselves (QNATIVE, QRAND, QCOUNTS, QENERGY, QVQE, QEVOLVE): how
+`core/qnative_core.c` has the QNative functions themselves (QNATIVE, QRAND, QCOUNTS, QENERGY, QVQE, QEVOLVE, QAOA): how
 a circuit, a Hamiltonian and an ansatz are written, which backend a call runs on, the limits and the messages.
 It knows no host. `excel/qnative_xll.c` and `postgres/qnative_pg.c` are adapters: each turns its host's values
 into the core's (`qn_arg`), calls `qn_call`, and turns the result (`qn_result`) into what the host returns. A new

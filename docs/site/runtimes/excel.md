@@ -10,6 +10,7 @@ chart over those cells is a histogram of the measurement. It is one file, with n
 =QENERGY(A6:B11, D6:F8, H6:H38)                 the energy of a Hamiltonian, for each set of parameters
 =QVQE(A6:B11, D6:F8)                            the lowest energy (VQE) and the parameters that give it
 =QEVOLVE(A7:B13, D7:E10, G7:G37)                an observable at each time, evolving under a Hamiltonian
+=QAOA(A6:C26)                                   the bits that make a cost smallest (QAOA): a portfolio, a graph's cut
 =QNATIVE()                                      what is loaded
 ```
 
@@ -94,6 +95,7 @@ quantum time. [Configuration](#configuration) has the details, and how to keep t
 | Circuit | `QCOUNTS`: three entangled qubits (a GHZ state), one gate per row, with a bar chart of the outcomes; add gates in the empty rows |
 | Molecule | `QENERGY` and `QVQE`: the hydrogen molecule's energy against the angle of its circuit, as a chart, and its minimum, −1.137306 Ha |
 | Dynamics | `QEVOLVE`: four spins after a field is switched on, the magnetization against time, as a chart |
+| Portfolio | `QAOA`: three of six assets, chosen for a high return and a low risk; the cost is a table of rows (from v1.7.0 on) |
 
 ## The functions
 
@@ -106,6 +108,7 @@ Arguments in brackets can be left out.
 | `QENERGY(hamiltonian, ansatz, parameters, [shots], [backend])` | the energy for each row of parameters |
 | `QVQE(hamiltonian, ansatz, [start], [backend], [iterations])` | one row: the lowest energy found, then its parameters |
 | `QEVOLVE(hamiltonian, observable, times, [initial], [accuracy], [backend])` | the observable's value at each time |
+| `QAOA(cost, [layers], [shots], [backend], [iterations])` | one row: the bits with the lowest cost found, their cost, their share of the shots, the mean cost. See [Optimization with QAOA](#optimization-with-qaoa) |
 | `QNATIVE([backend])` | the add-in's version, and what the backend is |
 
 A function that returns a table fills several cells. In Microsoft 365 the table spills by itself. In older versions,
@@ -163,6 +166,56 @@ energy, then each parameter.
 **`QEVOLVE`** starts from `initial`, a bit pattern such as `0101` (all zeros when left out). The runtime chooses the
 method that keeps every value within `accuracy` of the exact one (default 0.001): exact evolution, a product formula,
 or qDRIFT. See [Time evolution](../qarm/evolution.md).
+
+## Optimization with QAOA
+
+`QAOA` looks for the bits x0, x1, … (each 0 or 1) that make a cost as small as possible: which assets to hold, on
+which side of a cut each vertex of a graph goes, which items to take. It is in releases from v1.7.0 on.
+
+**The cost** is a range with one term in each row, or text with semicolons between the rows:
+
+| row | what it adds to the cost |
+| --- | --- |
+| `i` · `j` · `w` | `w` when bits `i` and `j` are both 1 |
+| `i` · `w`, or `i` · `i` · `w` | `w` when bit `i` is 1 |
+| a string of `I` and `Z` · its coefficient | the coefficient times +1 or −1: each `Z` stands for 1 − 2x of its bit, and the last character is bit 0 |
+
+The first two forms are a QUBO, the third is an Ising model. Bits are numbered from 0, and `3`, `x3` and `q3` name
+the same bit. Rows that name the same bits add up. Heading rows above the first term are skipped.
+
+```
+=QAOA(A6:C26)                          3 layers, 1000 shots, on this computer
+=QAOA(A6:C26, 4, 2000)                 4 layers, 2000 shots
+=QAOA("0 1 2; 0 -1; 1 -1")             the cost as text
+```
+
+**The result** is one row of four cells: the best bits found, as text with bit 0 last; their cost; the share of the
+shots that gave them; and the mean cost of all shots.
+
+**An example: the largest cut of a graph.** For an edge between vertices `i` and `j`, the rows `i j 2`, `i -1` and
+`j -1` add −1 to the cost when the edge is cut, and nothing when it is not. For the edges 0–1, 1–2, 2–3, 3–0 and
+0–2 that is `"0 1 2; 1 2 2; 2 3 2; 3 0 2; 0 2 2; 0 -3; 1 -2; 2 -3; 3 -2"`, and `QAOA` gives `0101`, −4, about
+0.5 and about −3.99: vertices 0 and 2 on one side cut four of the five edges. The mirror image `1010` is as good
+and comes as often.
+
+**A constraint goes into the cost as a penalty.** "Exactly three of the assets" is `P (x0 + x1 + … − 3)²`, written
+out as rows: `P (1 − 2·3)` for each bit and `2P` for each pair. The Portfolio sheet of the demo workbook is this
+example.
+
+**How it runs.** The circuit has `layers` layers (3 when left out, up to 32), with two angles each. The angles are
+found on this computer, by simulating the circuit. Then the backend prepares the trained circuit and measures it
+`shots` times (1000 when left out). On `ibm` and `qdmi` a call is therefore one job. With `iterations`, the backend
+trains the angles from its own measurements instead (SPSA): a job for each iteration, and three more.
+
+**Limits.** A cost has up to 20 bits, or 24 when a backend trains it with `iterations`. The time doubles with each
+bit. With 3 layers and a term for every pair of bits, 12 bits took 0.4 seconds, 16 bits 5 seconds, 18 bits half a
+minute and 20 bits a little over two minutes on the machine it was tested on. Excel waits meanwhile.
+
+**It is a heuristic.** The result is the best of the bits that were measured, not a proven minimum. Measured on
+`exact` with 3 layers, against a search of every x: the true minimum for 47 of 48 costs of 6 to 12 bits; for all 34
+graph cuts and random costs of 14 to 16 bits; and for 10 of 17 portfolio costs with a count constraint of 14 to 16
+bits, where in the other 7 a few of the 16,000 to 65,000 choices were better. On real hardware, noise lowers the
+share of good outcomes; that has not been measured here.
 
 ## Configuration
 
@@ -342,6 +395,11 @@ afterwards calls the add-in's `xlAutoFree12` to release the memory.
   −1.137306 Ha for H₂. On measured backends it uses SPSA, whose steps tolerate shot noise, with one job per step.
 - **`QEVOLVE`** applies e<sup>−iHt</sup> to the initial state, exactly or in small steps. It picks the method and
   the step count so that every value stays within the accuracy asked for, then measures the observable.
+- **`QAOA`** turns the cost into a sum of Z terms and builds the circuit: a Hadamard gate on every qubit, then for
+  each layer a rotation for every term and an X rotation on every qubit. It simulates that circuit here to train
+  the angles, from four starting points, once for the mean cost and once for the mean of the best tenth of the
+  outcomes, and keeps the angles whose best tenth is lowest. The backend then measures the trained circuit, and
+  the cost of each outcome is computed from its bits.
 - **`QRAND`** on `exact` and `simulator` gives ordinary pseudo-random numbers. On `ibm` it puts 8 qubits into
   superposition, measures them once per byte, and builds each number from 8 bytes.
 

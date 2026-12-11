@@ -134,6 +134,9 @@ QAOA, 3 layers, on the quantum coprocessor: <C> = -7.6515, the expected cut 7.65
 QVSAMPLE (the coprocessor's measurements): best cut 10 (11010010), in 38.1% of 1000 shots; the largest cut is 10
 ```
 
+The same algorithm is one call in a worksheet cell, an SQL query and JavaScript: `QAOA(cost)`, with the cost as rows
+of a table. See [Optimization with QAOA](../runtimes/excel.md#optimization-with-qaoa).
+
 ## Molecules: `tools/qarm_molecule.py`
 
 A molecule's tables come from a build-time tool, so the program itself needs no Python:

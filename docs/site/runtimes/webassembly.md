@@ -3,7 +3,7 @@
 QNative for JavaScript puts quantum computing into web pages and Node.js programs. The module, `libqarm.wasm`, is
 libqarm compiled to WebAssembly, with the QNative functions of the [Excel add-in](excel.md) and the
 [PostgreSQL extension](postgres.md) built in. A call such as `q.QCOUNTS("h 0; cx 0 1", 1000)` runs a circuit in the
-browser and returns each outcome with its count. It is three files, about 280 KB in all, with no dependencies, no server
+browser and returns each outcome with its count. It is three files, about 290 KB in all, with no dependencies, no server
 and nothing to install.
 
 ```js
@@ -12,6 +12,7 @@ q.QCOUNTS("h 0; cx 0 1", 1000)                         // a circuit run 1000 tim
 q.QENERGY("ZZ 0.5; XI 0.2", "ry 0 p0; cx 0 1", [0.4])  // the energy of a Hamiltonian
 q.QVQE("ZZ 1; XI 0.5; IX 0.5", "ry 0 p0; ry 1 p1; cx 0 1")  // the lowest energy (VQE) and its parameters
 q.QEVOLVE("X 1", "Z", [0, 0.25, 0.5])                  // an observable at each time
+q.QAOA("0 1 2; 0 -1; 1 -1")                            // the bits that make a cost smallest (QAOA)
 q.QNATIVE()                                            // what is loaded
 ```
 
@@ -83,6 +84,7 @@ Arguments in brackets can be left out: pass `undefined` or `null`, or stop early
 | `q.QENERGY(hamiltonian, ansatz, parameters, [shots], [backend])` | the energy; for several rows of parameters, a row for each |
 | `q.QVQE(hamiltonian, ansatz, [start], [backend], [iterations])` | one row: the lowest energy found, then its parameters |
 | `q.QEVOLVE(hamiltonian, observable, times, [initial], [accuracy], [backend])` | one row: the observable's value at each time |
+| `q.QAOA(cost, [layers], [shots], [backend], [iterations])` | one row `[bits, cost, share, mean]`: the bits with the lowest cost found. The cost is rows `[i, j, w]`, or text; see [Optimization with QAOA](excel.md#optimization-with-qaoa). From v1.7.0 on |
 | `q.QNATIVE([backend])` | the version, and what the backend is |
 | `q.call(name, ...arguments)` | any of them by name |
 

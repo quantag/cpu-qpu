@@ -33,6 +33,23 @@ H2 = [("II", -1.052373245772859), ("IZ", 0.39793742484318045), ("ZI", -0.3979374
       ("ZZ", -0.01128010425623538), ("XX", 0.18093119978423156), ("II", 0.7199689944489797)]
 H2_EXACT = -1.137306                              # the lowest eigenvalue of that Hamiltonian
 
+# Six assets: the expected yearly return, the volatility, and the correlations. A portfolio of PICK of them has the
+# cost RISK x'Cx - r'x + PENALTY (sum x - PICK)^2, which is small for a high return, a low risk and PICK assets.
+ASSETS = (("Bonds", 0.03, 0.04), ("Gold", 0.05, 0.15), ("Tech", 0.12, 0.25), ("Energy", 0.08, 0.20),
+          ("Banks", 0.07, 0.18), ("Retail", 0.06, 0.14))
+CORRELATION = ((1.0, 0.1, -0.1, 0.0, 0.1, 0.0), (0.1, 1.0, 0.0, 0.2, -0.1, 0.0), (-0.1, 0.0, 1.0, 0.3, 0.5, 0.4),
+               (0.0, 0.2, 0.3, 1.0, 0.4, 0.2), (0.1, -0.1, 0.5, 0.4, 1.0, 0.5), (0.0, 0.0, 0.4, 0.2, 0.5, 1.0))
+PICK, RISK, PENALTY = 3, 2.0, 1.0
+
+
+def portfolio_rows():
+    """The cost as rows (i, j, w): w x_i x_j, and for i = j: w x_i. The constant PENALTY PICK^2 is left out."""
+    n = len(ASSETS)
+    cov = [[CORRELATION[i][j] * ASSETS[i][2] * ASSETS[j][2] for j in range(n)] for i in range(n)]
+    rows = [(i, i, round(RISK * cov[i][i] - ASSETS[i][1] + PENALTY * (1 - 2 * PICK), 6)) for i in range(n)]
+    rows += [(i, j, round(2 * RISK * cov[i][j] + 2 * PENALTY, 6)) for i in range(n) for j in range(i + 1, n)]
+    return rows
+
 
 def put(ws, ref, value, font=TEXT, fill=None, fmt=None, wrap=False):
     c = ws[ref]
@@ -119,29 +136,31 @@ def build():
             ("Random", "QRAND: random numbers; measured on a quantum computer when the backend is one"),
             ("Circuit", "QCOUNTS: a circuit of gates, measured; a chart of the outcomes"),
             ("Molecule", "QENERGY, QVQE: the energy of the hydrogen molecule, and its lowest value"),
-            ("Dynamics", "QEVOLVE: four spins after a field is switched on"))):
+            ("Dynamics", "QEVOLVE: four spins after a field is switched on"),
+            ("Portfolio", "QAOA: three of six assets, chosen for a high return and a low risk"))):
         put(ws, f"A{12 + i}", name)
         put(ws, f"B{12 + i}", what)
-    put(ws, "A17", "Cells to edit", BOLD)
-    inp(ws, "A18", "an input")
-    put(ws, "B18", "Yellow cells with blue text are inputs: change them and the results follow.")
-    put(ws, "A20", "Backends", BOLD)
+    put(ws, "A18", "Cells to edit", BOLD)
+    inp(ws, "A19", "an input")
+    put(ws, "B19", "Yellow cells with blue text are inputs: change them and the results follow.")
+    put(ws, "A21", "Backends", BOLD)
     for i, (name, what) in enumerate((
             ("exact", "exact results, computed on this computer (the default)"),
             ("simulator", "measurements sampled on this computer: results have shot noise"),
             ("ibm", "an IBM quantum computer; needs config.json beside qnative.xll (config.example.json shows it)"),
             ("qdmi", "a device behind QDMI (Munich Quantum Software Stack); needs config.json too"))):
-        put(ws, f"A{21 + i}", name)
-        put(ws, f"B{21 + i}", what)
-    put(ws, "B25", "Nothing is sent to a quantum computer unless a Backend cell says ibm or qdmi. Excel waits while "
+        put(ws, f"A{22 + i}", name)
+        put(ws, f"B{22 + i}", what)
+    put(ws, "B26", "Nothing is sent to a quantum computer unless a Backend cell says ibm or qdmi. Excel waits while "
                    "a job runs.", NOTE)
-    put(ws, "A27", "Functions", BOLD)
+    put(ws, "A28", "Functions", BOLD)
     for i, f in enumerate(("QNATIVE([backend])", "QRAND([rows], [columns], [backend])",
                            "QCOUNTS(circuit, [shots], [backend], [outcomes])",
                            "QENERGY(hamiltonian, ansatz, parameters, [shots], [backend])",
                            "QVQE(hamiltonian, ansatz, [start], [backend], [iterations])",
-                           "QEVOLVE(hamiltonian, observable, times, [initial], [accuracy], [backend])")):
-        put(ws, f"B{27 + i}", f)                     # text: no "=" in front
+                           "QEVOLVE(hamiltonian, observable, times, [initial], [accuracy], [backend])",
+                           "QAOA(cost, [layers], [shots], [backend], [iterations])")):
+        put(ws, f"B{28 + i}", f)                     # text: no "=" in front
 
     # ---------------------------------------------------------------- Random
     ws = wb.create_sheet("Random")
@@ -263,6 +282,37 @@ def build():
     chart.series.append(s)
     finish(chart, "Average magnetization against time", "Time", "Magnetization")
     ws.add_chart(chart, "J5")
+
+    # ---------------------------------------------------------------- Portfolio
+    ws = wb.create_sheet("Portfolio")
+    widths(ws, A=12, B=12, C=14, D=4, E=14, F=14, G=14, H=14, I=4, J=12, K=14)
+    put(ws, "A1", "Three of six assets (QAOA)", TITLE)
+    put(ws, "A2", "Each asset is a bit: 1 when it is in the portfolio. The cost of a choice is low for a high return, a "
+                  "low risk and exactly three assets. QAOA looks for the bits with the lowest cost.", TEXT)
+    backend_cell(ws)
+    head(ws, 5, 1, ("Asset i", "Asset j", "Cost w"))
+    rows = portfolio_rows()
+    for r, (i, j, w) in enumerate(rows):
+        inp(ws, f"A{6 + r}", i)
+        inp(ws, f"B{6 + r}", j)
+        inp(ws, f"C{6 + r}", w, "0.0000")
+    last = 5 + len(rows)
+    head(ws, 5, 5, ("Bits", "Cost", "Share of shots", "Mean cost"))
+    array(ws, "E6:H6", f"=QAOA($A$6:$C${last},,,$B$3)")
+    for c, fmt in (("F", "0.0000"), ("G", "0.0%"), ("H", "0.0000")):
+        ws[f"{c}6"].number_format = fmt
+    head(ws, 8, 5, ("Asset", "Return", "Volatility", "In the portfolio"))
+    for i, (name, ret, vol) in enumerate(ASSETS):
+        put(ws, f"E{9 + i}", f"{i}: {name}")
+        put(ws, f"F{9 + i}", ret, fmt="0%")
+        put(ws, f"G{9 + i}", vol, fmt="0%")
+        put(ws, f"H{9 + i}", f'=IF(MID($E$6,{len(ASSETS) - i},1)="1","yes","")')     # the last bit is asset 0
+    put(ws, "E16", "A row (i, i, w) is the cost of holding asset i; a row (i, j, w) is the extra cost of holding both.", NOTE)
+    put(ws, "E17", f"Here w(i, i) = {RISK:g} variance - return - {PENALTY * (2 * PICK - 1):g} and w(i, j) = {2 * RISK:g} "
+                   f"covariance + {2 * PENALTY:g}: the cost {RISK:g} risk - return + {PENALTY:g} (count - {PICK})^2, without its constant.", NOTE)
+    put(ws, "E18", "QAOA is a heuristic: the bits are the best it measured. With these costs they are the best of "
+                   "all 64 choices. Change a cost, and the choice follows.", NOTE)
+    put(ws, "E19", "On ibm or qdmi the circuit's angles are found on this computer and one job measures the circuit.", NOTE)
 
     wb.calculation.fullCalcOnLoad = True          # Excel calculates everything when it opens the file
     return wb

@@ -13,6 +13,8 @@ SELECT * FROM qcounts('h 0; cx 0 1', 1000);              -- a circuit run 1000 t
 SELECT qenergy('ZZ 0.5; XI 0.2', 'ry 0 p0; cx 0 1', ARRAY[0.4]);        -- an energy
 SELECT * FROM qvqe('ZZ 1; XI 0.5; IX 0.5', 'ry 0 p0; ry 1 p1; cx 0 1'); -- the lowest energy and its parameters
 SELECT * FROM qevolve('X 1', 'Z', ARRAY[0, 0.25, 0.5]);  -- an observable at each time
+SELECT * FROM qaoa('0 1 2; 0 -1; 1 -1');                 -- the bits that make a cost smallest (QAOA)
+SELECT (qaoa(i, j, w)).* FROM cost;                      -- the same, the cost from the rows of a query
 ```
 
 SQL does not mind the case of a name, so `SELECT QRAND()` works as in Excel.
@@ -32,7 +34,7 @@ cmake --build build/postgres
 sudo cmake --install build/postgres
 ```
 
-That puts `qnative.so` into PostgreSQL's library directory, and `qnative.control` and `qnative--1.0.sql` into its
+That puts `qnative.so` into PostgreSQL's library directory, and `qnative.control` and the scripts `qnative--*.sql` into its
 `extension` directory (`pg_config` says where; `-DPG_CONFIG=/path/to/pg_config` chooses another PostgreSQL).
 
 On Windows, for the PostgreSQL of the installer (it has the headers and `postgres.lib`), in an "x64 Native Tools
@@ -49,7 +51,7 @@ Then, once in each database, as a superuser:
 ```sql
 CREATE EXTENSION qnative;
 SELECT qnative();
--- QNative for PostgreSQL 1.0 (libqarm 1.0.0, QISA 1.4); backend exact: exact results on this computer; config: none
+-- QNative for PostgreSQL 1.1 (libqarm 1.0.0, QISA 1.4); backend exact: exact results on this computer; config: none
 ```
 
 A library built for one major version of PostgreSQL is not loaded by another. Managed PostgreSQL services do not
@@ -66,6 +68,8 @@ take extensions of your own, so this is for a server you run yourself.
 | `qenergy(hamiltonian, ansatz, [parameters], [shots], [backend])` | one energy |
 | `qvqe(hamiltonian, ansatz, [start], [backend], [iterations])` | one row `(energy, parameters float8[])` |
 | `qevolve(hamiltonian, observable, times, [initial], [accuracy], [backend])` | rows `(t, value)` |
+| `qaoa(cost, [layers], [shots], [backend], [iterations])` | one row `(bits text, cost, share, mean, ones integer[])` |
+| `qaoa(i, j, w)`, an aggregate | the same row, for the cost whose terms are the rows of a query |
 
 An argument left out, or `NULL`, takes its default. Arguments can be given by name:
 `qcounts('h 0', backend => 'simulator')`.
@@ -150,6 +154,7 @@ operating-system user only, since it holds the API key.
 |---|---|
 | `qnative_pg.c` | the adapter: SQL values to the core's, results to rows, the settings |
 | `qnative--1.0.sql` | the SQL functions of version 1.0 |
+| `qnative--1.0--1.1.sql` | what version 1.1 adds: `qaoa` (a database that has 1.0: `ALTER EXTENSION qnative UPDATE`) |
 | `qnative.control` | the extension's description for PostgreSQL |
 | `../core/qnative_core.c` | the functions themselves, the same for every host |
 

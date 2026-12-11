@@ -82,7 +82,26 @@ const [evo] = q.QEVOLVE("X 1", "Z", [0, 0.25, 0.5]);
 evo.forEach((val, i) => assert.ok(Math.abs(val - Math.cos(2 * [0, 0.25, 0.5][i])) < 1e-3));
 const qr = q.QRAND(2, 3);
 assert.ok(qr.length === 2 && qr[0].length === 3 && qr.flat().every((x) => x >= 0 && x < 1));
+// QAOA: the largest cut of a graph of 4 vertices and 5 edges (4 of them), as rows and as Z terms; a portfolio
+const cut = [[0, 1, 2], [1, 2, 2], [2, 3, 2], [3, 0, 2], [0, 2, 2], [0, 0, -3], [1, 1, -2], [2, 2, -3], [3, 3, -2]];
+const [qa] = q.QAOA(cut);
+assert.ok(["0101", "1010"].includes(qa[0]) && qa[1] === -4 && qa[2] > 0.2 && qa[3] < -3.5 && qa.length === 4, String(qa));
+const [qz] = q.QAOA("ZZII 0.5; IZZI 0.5; IIZZ 0.5; ZIIZ 0.5; IZIZ 0.5", 2, 500, "simulator");
+assert.ok(["0101", "1010"].includes(qz[0]) && Math.abs(qz[1] + 1.5) < 1e-12, String(qz));
+assert.deepEqual(q.QAOA("x0 -1")[0].slice(0, 3), ["1", -1, 1]);
+const lcg = (() => { let s = 7; return () => (s = (s * 1103515245 + 12345) % 2147483648) / 2147483648; })();
+const big = [];
+for (let i = 0; i < 10; i++) for (let j = i; j < 10; j++) big.push([i, j, Math.round((2 * lcg() - 1) * 1000) / 1000]);
+let low = Infinity, at = 0;
+for (let b = 0; b < 1024; b++) {
+  const c = big.reduce((sum, [i, j, w]) => sum + w * ((b >> i) & 1) * ((b >> j) & 1), 0);
+  if (c < low) { low = c; at = b; }
+}
+const [qb] = q.QAOA(big);
+assert.ok(Math.abs(qb[1] - low) < 1e-9 && parseInt(qb[0], 2) === at, JSON.stringify([qb, low, at.toString(2)]));
+assert.throws(() => q.QAOA("XZ 1"), (e) => e instanceof QarmError && /only I and Z/.test(e.message));
+assert.throws(() => q.QAOA("0 21 1"), (e) => e instanceof QarmError && /22 variables/.test(e.message));
 assert.throws(() => q.QCOUNTS("hh 0"), (e) => e instanceof QarmError && /unknown gate "hh"/.test(e.message));
 assert.throws(() => q.QCOUNTS("h 0", 10, "ibm"), QarmError);
-console.log("qnative functions: QCOUNTS, QENERGY (H2 -1.137306), QVQE (-1.414214), QEVOLVE, QRAND, QNATIVE");
+console.log(`qnative functions: QCOUNTS, QENERGY (H2 -1.137306), QVQE (-1.414214), QEVOLVE, QRAND, QNATIVE, QAOA (cut 4 of 5 edges in ${Math.round(100 * qa[2])}% of the shots, the minimum of a cost of 10 bits ${qb[1].toFixed(3)})`);
 console.log("ok");

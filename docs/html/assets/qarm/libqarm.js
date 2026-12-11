@@ -326,10 +326,13 @@ export class Library {
   QENERGY(hamiltonian, ansatz, parameters, shots, backend) { return this.call("QENERGY", hamiltonian, ansatz, parameters, shots, backend); }
   QVQE(hamiltonian, ansatz, start, backend, iterations) { return this.call("QVQE", hamiltonian, ansatz, start, backend, iterations); }
   QEVOLVE(hamiltonian, observable, times, initial, accuracy, backend) { return this.call("QEVOLVE", hamiltonian, observable, times, initial, accuracy, backend); }
+  /** QAOA: [[bits, cost, share, mean]], the best x found for a cost of bits (rows [i, j, w] for w x_i x_j, [i, i, w]
+   *  for w x_i, or rows of a string of I and Z and its coefficient); the last character of bits is x0. */
+  QAOA(cost, layers, shots, backend, iterations) { return this.call("QAOA", cost, layers, shots, backend, iterations); }
 }
 
 /** The QNative functions, in the order of bindings/core's enum (QN_F_NATIVE, ...). */
-export const QN_FUNCTIONS = ["QNATIVE", "QRAND", "QCOUNTS", "QENERGY", "QVQE", "QEVOLVE"];
+export const QN_FUNCTIONS = ["QNATIVE", "QRAND", "QCOUNTS", "QENERGY", "QVQE", "QEVOLVE", "QAOA"];
 
 /** A Hamiltonian and an ansatz loaded on the backend; close() frees it. */
 export class VQE {
