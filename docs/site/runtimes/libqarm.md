@@ -74,6 +74,12 @@ console.log(q.counts(2, [["h", 0], ["cx", 0, 1]], { shots: 1000 }));   // { '00'
 `tests/test_js.py` rebuilds the module, checks that it equals the committed `bindings/js/libqarm.wasm`, and runs the
 binding's checks in Node.js.
 
+## On Android
+
+`bindings/android` builds `libqarm.so` for Android's ABIs (arm64-v8a, armeabi-v7a, x86_64) with the QNative
+functions in it, for apps and games: everything is computed on the device. It has the exact and simulator
+backends. See [Android](android.md).
+
 ## In Excel
 
 `bindings/excel` builds `qnative.xll`, an add-in for 64-bit Excel on Windows with libqarm linked into it. It adds

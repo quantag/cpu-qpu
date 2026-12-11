@@ -19,6 +19,7 @@ set(QARM_SOURCES qarm_rt.c qarm_sim.c qarm_json.c qarm_ibm.c qarm_qdmi.c qarm_qr
 option(QARM_SHARED "Also build the shared library (qarm.dll, libqarm.so, libqarm.dylib)" ON)
 option(QARM_USE_CURL "Windows: libcurl for the ibm backend instead of the system's WinHTTP" OFF)
 option(QARM_OPENMP "Use OpenMP for the state vector" ON)
+option(QARM_QNATIVE "The shared library also has the QNative functions (bindings/core): the Android library" OFF)
 
 # only these headers: include/ also holds the minimal stdio.h of the QPU programs, which must not shadow libc's
 foreach(h qarm.h qarm_isa.h qarm_rt.h qarm_sv.h qarm_opt.h qarm_lib.h)
@@ -74,7 +75,14 @@ int main(void) { static double v[100]; double s = 0; long N = 100, b; P(N) for (
   if(NOT qarm_msvc_omp AND NOT (MSVC AND NOT CMAKE_C_COMPILER_ID STREQUAL "Clang"))
     find_package(OpenMP COMPONENTS C QUIET)
     if(OpenMP_C_FOUND AND OpenMP_C_VERSION VERSION_GREATER_EQUAL 3.0)   # MSVC's OpenMP 2.0 lacks C99 loop forms
-      list(APPEND qarm_libs OpenMP::OpenMP_C)
+      if(ANDROID)
+        # the NDK's OpenMP runtime inside the library (-static-openmp), not FindOpenMP's libomp.so, which an app
+        # would have to ship beside it
+        list(APPEND qarm_copts -fopenmp)
+        list(APPEND qarm_libs -fopenmp -static-openmp)
+      else()
+        list(APPEND qarm_libs OpenMP::OpenMP_C)
+      endif()
       message(STATUS "libqarm: OpenMP ${OpenMP_C_VERSION}: the state vector runs on all cores")
     else()
       message(STATUS "libqarm: no OpenMP 3.0 or newer: the state vector runs on one core")
@@ -110,6 +118,17 @@ if(QARM_SHARED)
   if(MSVC)
     # the shared library carries its C runtime (static /MT), so a host in any language needs nothing else of it
     set_property(TARGET qarm_shared PROPERTY MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+  endif()
+  if(QARM_QNATIVE)
+    # QCOUNTS, QVQE, ... (qn_call) beside the qarm_rt_* functions, as in the Excel add-in and the PostgreSQL extension
+    target_sources(qarm_shared PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../../bindings/core/qnative_core.c)
+    target_include_directories(qarm_shared PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../../bindings/core)
+    target_compile_definitions(qarm_shared PRIVATE QN_BUILD_DLL)
+  endif()
+  if(ANDROID)
+    # segments aligned for devices with 16 KB pages (Android 15 and newer), whatever the NDK's default; and nothing
+    # exported of the static libraries inside (OpenMP's runtime, the compiler's)
+    target_link_options(qarm_shared PRIVATE -Wl,-z,max-page-size=16384 -Wl,--exclude-libs,ALL)
   endif()
   message(STATUS "libqarm: shared library too (include/qarm_lib.h)")
 endif()

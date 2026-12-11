@@ -62,6 +62,9 @@ adapter has a few hundred lines and no quantum code.
 | PostgreSQL | the extension `qnative` | [PostgreSQL extension](../runtimes/postgres.md) |
 | JavaScript | the module `libqarm.wasm`, for browsers and Node.js | [WebAssembly](../runtimes/webassembly.md) |
 
+The [Android library](../runtimes/android.md) has the core in it too. It has no syntax of its own: an app calls
+the functions in C, as in [Another platform](#another-platform) below.
+
 Two things follow from this design:
 
 - **A call computes the same thing on every platform.** An energy from Excel, from SQL and from JavaScript is the

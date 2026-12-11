@@ -79,7 +79,9 @@ class Server:
     a Unix socket in d, on Windows through localhost."""
 
     def __init__(self, bindir, d, env):
-        self.bin, self.d, self.port = bindir, d, 54000 + os.getpid() % 1000
+        # Windows: below its dynamic ports (49152 and up), where ranges are reserved at each start (Hyper-V) and a
+        # bind is then refused: "could not bind IPv4 address 127.0.0.1: Permission denied"
+        self.bin, self.d, self.port = bindir, d, (24000 if WIN else 54000) + os.getpid() % 1000
         self.host = "localhost" if WIN else d
         self.as_user = {}
         if IS_ROOT:                               # a server does not run as root: as postgres, or as nobody
