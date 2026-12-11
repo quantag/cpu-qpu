@@ -115,8 +115,10 @@ def main():
             for arch in archs:
                 load = sh(["xcrun", "otool", "-arch", arch, "-l", lib]).stdout
                 builds = re.findall(r"cmd LC_BUILD_VERSION\s+cmdsize \d+\s+platform (\S+)\s+minos (\S+)", load)
-                assert builds and all(b[0].lower() in plat and b[1] == ios for b in builds), \
-                    f"{s} {arch}: built for {builds}, not platform {plat[1]}, iOS {ios}"
+                # the simulator on Apple silicon begins with iOS 14, so its arm64 library cannot be for an earlier one
+                lowest = "14.0" if s.endswith("simulator") and arch == "arm64" and float(ios) < 14 else ios
+                assert builds and all(b[0].lower() in plat and b[1] == lowest for b in builds), \
+                    f"{s} {arch}: built for {builds}, not platform {plat[1]}, iOS {lowest}"
                 defined = sorted(l.split()[-1] for l in sh(["xcrun", "nm", "-arch", arch, "-gU", lib]).stdout.splitlines()
                                  if len(l.split()) == 3)
                 assert defined == interface, (s, arch, sorted(set(defined) - set(interface)), sorted(set(interface) - set(defined)))
