@@ -7,6 +7,7 @@ the same in Excel, in SQL and in JavaScript.
 h 0; cx 0 1; ry 1 pi/2                      a circuit: three gates
 ZZ -1; XI 0.5; IX 0.5                       a Hamiltonian: three terms
 ry 0 p0; ry 1 p1; cx 0 1                    an ansatz: a circuit with two parameters
+0 1 2; 0 -1; 1 -1                           a cost: 2 x0 x1 - x0 - x1
 ```
 
 ## Statements
@@ -128,6 +129,41 @@ ry 0 p0; ry 1 p1; cx 0 1         two parameters
 
 `QEVOLVE` starts from a basis state, written as its bits with qubit 0 last, like an outcome: `0101` is qubits 0
 and 2 at 1. When it is left out, every qubit starts at 0.
+
+## Costs
+
+A cost is for [`QAOA`](qaoa.md). It is a function of bits x0, x1 and so on, written as a sum of terms, and `QAOA`
+looks for the bits that make it small. Each statement is one term, in one of two forms.
+
+**With the numbers of the variables**, which is the form of a QUBO:
+
+| statement | the term |
+| --- | --- |
+| `i j w` | w·x_i·x_j: `0 1 2` is 2·x0·x1 |
+| `i w` | w·x_i: `0 -1` is −x0. `i i w` is the same term |
+
+A variable is its number, from 0, and it can have letters before it: `3`, `x3` and `q3` are variable 3.
+
+**With a string of `I` and `Z`** and its coefficient, which is the form of an Ising model:
+
+```
+ZZI 0.5; IZZ 0.5                 0.5 z2 z1 + 0.5 z1 z0, where z = 1 - 2x
+```
+
+- A `Z` stands for z = 1 − 2x: it is 1 when the bit is 0, and −1 when the bit is 1. The last letter of a string is
+  x0, as in a Pauli string.
+- A string has only `I` and `Z`, every string of a cost has the same length, and each needs its coefficient.
+
+In both forms a row without a number is a heading, and is skipped.
+
+There is no form of its own for the edges of a graph. For MaxCut, an edge between i and j with the weight w is
+three statements, `i j 2w; i -w; j -w`, or one string with `Z` at i and at j and the coefficient w/2. The two costs
+differ by a constant, so they have the same best x.
+
+```
+0 1 2; 0 -1; 1 -1                the edge 0-1, with the numbers of the variables
+ZZ 0.5                           the same edge, as a string
+```
 
 ## When something is wrong
 

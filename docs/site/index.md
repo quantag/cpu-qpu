@@ -133,7 +133,8 @@ ordinary programs that are ready for quantum hardware, run correctly without it,
   [QPU libraries](quantum-cpu/dll.md)
 - **Functions:** [Overview](functions/overview.md) · [Circuits and Hamiltonians](functions/language.md) ·
   [QRAND](functions/qrand.md) · [QCOUNTS](functions/qcounts.md) · [QENERGY](functions/qenergy.md) ·
-  [QVQE](functions/qvqe.md) · [QEVOLVE](functions/qevolve.md) · [QNATIVE](functions/qnative.md)
+  [QVQE](functions/qvqe.md) · [QEVOLVE](functions/qevolve.md) · [QAOA](functions/qaoa.md) ·
+  [QNATIVE](functions/qnative.md)
 - **Runtimes:** [Overview](runtimes/overview.md) · [qarm-run](runtimes/qarm-run.md) ·
   [qarm_exec.py](runtimes/qarm-exec.md) · [QEMU](runtimes/qemu.md) · [libqarm](runtimes/libqarm.md) · [Excel add-in](runtimes/excel.md) · [PostgreSQL extension](runtimes/postgres.md) · [WebAssembly](runtimes/webassembly.md) ·
   [Backends](runtimes/backends.md) · [Device compiler](runtimes/transpiler.md) ·

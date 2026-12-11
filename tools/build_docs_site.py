@@ -35,7 +35,7 @@ NAV = [
     ("QISA", ["qarm/overview", "qarm/oracles", "qarm/circuits", "qarm/dynamic-circuits", "qarm/vqe",
                "qarm/evolution", "qarm/async", "qarm/auto", "qarm/patch", "qarm/x86-64", "qarm/v1"]),
     ("Functions", ["functions/overview", "functions/language", "functions/qrand", "functions/qcounts",
-                   "functions/qenergy", "functions/qvqe", "functions/qevolve", "functions/qnative"]),
+                   "functions/qenergy", "functions/qvqe", "functions/qevolve", "functions/qaoa", "functions/qnative"]),
     ("Runtimes", ["runtimes/overview", "runtimes/qarm-run", "runtimes/qarm-exec", "runtimes/qemu",
                   "runtimes/libqarm", "runtimes/excel", "runtimes/postgres", "runtimes/webassembly", "runtimes/backends", "runtimes/transpiler", "runtimes/writing-a-runtime"]),
     ("Reference", ["reference/isa", "reference/c-api", "reference/cli", "reference/configuration",

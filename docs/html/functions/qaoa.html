@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QAOA: the bits with the lowest cost · QNative documentation</title>
+<meta name="description" content="Looks for the bits x that make a cost small (QAOA): the best x found, its cost, its share of the shots, and the mean cost.">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="top">
+  <button class="menu" aria-label="Menu" aria-expanded="false">&#9776;</button>
+  <a class="brand" href="../index.html">QNative <span>docs</span></a>
+  <div class="search"><input type="search" placeholder="Search the docs" aria-label="Search" autocomplete="off">
+    <div class="results" hidden></div></div>
+  <a class="gh" href="https://github.com/quantag/cpu-qpu" target="_blank" rel="noopener">GitHub</a>
+</header>
+<div class="layout">
+  <aside class="sidebar"><div class="nav-section"><div class="nav-title">Start</div><ul><li><a href="../index.html">Home</a></li><li><a href="../getting-started.html">Getting started</a></li><li><a href="../concepts.html">Concepts</a></li><li><a href="../playground.html">Playground</a></li></ul></div><div class="nav-section"><div class="nav-title">Quantum CPU</div><ul><li><a href="../quantum-cpu/running-binaries.html">Running binaries on the quantum CPU</a></li><li><a href="../quantum-cpu/machine.html">The machine</a></li><li><a href="../quantum-cpu/grover-shor.html">Grover and Shor with compiled C</a></li><li><a href="../quantum-cpu/qcpucc.html">__qcpu__ functions and qcpucc</a></li><li><a href="../quantum-cpu/export-and-search.html">Oracles for quantum programs</a></li><li><a href="../quantum-cpu/qcpu-run.html">On a real quantum computer</a></li><li><a href="../quantum-cpu/dll.html">QPU libraries</a></li></ul></div><div class="nav-section"><div class="nav-title">QISA</div><ul><li><a href="../qarm/overview.html">QISA overview</a></li><li><a href="../qarm/oracles.html">Oracle instructions</a></li><li><a href="../qarm/circuits.html">Circuits, random bytes and capabilities</a></li><li><a href="../qarm/dynamic-circuits.html">Dynamic circuits</a></li><li><a href="../qarm/vqe.html">VQE, QAOA and molecules</a></li><li><a href="../qarm/evolution.html">Time evolution</a></li><li><a href="../qarm/async.html">Asynchronous execution</a></li><li><a href="../qarm/auto.html">QArmAuto</a></li><li><a href="../qarm/patch.html">Patching built binaries</a></li><li><a href="../qarm/x86-64.html">QISA on x86-64</a></li><li><a href="../qarm/v1.html">QISA v1</a></li></ul></div><div class="nav-section"><div class="nav-title">Functions</div><ul><li><a href="../functions/overview.html">QNative functions</a></li><li><a href="../functions/language.html">Circuits and Hamiltonians</a></li><li><a href="../functions/qrand.html">QRAND</a></li><li><a href="../functions/qcounts.html">QCOUNTS</a></li><li><a href="../functions/qenergy.html">QENERGY</a></li><li><a href="../functions/qvqe.html">QVQE</a></li><li><a href="../functions/qevolve.html">QEVOLVE</a></li><li><a href="../functions/qaoa.html" class="active" aria-current="page">QAOA</a></li><li><a href="../functions/qnative.html">QNATIVE</a></li></ul></div><div class="nav-section"><div class="nav-title">Runtimes</div><ul><li><a href="../runtimes/overview.html">Runtimes</a></li><li><a href="../runtimes/qarm-run.html">qarm-run and qarm-cc</a></li><li><a href="../runtimes/qarm-exec.html">qarm_exec.py</a></li><li><a href="../runtimes/qemu.html">The QEMU plugin</a></li><li><a href="../runtimes/libqarm.html">libqarm</a></li><li><a href="../runtimes/excel.html">Excel add-in</a></li><li><a href="../runtimes/postgres.html">PostgreSQL extension</a></li><li><a href="../runtimes/webassembly.html">WebAssembly</a></li><li><a href="../runtimes/backends.html">Backends</a></li><li><a href="../runtimes/transpiler.html">The device compiler</a></li><li><a href="../runtimes/writing-a-runtime.html">Writing a QISA runtime</a></li></ul></div><div class="nav-section"><div class="nav-title">Reference</div><ul><li><a href="../reference/isa.html">QISA 1.4 reference</a></li><li><a href="../reference/c-api.html">C API</a></li><li><a href="../reference/cli.html">Command-line tools</a></li><li><a href="../reference/configuration.html">Configuration</a></li><li><a href="../reference/examples.html">Examples</a></li><li><a href="../reference/testing.html">Testing</a></li><li><a href="../reference/benchmarks.html">Benchmarks</a></li><li><a href="../reference/status.html">Status and limits</a></li><li><a href="../reference/releases.html">Releases</a></li><li><a href="../reference/prior-work.html">Prior work</a></li><li><a href="../reference/glossary.html">Glossary</a></li></ul></div></aside>
+  <main>
+    <article><h1 id="qaoa-the-bits-with-the-lowest-cost">QAOA: the bits with the lowest cost</h1>
+<p>Looks for the bits x that make a cost small (QAOA): the best x found, its cost, its share of the shots, and the
+mean cost.</p>
+<pre><code>QAOA(cost, [layers], [shots], [backend], [iterations])
+</code></pre>
+<p>It is for problems of yes-or-no choices: which side of a cut each vertex goes to, which items go into a selection.
+Each choice is a bit, x0, x1 and so on, and the <strong>cost</strong> is a number for each combination of bits. QAOA, the
+quantum approximate optimization algorithm, builds a circuit whose measurements favour the combinations with a low
+cost. The circuit has <code>layers</code> layers with two angles each. The angles are trained so that the mean cost of the
+measurements goes down, and then the trained circuit is measured <code>shots</code> times.</p>
+<h2 id="arguments">Arguments</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>argument</th>
+<th>what it is</th>
+<th>when left out</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>cost</code></td>
+<td>the cost to make small: rows <code>i j w</code> for w·x_i·x_j and <code>i w</code> for w·x_i, or rows of a string of <code>I</code> and <code>Z</code> and its coefficient: see <a href="language.html#costs">Costs</a></td>
+<td>it is needed</td>
+</tr>
+<tr>
+<td><code>layers</code></td>
+<td>the layers of the circuit: 1 to 32</td>
+<td>3</td>
+</tr>
+<tr>
+<td><code>shots</code></td>
+<td>how many times the trained circuit is measured: 1 to 1,000,000</td>
+<td>1000</td>
+</tr>
+<tr>
+<td><code>backend</code></td>
+<td>where it runs: <code>exact</code>, <code>simulator</code>, <code>ibm</code> or <code>qdmi</code></td>
+<td><code>exact</code></td>
+</tr>
+<tr>
+<td><code>iterations</code></td>
+<td>steps that train the angles on the backend's own measurements: up to 100,000</td>
+<td>none: the angles are trained on this computer</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="result">Result</h2>
+<p>One row of four values:</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>value</th>
+<th>what it is</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>bits</code></td>
+<td>the best x found, as bits with x0 last: <code>0101</code> is x0 = 1, x1 = 0, x2 = 1, x3 = 0</td>
+</tr>
+<tr>
+<td><code>cost</code></td>
+<td>the cost of that x</td>
+</tr>
+<tr>
+<td><code>share</code></td>
+<td>the share of the shots that gave that x, from 0 to 1</td>
+</tr>
+<tr>
+<td><code>mean</code></td>
+<td>the mean cost of all the shots</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>share</code> and <code>mean</code> say how well the circuit was trained. A <code>mean</code> close to <code>cost</code> means that most shots gave an x
+as good as the best. When several x have the same lowest cost they share the shots: with two of them, a <code>share</code>
+near 0.5 is as good as it gets. The shots are samples, so <code>share</code> and <code>mean</code> change a little from call to call,
+and so does which of several equally good x is reported.</p>
+<p><strong>The angles are trained in one of two ways:</strong></p>
+<ul>
+<li><strong>Without <code>iterations</code></strong>, on this computer, with an exact simulation, whatever the backend. Only the trained
+  circuit goes to the backend, to be measured. On <code>ibm</code> and <code>qdmi</code> that is one job. The cost has up to 20
+  variables.</li>
+<li><strong>With <code>iterations</code></strong>, on the backend's own measurements, with SPSA, a method that tolerates shot noise. On a
+  device each step is a job, and there are three more jobs. The cost has up to 24 variables.</li>
+</ul>
+<p>So a call on a device needs no <code>iterations</code>, and without them it spends one job.</p>
+<p><strong>Training on this computer takes longer with every variable.</strong> As a guide, for a cost with a term for every pair
+of variables and 3 layers, one computer took 0.4 seconds for 12 variables, 5 seconds for 16, 35 seconds for 18,
+and a little over 2 minutes for 20.</p>
+<p><strong>QAOA is a heuristic.</strong> It finds a good x, often the best one, and it does not prove that there is no better. In
+the project's own checks, on 48 problems of 6 to 12 variables it found the true minimum in 47 or 48 of them. On 14
+to 16 variables it found it for every graph problem and every random cost, and for 10 of 17 portfolio problems
+with a penalty term; for the other 7 it gave one of the few best x. More <code>layers</code> can help a hard problem, at the
+price of a longer training.</p>
+<p><a href="../qarm/vqe.html#example-qaoa-examplesqarmmaxcut_qaoac">VQE, QAOA and molecules</a> shows QAOA at the level of the
+instruction set.</p>
+<h2 id="on-each-platform">On each platform</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>platform</th>
+<th>the call</th>
+<th>the result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Excel</td>
+<td><code>=QAOA(cost, layers, shots, backend, iterations)</code></td>
+<td>four cells in a row: bits, cost, share, mean</td>
+</tr>
+<tr>
+<td>PostgreSQL</td>
+<td><code>SELECT * FROM qaoa(cost, layers, shots, backend, iterations)</code></td>
+<td>one row <code>(bits text, cost double precision, share double precision, mean double precision, ones integer[])</code></td>
+</tr>
+<tr>
+<td>JavaScript</td>
+<td><code>q.QAOA(cost, layers, shots, backend, iterations)</code></td>
+<td>one row in an array: <code>[[bits, cost, share, mean]]</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>The examples solve MaxCut on a graph of 4 vertices and 5 edges: 0–1, 1–2, 2–3, 3–0 and 0–2. A cut puts each
+vertex on one of two sides, x = 0 or x = 1, and its value is the number of edges between the sides. An edge between
+i and j gives the cost three rows, <code>i j 2; i -1; j -1</code>, so the cost of an x is minus the number of edges it cuts:</p>
+<pre><code>0 1 2; 1 2 2; 2 3 2; 3 0 2; 0 2 2;  0 -3; 1 -2; 2 -3; 3 -2
+</code></pre>
+<p>The best cut has 4 edges, with vertices 0 and 2 on one side: x = <code>0101</code>, or <code>1010</code>, which is the same cut.</p>
+<h3 id="excel">Excel</h3>
+<pre><code>=QAOA(&quot;0 1 2; 1 2 2; 2 3 2; 3 0 2; 0 2 2;  0 -3; 1 -2; 2 -3; 3 -2&quot;)       fills four cells: 0101, -4, 0.509, -3.993
+=QAOA(A2:C10)                                the cost in cells: i, j and w in each row
+=QAOA(A2:C10, 5)                             5 layers
+=QAOA(A2:C10, , 4000, &quot;simulator&quot;)
+=QAOA(A2:C10, , 1000, &quot;ibm&quot;)                 trained on this computer, measured on IBM hardware: one job
+=QAOA(A2:C10, , 1000, &quot;ibm&quot;, 30)             trained on the device: 30 steps, 33 jobs
+</code></pre>
+<p>In a table of three columns, a term of one variable can be written with the variable twice: <code>0</code>, <code>0</code>, <code>-3</code> is
+−3·x0, the same as <code>0</code>, <code>-3</code>.</p>
+<h3 id="postgresql">PostgreSQL</h3>
+<pre><code class="language-sql">SELECT * FROM qaoa('0 1 2; 1 2 2; 2 3 2; 3 0 2; 0 2 2;  0 -3; 1 -2; 2 -3; 3 -2');
+--  bits | cost | share |  mean  | ones
+-- ------+------+-------+--------+-------
+--  0101 |   -4 | 0.509 | -3.993 | {0,2}
+
+SELECT * FROM qaoa('0 1 2; 1 2 2; 2 3 2; 3 0 2; 0 2 2;  0 -3; 1 -2; 2 -3; 3 -2', layers =&gt; 5, backend =&gt; 'simulator');
+</code></pre>
+<p>SQL has one column more, <code>ones</code>: the numbers of the variables that are 1. It joins with a table of the vertices or
+the items they stand for.</p>
+<p>A cost that is kept in a table, with a term in each row, needs no text. <code>qaoa(i, j, w)</code> is also an aggregate, and
+the rows of the query are the cost. With <code>GROUP BY</code> there is a problem, and an answer, for each group:</p>
+<pre><code class="language-sql">CREATE TABLE terms (problem text, i int, j int, w float8);          -- a term of one variable: i = j
+
+SELECT (qaoa(i, j, w)).* FROM terms WHERE problem = 'cut';
+SELECT problem, (qaoa(i, j, w)).* FROM terms GROUP BY problem;
+</code></pre>
+<p><code>QAOA</code> is in version 1.1 of the extension.</p>
+<h3 id="javascript">JavaScript</h3>
+<pre><code class="language-js">q.QAOA(&quot;0 1 2; 1 2 2; 2 3 2; 3 0 2; 0 2 2;  0 -3; 1 -2; 2 -3; 3 -2&quot;)
+// such as [[&quot;0101&quot;, -4, 0.509, -3.993]]
+
+const [[bits, cost, share, mean]] = q.QAOA(&quot;0 1 2; 1 2 2; 2 3 2; 3 0 2; 0 2 2;  0 -3; 1 -2; 2 -3; 3 -2&quot;);
+
+q.QAOA([[0, 1, 2], [1, 2, 2], [2, 3, 2], [3, 0, 2], [0, 2, 2], [0, 0, -3], [1, 1, -2], [2, 2, -3], [3, 3, -2]], 5)
+// the cost as an array of rows; 5 layers
+</code></pre>
+<p>The module has the backends <code>exact</code> and <code>simulator</code>.</p>
+<h2 id="what-can-go-wrong">What can go wrong</h2>
+<pre><code>cost, row 1: i j w (w x_i x_j), i w (w x_i), or a string of I and Z and its coefficient
+cost, row 1: &quot;xz&quot;: a cost has only I and Z
+cost: strings of 2 and 3 characters
+cost: it is the same for every x (3)
+cost: 22 variables; QAOA trains up to 20 on this computer (with iterations, the backend trains: up to 24)
+cost: 26 variables; QAOA takes up to 24
+QAOA: layers, 1 to 32
+QAOA: shots, 1 to 1000000
+</code></pre></article>
+    <nav class="pager"><a class="prev" href="../functions/qevolve.html"><span class="lbl">Previous</span>QEVOLVE: time evolution</a><a class="next" href="../functions/qnative.html"><span class="lbl">Next</span>QNATIVE: what is loaded</a></nav>
+    <footer>Copyright 2026 Quantag IT Solutions GmbH · Apache License 2.0 ·
+      <a href="https://github.com/quantag/cpu-qpu/blob/main/docs/site/functions/qaoa.md" target="_blank" rel="noopener">Source of this page</a></footer>
+  </main>
+  <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li><a href="#arguments">Arguments</a></li><li><a href="#result">Result</a></li><li><a href="#on-each-platform">On each platform</a></li><li class="h3"><a href="#excel">Excel</a></li><li class="h3"><a href="#postgresql">PostgreSQL</a></li><li class="h3"><a href="#javascript">JavaScript</a></li><li><a href="#what-can-go-wrong">What can go wrong</a></li></ul></nav>
+</div>
+<script>window.QDOCS_ROOT = "../";</script>
+<script src="../assets/search-index.js"></script>
+<script src="../assets/site.js"></script>
+</body>
+</html>

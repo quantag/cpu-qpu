@@ -21,10 +21,11 @@ Each of the three lines runs the same circuit 1000 times and gives each outcome 
 | [`QENERGY(hamiltonian, ansatz, parameters, [shots], [backend])`](qenergy.md) | the energy of a Hamiltonian in the state a circuit prepares |
 | [`QVQE(hamiltonian, ansatz, [start], [backend], [iterations])`](qvqe.md) | the lowest energy and the parameters that give it (VQE) |
 | [`QEVOLVE(hamiltonian, observable, times, [initial], [accuracy], [backend])`](qevolve.md) | time evolution: the value of an observable at each time |
+| [`QAOA(cost, [layers], [shots], [backend], [iterations])`](qaoa.md) | looks for the bits that make a cost small (QAOA): optimization over yes-or-no choices |
 | [`QNATIVE([backend])`](qnative.md) | what is loaded: the versions, the backend, the configuration file |
 
-Arguments in brackets can be left out. Circuits, Hamiltonians and ansätze are written in one small language, which
-is the same on every platform: [Circuits and Hamiltonians](language.md).
+Arguments in brackets can be left out. Circuits, Hamiltonians, ansätze and costs are written in one small
+language, which is the same on every platform: [Circuits and Hamiltonians](language.md).
 
 Each function's page has its arguments, its defaults, its result, and the call on each platform.
 
@@ -117,6 +118,8 @@ The limits are in the core, so they are the same on every platform.
 | qubits of a circuit on `exact` and `simulator` | 24 |
 | parameters of an ansatz | 256 |
 | characters of a Pauli string | 64 |
+| variables of a `QAOA` cost | 20; 24 when the backend trains the angles |
+| layers of a `QAOA` circuit | 32 |
 
 ## Errors
 
