@@ -97,6 +97,9 @@ quantum time. [Configuration](#configuration) has the details, and how to keep t
 
 ## The functions
 
+Each function has a page of its own, with its arguments, its defaults and its call on every platform:
+[QNative functions](../functions/overview.md).
+
 Arguments in brackets can be left out.
 
 | function | result |

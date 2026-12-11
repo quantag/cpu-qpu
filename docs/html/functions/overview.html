@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QNative functions · QNative documentation</title>
+<meta name="description" content="The QNative functions put quantum computing into the tools people already work in: a spreadsheet, a database, a web page. They are the same functions everywhere. There is one implementation of them, t">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="top">
+  <button class="menu" aria-label="Menu" aria-expanded="false">&#9776;</button>
+  <a class="brand" href="../index.html">QNative <span>docs</span></a>
+  <div class="search"><input type="search" placeholder="Search the docs" aria-label="Search" autocomplete="off">
+    <div class="results" hidden></div></div>
+  <a class="gh" href="https://github.com/quantag/cpu-qpu" target="_blank" rel="noopener">GitHub</a>
+</header>
+<div class="layout">
+  <aside class="sidebar"><div class="nav-section"><div class="nav-title">Start</div><ul><li><a href="../index.html">Home</a></li><li><a href="../getting-started.html">Getting started</a></li><li><a href="../concepts.html">Concepts</a></li><li><a href="../playground.html">Playground</a></li></ul></div><div class="nav-section"><div class="nav-title">Quantum CPU</div><ul><li><a href="../quantum-cpu/running-binaries.html">Running binaries on the quantum CPU</a></li><li><a href="../quantum-cpu/machine.html">The machine</a></li><li><a href="../quantum-cpu/grover-shor.html">Grover and Shor with compiled C</a></li><li><a href="../quantum-cpu/qcpucc.html">__qcpu__ functions and qcpucc</a></li><li><a href="../quantum-cpu/export-and-search.html">Oracles for quantum programs</a></li><li><a href="../quantum-cpu/qcpu-run.html">On a real quantum computer</a></li><li><a href="../quantum-cpu/dll.html">QPU libraries</a></li></ul></div><div class="nav-section"><div class="nav-title">QISA</div><ul><li><a href="../qarm/overview.html">QISA overview</a></li><li><a href="../qarm/oracles.html">Oracle instructions</a></li><li><a href="../qarm/circuits.html">Circuits, random bytes and capabilities</a></li><li><a href="../qarm/dynamic-circuits.html">Dynamic circuits</a></li><li><a href="../qarm/vqe.html">VQE, QAOA and molecules</a></li><li><a href="../qarm/evolution.html">Time evolution</a></li><li><a href="../qarm/async.html">Asynchronous execution</a></li><li><a href="../qarm/auto.html">QArmAuto</a></li><li><a href="../qarm/patch.html">Patching built binaries</a></li><li><a href="../qarm/x86-64.html">QISA on x86-64</a></li><li><a href="../qarm/v1.html">QISA v1</a></li></ul></div><div class="nav-section"><div class="nav-title">Functions</div><ul><li><a href="../functions/overview.html" class="active" aria-current="page">QNative functions</a></li><li><a href="../functions/language.html">Circuits and Hamiltonians</a></li><li><a href="../functions/qrand.html">QRAND</a></li><li><a href="../functions/qcounts.html">QCOUNTS</a></li><li><a href="../functions/qenergy.html">QENERGY</a></li><li><a href="../functions/qvqe.html">QVQE</a></li><li><a href="../functions/qevolve.html">QEVOLVE</a></li><li><a href="../functions/qnative.html">QNATIVE</a></li></ul></div><div class="nav-section"><div class="nav-title">Runtimes</div><ul><li><a href="../runtimes/overview.html">Runtimes</a></li><li><a href="../runtimes/qarm-run.html">qarm-run and qarm-cc</a></li><li><a href="../runtimes/qarm-exec.html">qarm_exec.py</a></li><li><a href="../runtimes/qemu.html">The QEMU plugin</a></li><li><a href="../runtimes/libqarm.html">libqarm</a></li><li><a href="../runtimes/excel.html">Excel add-in</a></li><li><a href="../runtimes/postgres.html">PostgreSQL extension</a></li><li><a href="../runtimes/webassembly.html">WebAssembly</a></li><li><a href="../runtimes/backends.html">Backends</a></li><li><a href="../runtimes/transpiler.html">The device compiler</a></li><li><a href="../runtimes/writing-a-runtime.html">Writing a QISA runtime</a></li></ul></div><div class="nav-section"><div class="nav-title">Reference</div><ul><li><a href="../reference/isa.html">QISA 1.4 reference</a></li><li><a href="../reference/c-api.html">C API</a></li><li><a href="../reference/cli.html">Command-line tools</a></li><li><a href="../reference/configuration.html">Configuration</a></li><li><a href="../reference/examples.html">Examples</a></li><li><a href="../reference/testing.html">Testing</a></li><li><a href="../reference/benchmarks.html">Benchmarks</a></li><li><a href="../reference/status.html">Status and limits</a></li><li><a href="../reference/releases.html">Releases</a></li><li><a href="../reference/prior-work.html">Prior work</a></li><li><a href="../reference/glossary.html">Glossary</a></li></ul></div></aside>
+  <main>
+    <article><h1 id="qnative-functions">QNative functions</h1>
+<p>The QNative functions put quantum computing into the tools people already work in: a spreadsheet, a database, a
+web page. They are the same functions everywhere. There is one implementation of them, the <strong>core</strong>, and each
+platform has a small adapter to it.</p>
+<pre><code>=QCOUNTS(&quot;h 0; cx 0 1&quot;, 1000)                     Excel
+SELECT * FROM qcounts('h 0; cx 0 1', 1000);       PostgreSQL
+q.QCOUNTS(&quot;h 0; cx 0 1&quot;, 1000)                    JavaScript
+</code></pre>
+<p>Each of the three lines runs the same circuit 1000 times and gives each outcome with its count.</p>
+<h2 id="the-functions">The functions</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>function</th>
+<th>what it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="qrand.html"><code>QRAND([rows], [columns], [backend])</code></a></td>
+<td>random numbers from 0 to 1</td>
+</tr>
+<tr>
+<td><a href="qcounts.html"><code>QCOUNTS(circuit, [shots], [backend], [outcomes])</code></a></td>
+<td>runs a circuit and measures every qubit: each outcome and its count</td>
+</tr>
+<tr>
+<td><a href="qenergy.html"><code>QENERGY(hamiltonian, ansatz, parameters, [shots], [backend])</code></a></td>
+<td>the energy of a Hamiltonian in the state a circuit prepares</td>
+</tr>
+<tr>
+<td><a href="qvqe.html"><code>QVQE(hamiltonian, ansatz, [start], [backend], [iterations])</code></a></td>
+<td>the lowest energy and the parameters that give it (VQE)</td>
+</tr>
+<tr>
+<td><a href="qevolve.html"><code>QEVOLVE(hamiltonian, observable, times, [initial], [accuracy], [backend])</code></a></td>
+<td>time evolution: the value of an observable at each time</td>
+</tr>
+<tr>
+<td><a href="qnative.html"><code>QNATIVE([backend])</code></a></td>
+<td>what is loaded: the versions, the backend, the configuration file</td>
+</tr>
+</tbody>
+</table></div>
+<p>Arguments in brackets can be left out. Circuits, Hamiltonians and ansätze are written in one small language, which
+is the same on every platform: <a href="language.html">Circuits and Hamiltonians</a>.</p>
+<p>Each function's page has its arguments, its defaults, its result, and the call on each platform.</p>
+<h2 id="one-core-several-platforms">One core, several platforms</h2>
+<pre><code>  Excel formula            SQL query               JavaScript call
+  =QCOUNTS(...)            qcounts(...)            q.QCOUNTS(...)
+        |                       |                        |
+  Excel adapter         PostgreSQL adapter       JavaScript adapter
+  bindings/excel         bindings/postgres          bindings/js
+        |                       |                        |
+        +-----------------------+------------------------+
+                                |
+                     the core: bindings/core
+        names, arguments, defaults, limits, the language, messages
+                                |
+                    libqarm, the QISA runtime
+               exact  ·  simulator  ·  ibm  ·  qdmi
+</code></pre>
+<p><strong>The core</strong> (<code>bindings/core/qnative_core.c</code>) is where the functions are. It has their names, their arguments and
+the order of the arguments, the defaults, the limits, the language of circuits and Hamiltonians, and the text of
+every error. It calls <a href="../runtimes/libqarm.html">libqarm</a>, which computes on this computer or sends the work to a
+quantum computer.</p>
+<p><strong>An adapter</strong> does three things. It turns the platform's values (cells, SQL values, JavaScript values) into the
+core's values. It calls the core. It turns the result into what the platform returns: cells, rows or arrays. An
+adapter has a few hundred lines and no quantum code.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>platform</th>
+<th>what you install</th>
+<th>its page</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Excel</td>
+<td>the add-in <code>qnative.xll</code></td>
+<td><a href="../runtimes/excel.html">Excel add-in</a></td>
+</tr>
+<tr>
+<td>PostgreSQL</td>
+<td>the extension <code>qnative</code></td>
+<td><a href="../runtimes/postgres.html">PostgreSQL extension</a></td>
+</tr>
+<tr>
+<td>JavaScript</td>
+<td>the module <code>libqarm.wasm</code>, for browsers and Node.js</td>
+<td><a href="../runtimes/webassembly.html">WebAssembly</a></td>
+</tr>
+</tbody>
+</table></div>
+<p>Two things follow from this design:</p>
+<ul>
+<li><strong>A call computes the same thing on every platform.</strong> An energy from Excel, from SQL and from JavaScript is the
+  same number. The tests compare them.</li>
+<li><strong>A function added to the core is a function on every platform.</strong> Each adapter needs only a few lines for it:
+  the ones that register it and give its result the platform's shape.</li>
+</ul>
+<h2 id="what-differs-between-platforms">What differs between platforms</h2>
+<p>Only what the platform itself has, never what a function computes.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th></th>
+<th>Excel</th>
+<th>PostgreSQL</th>
+<th>JavaScript</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>a call</td>
+<td><code>=QCOUNTS(...)</code></td>
+<td><code>SELECT * FROM qcounts(...)</code></td>
+<td><code>q.QCOUNTS(...)</code></td>
+</tr>
+<tr>
+<td>a circuit or a Hamiltonian</td>
+<td>text, or a range of cells</td>
+<td>text</td>
+<td>text, or an array of rows</td>
+</tr>
+<tr>
+<td>a list of numbers</td>
+<td>a range of cells</td>
+<td>an array: <code>ARRAY[0, 0.5]</code></td>
+<td>an array: <code>[0, 0.5]</code></td>
+</tr>
+<tr>
+<td>an argument left out</td>
+<td>nothing between the commas</td>
+<td><code>NULL</code>, or name the others: <code>backend =&gt; 'simulator'</code></td>
+<td><code>undefined</code> or <code>null</code></td>
+</tr>
+<tr>
+<td>a result of several values</td>
+<td>fills cells</td>
+<td>rows</td>
+<td>an array of rows</td>
+</tr>
+<tr>
+<td>a call that cannot run</td>
+<td>the cell shows <code>#QNATIVE!</code> and the reason</td>
+<td>an SQL error with the reason</td>
+<td>throws a <code>QarmError</code> with the reason</td>
+</tr>
+<tr>
+<td>backends</td>
+<td>all four</td>
+<td><code>exact</code>, <code>simulator</code>; <code>ibm</code> and <code>qdmi</code> after a superuser allows them</td>
+<td><code>exact</code>, <code>simulator</code></td>
+</tr>
+<tr>
+<td>settings of a quantum computer</td>
+<td><code>config.json</code> beside the add-in</td>
+<td>the setting <code>qnative.config</code></td>
+<td>none</td>
+</tr>
+</tbody>
+</table></div>
+<p>On every platform, the arguments at the end of a call can simply be left off.</p>
+<h2 id="backends">Backends</h2>
+<p>Every function has a <code>backend</code> argument, which says where the call runs. When it is left out, it is <code>exact</code>.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>backend</th>
+<th>where it runs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>exact</code></td>
+<td>this computer, with exact results. The default</td>
+</tr>
+<tr>
+<td><code>simulator</code></td>
+<td>this computer, with measurements sampled as on a device, so results have shot noise</td>
+</tr>
+<tr>
+<td><code>ibm</code></td>
+<td>an IBM quantum computer</td>
+</tr>
+<tr>
+<td><code>qdmi</code></td>
+<td>a device behind QDMI (Munich Quantum Software Stack)</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Nothing goes to a quantum computer unless a call says <code>ibm</code> or <code>qdmi</code>.</strong> The core does not take the backend from
+the environment or from the configuration file. In PostgreSQL the setting <code>qnative.backend</code> is the backend of the
+calls that name none, and it too can only name a backend that a superuser has allowed.</p>
+<p>On <code>ibm</code> and <code>qdmi</code> each call is a job that uses your account's time on the device. <code>ibm</code> and <code>qdmi</code> read the
+device and its API key from a configuration file; <a href="../runtimes/excel.html#configuration">Excel</a> and
+<a href="../runtimes/postgres.html#backends-and-settings">PostgreSQL</a> say where each looks for it. A web page has no place
+to keep an API key secret, so the JavaScript module has the two local backends only.
+<a href="../runtimes/backends.html">Backends</a> describes what each backend does.</p>
+<h2 id="limits">Limits</h2>
+<p>The limits are in the core, so they are the same on every platform.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th></th>
+<th>limit</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>numbers in one <code>QRAND</code>, energies in one <code>QENERGY</code>, times in one <code>QEVOLVE</code></td>
+<td>4096</td>
+</tr>
+<tr>
+<td>shots</td>
+<td>1 to 1,000,000</td>
+</tr>
+<tr>
+<td>qubits of a circuit on <code>exact</code> and <code>simulator</code></td>
+<td>24</td>
+</tr>
+<tr>
+<td>parameters of an ansatz</td>
+<td>256</td>
+</tr>
+<tr>
+<td>characters of a Pauli string</td>
+<td>64</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="errors">Errors</h2>
+<p>A call that cannot run says why. The reason is the core's text, so it is the same on every platform. Only the way
+it is shown differs:</p>
+<pre><code>#QNATIVE! circuit: unknown gate &quot;hh&quot; (x y z h s sdg t tdg sx rx ry rz cx cz swap ccx)     Excel: the text of the cell
+ERROR:  circuit: unknown gate &quot;hh&quot; (x y z h s sdg t tdg sx rx ry rz cx cz swap ccx)       PostgreSQL: an SQL error
+circuit: unknown gate &quot;hh&quot; (x y z h s sdg t tdg sx rx ry rz cx cz swap ccx)               JavaScript: a QarmError's message
+</code></pre>
+<h2 id="another-platform">Another platform</h2>
+<p>A new platform needs an adapter and nothing else. The core's interface is four calls
+(<code>bindings/core/qnative_core.h</code>): <code>qn_init</code> once, then <code>qn_call</code> and <code>qn_free</code> for each call, and the table
+<code>qn_functions[]</code>, from which a host registers the functions with their arguments and their help. A value is
+nothing, a number or a text, and an argument is one value or a grid of them.</p>
+<pre><code class="language-c">#include &lt;stdio.h&gt;
+#include &quot;qnative_core.h&quot;
+
+int main(void)
+{
+    qn_init(&quot;MyHost&quot;, NULL, NULL);                       /* once: the name in QNATIVE's text, no config file */
+
+    qn_cell circuit = {QN_TEXT, 0, &quot;h 0; cx 0 1&quot;}, shots = {QN_NUM, 1000, NULL};
+    qn_arg a0 = {&amp;circuit, 1, 1, 0}, a1 = {&amp;shots, 1, 1, 0};
+    const qn_arg *args[QN_MAX_ARGS] = {&amp;a0, &amp;a1};        /* backend and outcomes are left out */
+
+    qn_result r;
+    if (qn_call(QN_F_COUNTS, args, &amp;r))                  /* rows of (outcome, count) */
+        for (int i = 0; i &lt; r.rows; i++) printf(&quot;%s %g\n&quot;, r.c[2 * i].text, r.c[2 * i + 1].num);
+    else
+        printf(&quot;failed: %s\n&quot;, r.error);
+    qn_free(&amp;r);
+    return 0;
+}
+</code></pre>
+<pre><code>00 490
+11 510
+</code></pre>
+<p>The program is built from <code>bindings/core/qnative_core.c</code> and libqarm (<code>runtime/libqarm</code>), as the adapters in
+<code>bindings/excel</code> and <code>bindings/postgres</code> are.</p></article>
+    <nav class="pager"><a class="prev" href="../qarm/v1.html"><span class="lbl">Previous</span>QISA v1: gate packets inside the quantum CPU</a><a class="next" href="../functions/language.html"><span class="lbl">Next</span>Circuits and Hamiltonians</a></nav>
+    <footer>Copyright 2026 Quantag IT Solutions GmbH · Apache License 2.0 ·
+      <a href="https://github.com/quantag/cpu-qpu/blob/main/docs/site/functions/overview.md" target="_blank" rel="noopener">Source of this page</a></footer>
+  </main>
+  <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li><a href="#the-functions">The functions</a></li><li><a href="#one-core-several-platforms">One core, several platforms</a></li><li><a href="#what-differs-between-platforms">What differs between platforms</a></li><li><a href="#backends">Backends</a></li><li><a href="#limits">Limits</a></li><li><a href="#errors">Errors</a></li><li><a href="#another-platform">Another platform</a></li></ul></nav>
+</div>
+<script>window.QDOCS_ROOT = "../";</script>
+<script src="../assets/search-index.js"></script>
+<script src="../assets/site.js"></script>
+</body>
+</html>

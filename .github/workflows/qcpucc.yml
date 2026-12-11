@@ -182,6 +182,8 @@ jobs:
         run: python -m tests.test_libqarm
       - name: test_js (libqarm.wasm rebuilt with wasi-sdk equals the committed one; the JavaScript binding in Node.js)
         run: python -m tests.test_js
+      - name: test_docs_functions (the pages of the QNative functions against the core; their JavaScript examples run)
+        run: python -m tests.test_docs_functions
       - name: test_qarm_molecule with PySCF and Aer
         run: python -m tests.test_qarm_molecule
       - name: QEMU 10.2.4 with plugins (cached)

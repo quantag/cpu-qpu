@@ -39,6 +39,7 @@ that already exists:
 <a class="card" href="qarm/auto.md"><b>QArmAuto</b><span>An LLVM pass: search, minimum, count and sum loops in plain C become quantum instructions, with no quantum code.</span></a>
 <a class="card" href="qarm/patch.md"><b>Binary patching</b><span>Adds quantum search to binaries that were built without the platform, ELF and Mach-O, without the source.</span></a>
 <a class="card" href="runtimes/overview.md"><b>Runtimes</b><span><code>qarm-run</code> and the QEMU plugin, <code>qarm_exec.py</code>, the native C runtime libqarm, a 200-line reference runtime.</span></a>
+<a class="card" href="functions/overview.md"><b>QNative functions</b><span>The same quantum functions in Excel, PostgreSQL and JavaScript, with the same names, arguments and results: one core, and an adapter for each platform.</span></a>
 <a class="card" href="runtimes/backends.md"><b>Backends</b><span>Exact and sampled simulators, Qiskit Aer with IBM noise models, IBM Quantum hardware, any QDMI device, NVIDIA CUDA-Q.</span></a>
 <a class="card" href="runtimes/transpiler.md"><b>Device compiler in C</b><span>Placement, routing and two-qubit resynthesis for real devices, on par with Qiskit's highest level on most circuits.</span></a>
 </div>
@@ -130,6 +131,9 @@ ordinary programs that are ready for quantum hardware, run correctly without it,
   [Grover and Shor](quantum-cpu/grover-shor.md) · [qcpucc](quantum-cpu/qcpucc.md) ·
   [Export and search](quantum-cpu/export-and-search.md) · [qcpu_run.py](quantum-cpu/qcpu-run.md) ·
   [QPU libraries](quantum-cpu/dll.md)
+- **Functions:** [Overview](functions/overview.md) · [Circuits and Hamiltonians](functions/language.md) ·
+  [QRAND](functions/qrand.md) · [QCOUNTS](functions/qcounts.md) · [QENERGY](functions/qenergy.md) ·
+  [QVQE](functions/qvqe.md) · [QEVOLVE](functions/qevolve.md) · [QNATIVE](functions/qnative.md)
 - **Runtimes:** [Overview](runtimes/overview.md) · [qarm-run](runtimes/qarm-run.md) ·
   [qarm_exec.py](runtimes/qarm-exec.md) · [QEMU](runtimes/qemu.md) · [libqarm](runtimes/libqarm.md) · [Excel add-in](runtimes/excel.md) · [PostgreSQL extension](runtimes/postgres.md) · [WebAssembly](runtimes/webassembly.md) ·
   [Backends](runtimes/backends.md) · [Device compiler](runtimes/transpiler.md) ·

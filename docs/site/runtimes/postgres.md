@@ -168,6 +168,9 @@ functions can send one. [Backends and settings](#backends-and-settings) shows ho
 
 ## The functions
 
+Each function has a page of its own, with its arguments, its defaults and its call on every platform:
+[QNative functions](../functions/overview.md).
+
 | function | returns |
 | --- | --- |
 | `qnative([backend])` | text: the version, the backend, the config file in use |
