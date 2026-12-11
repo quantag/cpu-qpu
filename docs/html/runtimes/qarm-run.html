@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>qarm-run and qarm-cc · QNative documentation</title>
+<meta name="description" content="The release tools: one command to compile a QISA program, one to run it.">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="top">
+  <button class="menu" aria-label="Menu" aria-expanded="false">&#9776;</button>
+  <a class="brand" href="../index.html">QNative <span>docs</span></a>
+  <div class="search"><input type="search" placeholder="Search the docs" aria-label="Search" autocomplete="off">
+    <div class="results" hidden></div></div>
+  <a class="gh" href="https://github.com/quantag/cpu-qpu" target="_blank" rel="noopener">GitHub</a>
+</header>
+<div class="layout">
+  <aside class="sidebar"><div class="nav-section"><div class="nav-title">Start</div><ul><li><a href="../index.html">Home</a></li><li><a href="../getting-started.html">Getting started</a></li><li><a href="../concepts.html">Concepts</a></li><li><a href="../playground.html">Playground</a></li></ul></div><div class="nav-section"><div class="nav-title">Quantum CPU</div><ul><li><a href="../quantum-cpu/running-binaries.html">Running binaries on the quantum CPU</a></li><li><a href="../quantum-cpu/machine.html">The machine</a></li><li><a href="../quantum-cpu/grover-shor.html">Grover and Shor with compiled C</a></li><li><a href="../quantum-cpu/qcpucc.html">__qcpu__ functions and qcpucc</a></li><li><a href="../quantum-cpu/export-and-search.html">Oracles for quantum programs</a></li><li><a href="../quantum-cpu/qcpu-run.html">On a real quantum computer</a></li><li><a href="../quantum-cpu/dll.html">QPU libraries</a></li></ul></div><div class="nav-section"><div class="nav-title">QISA</div><ul><li><a href="../qarm/overview.html">QISA overview</a></li><li><a href="../qarm/oracles.html">Oracle instructions</a></li><li><a href="../qarm/circuits.html">Circuits, random bytes and capabilities</a></li><li><a href="../qarm/dynamic-circuits.html">Dynamic circuits</a></li><li><a href="../qarm/vqe.html">VQE, QAOA and molecules</a></li><li><a href="../qarm/evolution.html">Time evolution</a></li><li><a href="../qarm/async.html">Asynchronous execution</a></li><li><a href="../qarm/auto.html">QArmAuto</a></li><li><a href="../qarm/patch.html">Patching built binaries</a></li><li><a href="../qarm/x86-64.html">QISA on x86-64</a></li><li><a href="../qarm/v1.html">QISA v1</a></li></ul></div><div class="nav-section"><div class="nav-title">Functions</div><ul><li><a href="../functions/overview.html">QNative functions</a></li><li><a href="../functions/language.html">Circuits and Hamiltonians</a></li><li><a href="../functions/qrand.html">QRAND</a></li><li><a href="../functions/qcounts.html">QCOUNTS</a></li><li><a href="../functions/qenergy.html">QENERGY</a></li><li><a href="../functions/qvqe.html">QVQE</a></li><li><a href="../functions/qevolve.html">QEVOLVE</a></li><li><a href="../functions/qaoa.html">QAOA</a></li><li><a href="../functions/qnative.html">QNATIVE</a></li></ul></div><div class="nav-section"><div class="nav-title">Runtimes</div><ul><li><a href="../runtimes/overview.html">Runtimes</a></li><li><a href="../runtimes/qarm-run.html" class="active" aria-current="page">qarm-run and qarm-cc</a></li><li><a href="../runtimes/qarm-exec.html">qarm_exec.py</a></li><li><a href="../runtimes/qemu.html">The QEMU plugin</a></li><li><a href="../runtimes/libqarm.html">libqarm</a></li><li><a href="../runtimes/excel.html">Excel add-in</a></li><li><a href="../runtimes/postgres.html">PostgreSQL extension</a></li><li><a href="../runtimes/webassembly.html">WebAssembly</a></li><li><a href="../runtimes/backends.html">Backends</a></li><li><a href="../runtimes/transpiler.html">The device compiler</a></li><li><a href="../runtimes/writing-a-runtime.html">Writing a QISA runtime</a></li></ul></div><div class="nav-section"><div class="nav-title">Reference</div><ul><li><a href="../reference/isa.html">QISA 1.4 reference</a></li><li><a href="../reference/c-api.html">C API</a></li><li><a href="../reference/cli.html">Command-line tools</a></li><li><a href="../reference/configuration.html">Configuration</a></li><li><a href="../reference/examples.html">Examples</a></li><li><a href="../reference/testing.html">Testing</a></li><li><a href="../reference/benchmarks.html">Benchmarks</a></li><li><a href="../reference/status.html">Status and limits</a></li><li><a href="../reference/releases.html">Releases</a></li><li><a href="../reference/prior-work.html">Prior work</a></li><li><a href="../reference/glossary.html">Glossary</a></li></ul></div></aside>
+  <main>
+    <article><h1 id="qarm-run-and-qarm-cc"><code>qarm-run</code> and <code>qarm-cc</code></h1>
+<p>The release tools: one command to compile a QISA program, one to run it.</p>
+<h2 id="install">Install</h2>
+<p>Each release (tag <code>v*</code>) has a tarball for Linux on x86-64 and ARM64, a zip for Windows on x86-64, and a container
+image.</p>
+<ul>
+<li><strong>The tarball</strong> holds QEMU 10.2.4's user-mode emulators with plugin support, the QISA plugin with libqarm, the
+  minimal runtime, the headers, the tools and the examples. It runs on Ubuntu 22.04+ and Debian 12+, and needs
+  <code>libglib2.0-0</code>, <code>libcurl4</code> and <code>libgomp1</code>.</li>
+<li><strong>The image</strong>, <code>ghcr.io/quantag/qarm</code>, adds both cross compilers, clang with the QArmAuto pass, and the oracle
+  helper (qoracle). It runs wherever Docker does, macOS and Windows included.</li>
+</ul>
+<pre><code>$ curl -fsSL https://github.com/quantag/cpu-qpu/releases/download/v1.4.1/qarm-v1.4.1-linux-$(uname -m).tar.gz | tar xz
+$ export PATH=$PWD/qarm-v1.4.1-linux-$(uname -m)/bin:$PATH
+$ qarm-cc hello.c -o hello
+$ qarm-run ./hello
+$ qarm-run --info                   # what it found
+
+$ docker run --rm -v &quot;$PWD:/work&quot; ghcr.io/quantag/qarm qarm-cc hello.c -o hello
+$ docker run --rm -v &quot;$PWD:/work&quot; ghcr.io/quantag/qarm qarm-run ./hello
+</code></pre>
+<p><strong>Windows.</strong> <code>qarm-V-windows-x86_64.zip</code> has <code>bin\qarm-cc</code> and <code>bin\qarm-run</code> (PowerShell scripts, with <code>.cmd</code>
+shims for <code>cmd.exe</code>), libqarm as <code>lib\qarm\qarm.lib</code>, the headers, <code>qarm_exec.py</code> and the examples. <code>qarm-cc</code> uses
+the Arm GNU Toolchain for AArch64 GNU/Linux (<code>aarch64-none-linux-gnu-gcc</code>), and <code>qarm-run</code> runs the program under
+<code>qarm_exec.py</code> (Python 3.10+, <code>pip install -r share\qarm\requirements.txt</code>). <code>qarm-cc --native hello.c -o hello.exe</code>
+builds a Windows program with libqarm instead, with clang or <code>cl</code>. There is no QEMU on Windows: x86-64 programs,
+<code>--minimal</code>, <code>--cpu</code> and <code>--auto</code> need WSL2 or the image.</p>
+<pre><code>&gt; curl.exe -fsSLO https://github.com/quantag/cpu-qpu/releases/download/v1.4.1/qarm-v1.4.1-windows-x86_64.zip
+&gt; tar -xf qarm-v1.4.1-windows-x86_64.zip
+&gt; qarm-v1.4.1-windows-x86_64\bin\qarm-cc hello.c -o hello
+&gt; qarm-v1.4.1-windows-x86_64\bin\qarm-run hello
+</code></pre>
+<p>The oracle instructions (<code>QSEARCH</code>, <code>QMIN</code> and the rest of the Oracle profile) need qoracle:
+<code>python3 -m pip install qoracle lief capstone numpy</code>. Without it, <code>qarm-run</code> does not claim them, and programs take
+their classical paths. The image has it.</p>
+<p><strong>Building it yourself:</strong> <code>packaging/build.sh</code> (QEMU from its release tarball, then the tarball) or
+<code>packaging/install.sh --prefix DIR --qemu-include DIR</code> (an existing QEMU 10.1+). The tarball's QEMU is unmodified
+and GPL-2.0; its complete source, <code>qemu-10.2.4.tar.xz</code>, is attached to every release.</p>
+<h2 id="qarm-run"><code>qarm-run</code></h2>
+<pre><code>qarm-run [options] program [arguments]
+</code></pre>
+<p>It reads the program's architecture from its ELF header and runs it in the matching <code>qemu-aarch64</code> or
+<code>qemu-x86_64</code> with the QISA plugin. A dynamically linked program of another architecture gets its libraries from
+<code>QEMU_LD_PREFIX</code>, or from <code>/usr/aarch64-linux-gnu</code> or <code>/usr/x86_64-linux-gnu</code>. Where there is no QEMU (macOS), an
+AArch64 program runs under <code>qarm_exec.py</code> instead.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Option</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>-b</code>, <code>--backend NAME</code></td>
+<td><code>exact</code> (default), <code>simulator</code> (shots sampled) or <code>ibm</code> (needs <code>--config</code>)</td>
+</tr>
+<tr>
+<td><code>-c</code>, <code>--config FILE</code></td>
+<td>a <code>config.json</code> (backend, IBM token, shots); see <a href="../reference/configuration.html">Configuration</a></td>
+</tr>
+<tr>
+<td><code>-q</code>, <code>--quiet</code></td>
+<td>no <code>[qarm: ...]</code> reports on stderr</td>
+</tr>
+<tr>
+<td><code>--minimal</code></td>
+<td>the 200-line runtime (<code>runtime/minimal</code>): Core and Circuit only</td>
+</tr>
+<tr>
+<td><code>--cpu</code></td>
+<td>no runtime: QEMU alone, a plain CPU (every packet skipped, the classical paths taken)</td>
+</tr>
+<tr>
+<td><code>--exec</code></td>
+<td><code>qarm_exec.py</code> (Unicorn) instead of QEMU; the default for macOS (Mach-O) programs</td>
+</tr>
+<tr>
+<td><code>--print</code></td>
+<td>print the command instead of running it</td>
+</tr>
+<tr>
+<td><code>--info</code></td>
+<td>what was found: QEMU, the plugins, the oracle helper, the ISA version</td>
+</tr>
+<tr>
+<td><code>-h</code>, <code>--help</code>, <code>--version</code></td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Environment</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>QARM_QEMU_DIR</code></td>
+<td>a directory with <code>qemu-aarch64</code> and <code>qemu-x86_64</code></td>
+</tr>
+<tr>
+<td><code>QARM_PLUGIN</code></td>
+<td>the plugin to load instead of the installed one</td>
+</tr>
+<tr>
+<td><code>QARM_PYTHON</code></td>
+<td>the Python for the oracle helper and <code>qarm_exec.py</code> (default <code>python3</code>)</td>
+</tr>
+<tr>
+<td><code>QEMU_LD_PREFIX</code></td>
+<td>the libraries of a dynamically linked program of another architecture</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>--cpu</code> and the default side by side are the quickest way to see what the coprocessor changes:</p>
+<pre><code>$ qarm-run --cpu ./ghz        # GHZ(5): ... (simulated here)
+$ qarm-run ./ghz              # GHZ(5): ... (on the coprocessor)
+$ qarm-run --minimal ./ghz    # the minimal runtime: circuits on the coprocessor, nothing else
+</code></pre>
+<h2 id="qarm-cc"><code>qarm-cc</code></h2>
+<pre><code>qarm-cc [--x86-64] [--auto | --auto-all | --auto-estimate] [--remarks] [compiler options] file.c ... -o program
+</code></pre>
+<p>It adds <code>-O1</code> (oracle functions must be leaf functions without vector code), the headers
+(<code>-iquote &lt;prefix&gt;/include/qarm</code>) and <code>-lm</code>, and picks the compiler: <code>cc</code> on a host of that architecture, else
+<code>aarch64-linux-gnu-gcc</code> or <code>x86_64-linux-gnu-gcc</code>. Options given later win (<code>-O2</code>, ...).</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Option</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--x86-64</code></td>
+<td>build for x86-64 Linux (AArch64 is the default)</td>
+</tr>
+<tr>
+<td><code>--auto</code></td>
+<td>the <a href="../qarm/auto.html">QArmAuto</a> pass for functions marked <code>QARM_AUTO</code> or <code>QARM_ESTIMATE</code>; needs clang</td>
+</tr>
+<tr>
+<td><code>--auto-all</code></td>
+<td>searches and minimums in every function, marked or not</td>
+</tr>
+<tr>
+<td><code>--auto-estimate</code></td>
+<td>every eligible loop, counts and sums included, marked or not</td>
+</tr>
+<tr>
+<td><code>--remarks</code></td>
+<td>what the pass did, did not, and could do (<code>-Rpass=qarm-auto</code> ...)</td>
+</tr>
+</tbody>
+</table></div>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Environment</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>QARM_CC</code></td>
+<td>the compiler to use (without <code>--auto</code>)</td>
+</tr>
+<tr>
+<td><code>QARM_CLANG</code></td>
+<td>the clang for <code>--auto</code></td>
+</tr>
+<tr>
+<td><code>QARM_AUTO_PLUGIN</code></td>
+<td>a built QArmAuto plugin to use</td>
+</tr>
+</tbody>
+</table></div>
+<p>With <code>--auto</code>, the pass is built for the clang's LLVM version on first use, into <code>~/.cache/qarm</code> (needs
+<code>llvm-N-dev</code> and cmake), unless the installation has one.</p></article>
+    <nav class="pager"><a class="prev" href="../runtimes/overview.html"><span class="lbl">Previous</span>Runtimes: where QISA instructions run</a><a class="next" href="../runtimes/qarm-exec.html"><span class="lbl">Next</span>qarm_exec.py: the Python runtime</a></nav>
+    <footer>Copyright 2026 Quantag IT Solutions GmbH · Apache License 2.0 ·
+      <a href="https://github.com/quantag/cpu-qpu/blob/main/docs/site/runtimes/qarm-run.md" target="_blank" rel="noopener">Source of this page</a></footer>
+  </main>
+  <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li><a href="#install">Install</a></li><li><a href="#qarm-run">qarm-run</a></li><li><a href="#qarm-cc">qarm-cc</a></li></ul></nav>
+</div>
+<script>window.QDOCS_ROOT = "../";</script>
+<script src="../assets/search-index.js"></script>
+<script src="../assets/site.js"></script>
+</body>
+</html>

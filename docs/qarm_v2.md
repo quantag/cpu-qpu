@@ -758,8 +758,10 @@ keeps its static buffers of `QARM_VQE_MAX_QUBITS` (default 12) qubits.
 
 Practical notes:
 - **Compilers without OpenMP 3.0 run on one core.** Apple's clang has no OpenMP; with Homebrew's
-  `libomp`, use `-Xpreprocessor -fopenmp -lomp`. MSVC has only OpenMP 2.0. libqarm's CMake checks the
-  version and falls back to serial code.
+  `libomp`, use `-Xpreprocessor -fopenmp -lomp`. MSVC's default OpenMP is 2.0; libqarm's CMake gives MSVC
+  (Visual Studio 2019 16.9 and newer) `/openmp:llvm` instead, LLVM's OpenMP runtime, which needs
+  `libomp140.x86_64.dll` (Visual Studio and its C++ redistributable have it). For other compilers it checks
+  the version and falls back to serial code.
 - **Threads:** `OMP_NUM_THREADS` sets them.
 - **Popcount:** build with `-march=native` (or at least `-mpopcnt` on x86-64) for the hardware parity
   instruction. Without it, the 18-qubit energy takes 0.73 s instead of 0.44 s.
@@ -780,6 +782,9 @@ The exact value is available on the plain-CPU path of the same binary, for molec
 
 ## 7. The native runtime: libqarm
 
+(libqarm is also a shared library, `qarm.dll` / `libqarm.so` / `libqarm.dylib`, for programs in any language:
+`include/qarm_lib.h` and `bindings/`. See [bindings/README.md](../bindings/README.md).)
+
 `qarm_exec.py` emulates the ARM CPU, so a program under it runs at the speed of Unicorn plus Python.
 **libqarm** (`runtime/libqarm`, C) is the other way to run the same source. The program runs natively,
 at full speed, on any CPU: Apple Silicon, x86-64, ARM Linux. Its VQE calls go to a C runtime that talks
@@ -795,7 +800,16 @@ $ QARM_CONFIG=config.json QARM_BACKEND=simulator ./h2_vqe
 
 With CMake: `cmake -S runtime/libqarm -B build/libqarm && cmake --build build/libqarm`, then link
 `qarm` (it defines `QARM_RUNTIME`). Without libcurl, add `-DQARM_NO_CURL`; the `ibm` backend is then
-absent, and `qdmi` still works: it needs nothing at build time (`-ldl` on Linux before glibc 2.34). That is the default on Windows, where libcurl is not part of the system.
+absent, and `qdmi` still works: it needs nothing at build time (`-ldl` on Linux before glibc 2.34).
+
+On Windows the `ibm` backend uses WinHTTP, which is part of Windows, so nothing is installed: link `winhttp`
+(CMake does; MSVC finds it by itself). `-DQARM_USE_CURL` (CMake: `-DQARM_USE_CURL=ON`) uses libcurl there instead.
+WinHTTP takes the system's proxy settings.
+
+```
+> clang -O2 -DQARM_RUNTIME -iquote include -iquote runtime\libqarm\qdmi examples\qarm\h2_vqe.c runtime\libqarm\*.c -o h2_vqe.exe -lwinhttp
+> .\h2_vqe.exe
+```
 
 **Three builds of one source** (`include/qarm.h`):
 

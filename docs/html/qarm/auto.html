@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QArmAuto: quantum speedups for loops you already wrote · QNative documentation</title>
+<meta name="description" content="QArmAuto is an LLVM pass plugin. It finds four kinds of loop in ordinary C and gives them to the quantum coprocessor:">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="top">
+  <button class="menu" aria-label="Menu" aria-expanded="false">&#9776;</button>
+  <a class="brand" href="../index.html">QNative <span>docs</span></a>
+  <div class="search"><input type="search" placeholder="Search the docs" aria-label="Search" autocomplete="off">
+    <div class="results" hidden></div></div>
+  <a class="gh" href="https://github.com/quantag/cpu-qpu" target="_blank" rel="noopener">GitHub</a>
+</header>
+<div class="layout">
+  <aside class="sidebar"><div class="nav-section"><div class="nav-title">Start</div><ul><li><a href="../index.html">Home</a></li><li><a href="../getting-started.html">Getting started</a></li><li><a href="../concepts.html">Concepts</a></li><li><a href="../playground.html">Playground</a></li></ul></div><div class="nav-section"><div class="nav-title">Quantum CPU</div><ul><li><a href="../quantum-cpu/running-binaries.html">Running binaries on the quantum CPU</a></li><li><a href="../quantum-cpu/machine.html">The machine</a></li><li><a href="../quantum-cpu/grover-shor.html">Grover and Shor with compiled C</a></li><li><a href="../quantum-cpu/qcpucc.html">__qcpu__ functions and qcpucc</a></li><li><a href="../quantum-cpu/export-and-search.html">Oracles for quantum programs</a></li><li><a href="../quantum-cpu/qcpu-run.html">On a real quantum computer</a></li><li><a href="../quantum-cpu/dll.html">QPU libraries</a></li></ul></div><div class="nav-section"><div class="nav-title">QISA</div><ul><li><a href="../qarm/overview.html">QISA overview</a></li><li><a href="../qarm/oracles.html">Oracle instructions</a></li><li><a href="../qarm/circuits.html">Circuits, random bytes and capabilities</a></li><li><a href="../qarm/dynamic-circuits.html">Dynamic circuits</a></li><li><a href="../qarm/vqe.html">VQE, QAOA and molecules</a></li><li><a href="../qarm/evolution.html">Time evolution</a></li><li><a href="../qarm/async.html">Asynchronous execution</a></li><li><a href="../qarm/auto.html" class="active" aria-current="page">QArmAuto</a></li><li><a href="../qarm/patch.html">Patching built binaries</a></li><li><a href="../qarm/x86-64.html">QISA on x86-64</a></li><li><a href="../qarm/v1.html">QISA v1</a></li></ul></div><div class="nav-section"><div class="nav-title">Functions</div><ul><li><a href="../functions/overview.html">QNative functions</a></li><li><a href="../functions/language.html">Circuits and Hamiltonians</a></li><li><a href="../functions/qrand.html">QRAND</a></li><li><a href="../functions/qcounts.html">QCOUNTS</a></li><li><a href="../functions/qenergy.html">QENERGY</a></li><li><a href="../functions/qvqe.html">QVQE</a></li><li><a href="../functions/qevolve.html">QEVOLVE</a></li><li><a href="../functions/qaoa.html">QAOA</a></li><li><a href="../functions/qnative.html">QNATIVE</a></li></ul></div><div class="nav-section"><div class="nav-title">Runtimes</div><ul><li><a href="../runtimes/overview.html">Runtimes</a></li><li><a href="../runtimes/qarm-run.html">qarm-run and qarm-cc</a></li><li><a href="../runtimes/qarm-exec.html">qarm_exec.py</a></li><li><a href="../runtimes/qemu.html">The QEMU plugin</a></li><li><a href="../runtimes/libqarm.html">libqarm</a></li><li><a href="../runtimes/excel.html">Excel add-in</a></li><li><a href="../runtimes/postgres.html">PostgreSQL extension</a></li><li><a href="../runtimes/webassembly.html">WebAssembly</a></li><li><a href="../runtimes/backends.html">Backends</a></li><li><a href="../runtimes/transpiler.html">The device compiler</a></li><li><a href="../runtimes/writing-a-runtime.html">Writing a QISA runtime</a></li></ul></div><div class="nav-section"><div class="nav-title">Reference</div><ul><li><a href="../reference/isa.html">QISA 1.4 reference</a></li><li><a href="../reference/c-api.html">C API</a></li><li><a href="../reference/cli.html">Command-line tools</a></li><li><a href="../reference/configuration.html">Configuration</a></li><li><a href="../reference/examples.html">Examples</a></li><li><a href="../reference/testing.html">Testing</a></li><li><a href="../reference/benchmarks.html">Benchmarks</a></li><li><a href="../reference/status.html">Status and limits</a></li><li><a href="../reference/releases.html">Releases</a></li><li><a href="../reference/prior-work.html">Prior work</a></li><li><a href="../reference/glossary.html">Glossary</a></li></ul></div></aside>
+  <main>
+    <article><h1 id="qarmauto-quantum-speedups-for-loops-you-already-wrote">QArmAuto: quantum speedups for loops you already wrote</h1>
+<p>QArmAuto is an LLVM pass plugin. It finds four kinds of loop in ordinary C and gives them to the quantum
+coprocessor:</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Loop</th>
+<th>Instruction</th>
+<th>Algorithm</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>a search</td>
+<td><code>QSEARCH</code></td>
+<td>Grover's search</td>
+</tr>
+<tr>
+<td>a minimum</td>
+<td><code>QMIN</code></td>
+<td>Dürr–Høyer</td>
+</tr>
+<tr>
+<td>a count</td>
+<td><code>QCOUNT</code></td>
+<td>quantum counting</td>
+</tr>
+<tr>
+<td>a sum or average</td>
+<td><code>QAMPEST</code></td>
+<td>amplitude estimation</td>
+</tr>
+</tbody>
+</table></div>
+<p>The source needs no quantum calls and no <code>qarm.h</code>. The only change is one mark on the function.</p>
+<h2 id="searches-and-minimums-qarm_auto">Searches and minimums: <code>QARM_AUTO</code></h2>
+<pre><code class="language-c">#include &quot;qarm_auto.h&quot;
+
+QARM_AUTO int find_code(void)
+{
+    for (int code = 0; code &lt; 256; code++)
+        if (consistent(code)) return code;          /* a search: QSEARCH */
+    return -1;
+}
+
+QARM_AUTO int best_split(int *diff)
+{
+    int best = 1 &lt;&lt; 30, mask = 0;
+    for (int m = 0; m &lt; 256; m++) {
+        int d = imbalance(m);
+        if (d &lt; best) { best = d; mask = m; }       /* a minimum: QMIN */
+    }
+    *diff = best;
+    return mask;
+}
+</code></pre>
+<pre><code>$ qarm-cc --auto --remarks examples/qarm/auto.c -o auto
+auto.c:47:5: remark: a search over consistent(x), x &lt; 256: QSEARCH (any solution; ...)
+auto.c:62:5: remark: a minimum over imbalance(x), x &lt; 256: QMIN (a minimizer with high probability; ...)
+$ ./auto                      # a plain CPU: the program as written
+$ qarm-run ./auto             # QISA runtime: [qarm: QSEARCH consistent ...], [qarm: QMIN imbalance ...]
+</code></pre>
+<h2 id="counts-and-sums-qarm_estimate">Counts and sums: <code>QARM_ESTIMATE</code></h2>
+<p>Counts and sums come back as estimates, so they have their own mark (<code>examples/qarm/estimate.c</code>):</p>
+<pre><code class="language-c">QARM_ESTIMATE long codes_left(void)
+{
+    long n = 0;
+    for (int code = 0; code &lt; 256; code++)
+        if (fits(code)) n++;                        /* a count: QCOUNT */
+    return n;
+}
+
+QARM_ESTIMATE double mean_imbalance(void)          /* imbalance() returns an unsigned char */
+{
+    double s = 0;
+    for (int m = 0; m &lt; 256; m++) s += imbalance(m); /* a sum: QAMPEST */
+    return s / 256;
+}
+</code></pre>
+<pre><code>$ qarm-cc --auto examples/qarm/estimate.c -o estimate
+$ ./estimate                  # a plain CPU: exact
+codes that fit RRGG -&gt; black 1 white 1: 56 (bound 0.00)
+$ qarm-run ./estimate         # QISA runtime: [qarm: QCOUNT fits ...]
+codes that fit RRGG -&gt; black 1 white 1: 57 (bound 5.38)
+</code></pre>
+<p><code>qarm_auto_error()</code> (in <code>qarm_auto.h</code>) returns the error bound of the last count or sum, and 0 when the loop ran
+exactly.</p>
+<h2 id="what-the-mark-allows">What the mark allows</h2>
+<p>A plain loop promises more than the quantum instruction gives, so the rewrite is opt-in:</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Loop</th>
+<th>As written</th>
+<th>After the rewrite, with a coprocessor</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>search</td>
+<td>the <strong>smallest</strong> x with p(x), or none</td>
+<td><strong>a</strong> solution, or none. "None" still means none: the loop then searches in full</td>
+</tr>
+<tr>
+<td>minimum</td>
+<td>the least cost, at the <strong>first</strong> minimizer (<code>&lt;</code>) or the last (<code>&lt;=</code>)</td>
+<td>the least cost <strong>with high probability</strong> (at least 1/2 per run), at <strong>some</strong> minimizer; the returned argument's cost is checked</td>
+</tr>
+<tr>
+<td>count</td>
+<td>the exact number of x with cond(x)</td>
+<td>an <strong>estimate</strong> M̃, |M̃ − M| ≤ <code>qarm_auto_error()</code> with probability ≥ 8/π²</td>
+</tr>
+<tr>
+<td>sum</td>
+<td>the exact sum of v(x)</td>
+<td>an <strong>estimate</strong>, within <code>qarm_auto_error()</code> with probability ≥ 8/π²; an integer sum is rounded, so allow half a unit more</td>
+</tr>
+</tbody>
+</table></div>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Switch</th>
+<th>Accepts</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>QARM_AUTO</code> on a function</td>
+<td>searches and minimums in it; counts and sums are only reported, as candidates</td>
+</tr>
+<tr>
+<td><code>QARM_ESTIMATE</code> on a function</td>
+<td>all four kinds</td>
+</tr>
+<tr>
+<td><code>qarm-cc --auto-all</code> (<code>-mllvm -qarm-auto=all</code>)</td>
+<td>searches and minimums in every eligible loop of the file</td>
+</tr>
+<tr>
+<td><code>qarm-cc --auto-estimate</code> (<code>-mllvm -qarm-auto=all-estimate</code>)</td>
+<td>all four kinds in every eligible loop</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Without a coprocessor</strong>, or when the coprocessor declines, each loop runs exactly as it was compiled without the
+pass. <code>tests/test_qarm_auto.py</code> checks that the output is then byte for byte the same.</p>
+<h2 id="how-the-rewrite-works">How the rewrite works</h2>
+<p>The pass runs early in the <code>-O1</code> pipeline, before inlining (inlining and constant folding would otherwise hide the
+loops). It changes the loop's <strong>start values</strong> only:</p>
+<ul>
+<li><strong>Search.</strong> The counter starts at <code>QSEARCH</code>'s answer when it found one, and at 0 otherwise. The loop then runs as
+  written: with an answer x, it tests p(x) and leaves at once through its own exit, so the code after it sees
+  exactly what it would for a hit.</li>
+<li><strong>Minimum.</strong> When <code>QMIN</code> answered, the counter starts at N, so no iteration runs, and the best value and its
+  argument start at <code>QMIN</code>'s value and x. The loop's own rule on its first values still applies. When <code>QMIN</code> did not
+  answer, the loop starts at 0.</li>
+<li><strong>Count and sum.</strong> When the coprocessor answered, the counter starts at N and the count or sum at its first value
+  plus the estimate. When it did not, the loop runs as written, and <code>qarm_auto_error()</code> is 0.</li>
+</ul>
+<p>When N is not a power of two, the coprocessor gets a wrapper over 0 … 2^bits − 1 that is 0 or <code>INT_MAX</code> above N.
+An answer at or above N is treated as no answer. For a count the wrapper is the condition as 0 or 1, and for a sum
+the added value: the pass copies the casts, comparisons and arithmetic with constants that the loop applies to the
+function's result. The wrapper calls the loop's function with <code>alwaysinline</code>, so the oracle builder gets one leaf
+function.</p>
+<h2 id="which-loops">Which loops</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Condition</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>for (x = 0; x &lt; N; x++)</code>: an <code>int</code> counter from 0, step 1, a constant N from 2 to 65536</td>
+<td>the instructions take 1 to 16 bits</td>
+</tr>
+<tr>
+<td>search: the only value that changes is x; the loop leaves when p(x) is true</td>
+<td>starting at a solution skips nothing that matters</td>
+</tr>
+<tr>
+<td>minimum: the only values that change are x, the best cost and its argument, updated together when <code>cost(x) &lt; best</code> (or <code>&lt;=</code>), signed; as an if, a select or <code>smin</code></td>
+<td><code>QMIN</code> minimizes a signed int</td>
+</tr>
+<tr>
+<td>p and cost are pure functions of x: they may read memory, write none but their own locals, and call only pure functions defined in the file</td>
+<td>the oracle is built from their machine code, and the loop may skip calls</td>
+</tr>
+<tr>
+<td>count: only x and n change; <code>n++</code> when a condition on f(x) holds, or <code>n += b</code> for a bool b; n an integer of 32 bits or more</td>
+<td><code>QCOUNT</code> counts the x with f(x) = 1</td>
+</tr>
+<tr>
+<td>sum: only x and s change; <code>s += v</code>, v of at most 16 bits that the compiler can see (<code>unsigned char</code>, <code>unsigned short</code>, a mask such as <code>&amp; 0xff</code>, a bool); s an integer of 32 bits or more, a <code>float</code> or a <code>double</code></td>
+<td><code>QAMPEST</code> estimates the mean of values in 0 … 2^k − 1</td>
+</tr>
+<tr>
+<td>no other side effects in the loop, and no value computed in it used after it, except the results above</td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Loops that call no function</strong> work too:</p>
+<pre><code class="language-c">QARM_AUTO int where(const unsigned char *a, int key)
+{
+    for (int x = 0; x &lt; 256; x++)
+        if (a[x] == key) return x;                  /* a search over a function of arg1[x]: QSEARCH */
+    return -1;
+}
+</code></pre>
+<p>The pass moves the part of the body computed from x alone (constants, loads from global arrays or through a
+pointer the loop does not change, loop-invariant values, combined by arithmetic, casts, comparisons and selects)
+into a function of x, which the coprocessor gets. Loop-invariant values reach it through internal globals set just
+before the loop. If the loop is not rewritten after all, it is restored as it was. Local arrays are not read this
+way. <code>examples/qarm/tables.c</code> has all four kinds over arrays filled at run time.</p>
+<p>A signed <code>char</code>, an <code>int</code> result with no mask, or a count that the loop also reads is left alone.</p>
+<p><strong>Remarks.</strong> In a marked function, every other loop gets a <code>-Rpass-missed=qarm-auto</code> remark with the first reason
+it was left alone. Outside one, <code>-Rpass-analysis=qarm-auto</code> reports each loop that would qualify. <code>qarm-cc
+--remarks</code> turns all of them on.</p>
+<p>At run time the oracle builder still decides: if the function's machine code is not a leaf function without vector
+code, it declines, and the loop runs as written.</p>
+<h2 id="building-the-pass">Building the pass</h2>
+<p>The plugin must match the clang that loads it. <code>qarm-cc --auto</code> handles this:</p>
+<ul>
+<li><strong>An installed build:</strong> it uses <code>lib/qarm/QArmAuto-llvmN.so</code> when the installation has one.</li>
+<li><strong>Otherwise:</strong> on first use it builds the plugin into <code>~/.cache/qarm</code> from <code>share/qarm/compiler</code>. That needs
+  <code>llvm-N-dev</code> and cmake. <code>QARM_AUTO_PLUGIN</code> names a plugin to use instead, <code>QARM_CLANG</code> another clang.</li>
+</ul>
+<p>The container image has clang 18 with the pass built. By hand:</p>
+<pre><code>cmake -S compiler -B build/auto -DLLVM_DIR=$(llvm-config --cmakedir) &amp;&amp; cmake --build build/auto
+clang -O1 -fpass-plugin=build/auto/QArmAuto.so prog.c compiler/qarm_auto.c -lm
+</code></pre>
+<p><code>compiler/qarm_auto.c</code> is the small runtime side; <code>qarm-cc --auto</code> adds it.</p>
+<p>GCC has no such plugin interface. With GCC, <code>QARM_AUTO</code> and <code>QARM_ESTIMATE</code> are empty, the loops run as written,
+and <code>qarm_auto_error()</code> is 0.</p>
+<p>For binaries that were already built, without the pass, see <a href="patch.html">Patching built binaries</a>.</p></article>
+    <nav class="pager"><a class="prev" href="../qarm/async.html"><span class="lbl">Previous</span>Asynchronous execution: QSUBMIT, QPOLL, QWAIT</a><a class="next" href="../qarm/patch.html"><span class="lbl">Next</span>Patching built binaries: tools/qarm_patch.py</a></nav>
+    <footer>Copyright 2026 Quantag IT Solutions GmbH · Apache License 2.0 ·
+      <a href="https://github.com/quantag/cpu-qpu/blob/main/docs/site/qarm/auto.md" target="_blank" rel="noopener">Source of this page</a></footer>
+  </main>
+  <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li><a href="#searches-and-minimums-qarm_auto">Searches and minimums: QARM_AUTO</a></li><li><a href="#counts-and-sums-qarm_estimate">Counts and sums: QARM_ESTIMATE</a></li><li><a href="#what-the-mark-allows">What the mark allows</a></li><li><a href="#how-the-rewrite-works">How the rewrite works</a></li><li><a href="#which-loops">Which loops</a></li><li><a href="#building-the-pass">Building the pass</a></li></ul></nav>
+</div>
+<script>window.QDOCS_ROOT = "../";</script>
+<script src="../assets/search-index.js"></script>
+<script src="../assets/site.js"></script>
+</body>
+</html>

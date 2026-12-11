@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The QEMU plugin: runtime/qemu · QNative documentation</title>
+<meta name="description" content="libqarm-qemu.so is a plugin for QEMU&#x27;s user-mode emulator. It runs the ordinary build, the same bytes that run on a plain ARM or x86-64 CPU, with Linux&#x27;s real C library and libqarm as the coprocessor.">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="top">
+  <button class="menu" aria-label="Menu" aria-expanded="false">&#9776;</button>
+  <a class="brand" href="../index.html">QNative <span>docs</span></a>
+  <div class="search"><input type="search" placeholder="Search the docs" aria-label="Search" autocomplete="off">
+    <div class="results" hidden></div></div>
+  <a class="gh" href="https://github.com/quantag/cpu-qpu" target="_blank" rel="noopener">GitHub</a>
+</header>
+<div class="layout">
+  <aside class="sidebar"><div class="nav-section"><div class="nav-title">Start</div><ul><li><a href="../index.html">Home</a></li><li><a href="../getting-started.html">Getting started</a></li><li><a href="../concepts.html">Concepts</a></li><li><a href="../playground.html">Playground</a></li></ul></div><div class="nav-section"><div class="nav-title">Quantum CPU</div><ul><li><a href="../quantum-cpu/running-binaries.html">Running binaries on the quantum CPU</a></li><li><a href="../quantum-cpu/machine.html">The machine</a></li><li><a href="../quantum-cpu/grover-shor.html">Grover and Shor with compiled C</a></li><li><a href="../quantum-cpu/qcpucc.html">__qcpu__ functions and qcpucc</a></li><li><a href="../quantum-cpu/export-and-search.html">Oracles for quantum programs</a></li><li><a href="../quantum-cpu/qcpu-run.html">On a real quantum computer</a></li><li><a href="../quantum-cpu/dll.html">QPU libraries</a></li></ul></div><div class="nav-section"><div class="nav-title">QISA</div><ul><li><a href="../qarm/overview.html">QISA overview</a></li><li><a href="../qarm/oracles.html">Oracle instructions</a></li><li><a href="../qarm/circuits.html">Circuits, random bytes and capabilities</a></li><li><a href="../qarm/dynamic-circuits.html">Dynamic circuits</a></li><li><a href="../qarm/vqe.html">VQE, QAOA and molecules</a></li><li><a href="../qarm/evolution.html">Time evolution</a></li><li><a href="../qarm/async.html">Asynchronous execution</a></li><li><a href="../qarm/auto.html">QArmAuto</a></li><li><a href="../qarm/patch.html">Patching built binaries</a></li><li><a href="../qarm/x86-64.html">QISA on x86-64</a></li><li><a href="../qarm/v1.html">QISA v1</a></li></ul></div><div class="nav-section"><div class="nav-title">Functions</div><ul><li><a href="../functions/overview.html">QNative functions</a></li><li><a href="../functions/language.html">Circuits and Hamiltonians</a></li><li><a href="../functions/qrand.html">QRAND</a></li><li><a href="../functions/qcounts.html">QCOUNTS</a></li><li><a href="../functions/qenergy.html">QENERGY</a></li><li><a href="../functions/qvqe.html">QVQE</a></li><li><a href="../functions/qevolve.html">QEVOLVE</a></li><li><a href="../functions/qaoa.html">QAOA</a></li><li><a href="../functions/qnative.html">QNATIVE</a></li></ul></div><div class="nav-section"><div class="nav-title">Runtimes</div><ul><li><a href="../runtimes/overview.html">Runtimes</a></li><li><a href="../runtimes/qarm-run.html">qarm-run and qarm-cc</a></li><li><a href="../runtimes/qarm-exec.html">qarm_exec.py</a></li><li><a href="../runtimes/qemu.html" class="active" aria-current="page">The QEMU plugin</a></li><li><a href="../runtimes/libqarm.html">libqarm</a></li><li><a href="../runtimes/excel.html">Excel add-in</a></li><li><a href="../runtimes/postgres.html">PostgreSQL extension</a></li><li><a href="../runtimes/webassembly.html">WebAssembly</a></li><li><a href="../runtimes/backends.html">Backends</a></li><li><a href="../runtimes/transpiler.html">The device compiler</a></li><li><a href="../runtimes/writing-a-runtime.html">Writing a QISA runtime</a></li></ul></div><div class="nav-section"><div class="nav-title">Reference</div><ul><li><a href="../reference/isa.html">QISA 1.4 reference</a></li><li><a href="../reference/c-api.html">C API</a></li><li><a href="../reference/cli.html">Command-line tools</a></li><li><a href="../reference/configuration.html">Configuration</a></li><li><a href="../reference/examples.html">Examples</a></li><li><a href="../reference/testing.html">Testing</a></li><li><a href="../reference/benchmarks.html">Benchmarks</a></li><li><a href="../reference/status.html">Status and limits</a></li><li><a href="../reference/releases.html">Releases</a></li><li><a href="../reference/prior-work.html">Prior work</a></li><li><a href="../reference/glossary.html">Glossary</a></li></ul></div></aside>
+  <main>
+    <article><h1 id="the-qemu-plugin-runtimeqemu">The QEMU plugin: <code>runtime/qemu</code></h1>
+<p><code>libqarm-qemu.so</code> is a plugin for QEMU's user-mode emulator. It runs <strong>the ordinary build</strong>, the same bytes that run
+on a plain ARM or x86-64 CPU, with Linux's real C library and <a href="libqarm.html">libqarm</a> as the coprocessor. <code>qarm-run</code>
+uses it on Linux.</p>
+<h2 id="build-and-run">Build and run</h2>
+<pre><code>$ aarch64-linux-gnu-gcc -O1 -iquote include examples/qarm/h2_vqe.c -o h2_vqe -lm
+$ cmake -S runtime/qemu -B build/qemu -DQEMU_PLUGIN_INCLUDE=$HOME/qemu/include &amp;&amp; cmake --build build/qemu
+$ qemu-aarch64 -L /usr/aarch64-linux-gnu -plugin build/qemu/libqarm-qemu.so ./h2_vqe
+$ qemu-aarch64 -plugin build/qemu/libqarm-qemu.so,config=config.json ./h2_vqe     # a real IBM device
+$ qemu-x86_64 -plugin build/qemu/libqarm-qemu.so ./h2_vqe_x86                    # the x86-64 build
+</code></pre>
+<p><code>-L</code> points QEMU at the arm64 libraries on an x86-64 host; on an arm64 Linux host it is not needed. QEMU 10.1 or
+newer is required: writing registers needs <code>qemu_plugin_write_register</code>.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Plugin option</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>config=FILE</code></td>
+<td>as <code>QARM_CONFIG</code>: a config file in <code>config.json</code>'s format</td>
+</tr>
+<tr>
+<td><code>backend=NAME</code></td>
+<td>as <code>QARM_BACKEND</code>: <code>exact</code>, <code>simulator</code>, <code>ibm</code> or <code>qdmi</code></td>
+</tr>
+<tr>
+<td><code>quiet=on</code></td>
+<td>no reports</td>
+</tr>
+<tr>
+<td><code>helper=PATH</code></td>
+<td>the oracle helper, default the repository's <code>tools/qarm_oracle.py</code></td>
+</tr>
+<tr>
+<td><code>python=PATH</code></td>
+<td>the interpreter for the helper</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="how-it-works">How it works</h2>
+<p>QEMU translates the program into host code a block at a time and tells the plugin about each block.</p>
+<ol>
+<li>The plugin instruments every <code>B .+32</code> (or <code>JMP .+32</code> on x86-64), the first word of a packet.</li>
+<li>When one executes and the next word is the <code>QARM</code> magic, it reads the input registers with
+   <code>qemu_plugin_read_register</code> and the tables with <code>qemu_plugin_read_memory_vaddr</code>.</li>
+<li>It calls libqarm, then writes <code>W0</code>, the output registers (<code>D0</code>/<code>D1</code> are <code>v0</code>/<code>v1</code>, or <code>z0</code>/<code>z1</code> on a CPU with
+   SVE; <code>XMM0</code>/<code>XMM1</code> on x86-64) and the output arrays back.</li>
+<li>The branch then skips the packet, as on a plain CPU.</li>
+</ol>
+<p>An ordinary <code>B .+32</code> without the magic is left alone.</p>
+<h2 id="what-it-adds-over-qarm_execpy">What it adds over <code>qarm_exec.py</code></h2>
+<ul>
+<li><strong>The real C library.</strong> <code>examples/qarm/vqe_from_file.c</code> reads its Hamiltonian with <code>fopen</code>, <code>fgets</code> and
+  <code>sscanf</code>, and uses <code>malloc</code>, <code>qsort</code> and <code>snprintf</code>. It runs under QEMU; <code>qarm_exec.py</code> stops at <code>fopen</code>.</li>
+<li><strong>Speed.</strong> QEMU compiles the guest code instead of hooking it from Python: <code>h2_vqe</code> takes 0.04 s against 0.47 s,
+  and the gap grows with the program's own work.</li>
+<li><strong>x86-64.</strong> The same plugin runs in <code>qemu-x86_64</code>.</li>
+</ul>
+<h2 id="oracle-instructions-under-qemu">Oracle instructions under QEMU</h2>
+<p>The oracle is built from the guest program's own machine code:</p>
+<ol>
+<li>The plugin reads the first 32 bytes of the predicate <code>f</code> from guest memory and runs <code>tools/qarm_oracle.py</code> with
+   the program's path, <code>f</code>'s address and those bytes.</li>
+<li>The helper finds the load base (the one at which a function of the file has exactly these bytes), lays the
+   file's segments out there with the program's current data over them, and has qoracle build the phase oracle. It
+   prints the gates (x, cx, ccx, z). Once per run it lists the data segments (<code>--ranges</code>); before each oracle the
+   plugin hands over their current bytes (<code>--memory</code>), so <code>f</code>'s tables are those of the moment of the call.</li>
+<li>libqarm (<code>qarm_search.c</code>) runs every basis input through the reversible gates to get the oracle's sign, checking
+   that each work qubit returns to 0. It then simulates the algorithm (Grover with BBHT, Dürr–Høyer, counting ...)
+   on the 2^bits amplitudes of the search register alone.</li>
+<li><code>qarm.h</code> checks every answer by calling <code>f</code> in the guest. A wrong answer leads to the classical path.</li>
+</ol>
+<p>Oracles are cached per function and per hash of the data segments: when the data change, the next call builds a new
+oracle. The helper is spawned with <code>posix_spawn</code> (a <code>fork</code> from a vCPU callback deadlocks on QEMU's RCU lock).</p>
+<ul>
+<li><code>tiny_search</code> finds <code>x = 3</code> from a 9-qubit, 21-gate oracle.</li>
+<li>Code Breaker finds BYRG from <code>consistent()</code>'s 1120-qubit, 4543-gate oracle, in 0.75 s.</li>
+</ul>
+<p>The plugin reports the Oracle features (<code>QARM_F_SEARCH</code> ...) only when the helper is there. Without it,
+<code>tiny_search</code> prints <code>classical search</code>. The searches are simulated; sending them to IBM from libqarm needs
+multi-controlled gates in its transpiler, which <code>qarm_exec.py --qpu</code> has today.</p>
+<h2 id="limits">Limits</h2>
+<p>QEMU's user mode runs Linux programs on a Linux host. On a Mac, use a Linux VM or the container image, run under
+<code>qarm_exec.py</code>, or build the program natively against libqarm.</p>
+<h2 id="tests">Tests</h2>
+<p><code>tests/test_qarm_qemu.py</code>:</p>
+<ul>
+<li><code>h2_vqe</code> gives the same output as under <code>qarm_exec.py</code>, on <code>-cpu cortex-a57</code> and on <code>-cpu max</code> (SVE);</li>
+<li>every ansatz operation agrees to 1e-9;</li>
+<li><code>vqe_from_file</code> runs under QEMU, while <code>qarm_exec.py</code> refuses it;</li>
+<li><code>QAVAIL</code>'s features, and <code>backend=simulator</code>;</li>
+<li>without the plugin, the classical path;</li>
+<li>with Qiskit and libcurl, the <code>ibm</code> backend through the mock of IBM's API.</li>
+</ul>
+<p>CI builds QEMU 10.2.4 once and caches it.</p></article>
+    <nav class="pager"><a class="prev" href="../runtimes/qarm-exec.html"><span class="lbl">Previous</span>qarm_exec.py: the Python runtime</a><a class="next" href="../runtimes/libqarm.html"><span class="lbl">Next</span>libqarm: the native runtime</a></nav>
+    <footer>Copyright 2026 Quantag IT Solutions GmbH · Apache License 2.0 ·
+      <a href="https://github.com/quantag/cpu-qpu/blob/main/docs/site/runtimes/qemu.md" target="_blank" rel="noopener">Source of this page</a></footer>
+  </main>
+  <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li><a href="#build-and-run">Build and run</a></li><li><a href="#how-it-works">How it works</a></li><li><a href="#what-it-adds-over-qarm_execpy">What it adds over qarm_exec.py</a></li><li><a href="#oracle-instructions-under-qemu">Oracle instructions under QEMU</a></li><li><a href="#limits">Limits</a></li><li><a href="#tests">Tests</a></li></ul></nav>
+</div>
+<script>window.QDOCS_ROOT = "../";</script>
+<script src="../assets/search-index.js"></script>
+<script src="../assets/site.js"></script>
+</body>
+</html>

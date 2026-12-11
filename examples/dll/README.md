@@ -80,6 +80,12 @@ The same, with a `.dll`. Building needs Python with this repository's requiremen
 Running needs only `main.exe` and `mathlib_qpu.dll`.
 
 ```powershell
+.\build.ps1 -Run                   # as make run: mathlib_qpu.dll, main_qpu.exe, main_cpu.exe (-Arch x86_64, -Clean)
+```
+
+By hand:
+
+```powershell
 python ..\..\qpu_dll.py mathlib.c --header mathlib.h -o mathlib_qpu.dll    # also writes mathlib_qpu.lib
 clang -I ..\..\runtime main.c mathlib_qpu.lib -o main.exe                   # or: gcc ... mathlib_qpu.dll
                                                                            # or: cl /I ..\..\runtime main.c mathlib_qpu.lib
@@ -157,6 +163,6 @@ The library carries the complete circuit, so the same file is what a quantum bac
 quantum calls (a function run on all inputs at once, as `grover.py` and `shor.py` do) are not part of
 this interface yet.
 
-Status of the Windows version: the DLL, its import library and a host program are built with MinGW,
-and their exports and imports are checked by `tests/test_dll.py`; the engine is plain C with no
-system calls except a lock. It has not yet been run on a Windows machine.
+Status of the Windows version: `tests/test_dll.py` runs on Windows in CI. It builds the DLLs natively (clang;
+`CC=cl` or `CC=gcc` for the others), runs every case of the Linux version against `.exe` host programs, and checks
+the DLL's export table and `main.exe`'s import table. On Linux it cross-builds the same files with MinGW.

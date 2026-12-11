@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Writing a QISA runtime · QNative documentation</title>
+<meta name="description" content="A QISA runtime is anything that executes QISA packets while a program runs: an emulator, a binary translator, a hypervisor, an OS service, or a CPU with a quantum coprocessor. This guide builds one st">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="top">
+  <button class="menu" aria-label="Menu" aria-expanded="false">&#9776;</button>
+  <a class="brand" href="../index.html">QNative <span>docs</span></a>
+  <div class="search"><input type="search" placeholder="Search the docs" aria-label="Search" autocomplete="off">
+    <div class="results" hidden></div></div>
+  <a class="gh" href="https://github.com/quantag/cpu-qpu" target="_blank" rel="noopener">GitHub</a>
+</header>
+<div class="layout">
+  <aside class="sidebar"><div class="nav-section"><div class="nav-title">Start</div><ul><li><a href="../index.html">Home</a></li><li><a href="../getting-started.html">Getting started</a></li><li><a href="../concepts.html">Concepts</a></li><li><a href="../playground.html">Playground</a></li></ul></div><div class="nav-section"><div class="nav-title">Quantum CPU</div><ul><li><a href="../quantum-cpu/running-binaries.html">Running binaries on the quantum CPU</a></li><li><a href="../quantum-cpu/machine.html">The machine</a></li><li><a href="../quantum-cpu/grover-shor.html">Grover and Shor with compiled C</a></li><li><a href="../quantum-cpu/qcpucc.html">__qcpu__ functions and qcpucc</a></li><li><a href="../quantum-cpu/export-and-search.html">Oracles for quantum programs</a></li><li><a href="../quantum-cpu/qcpu-run.html">On a real quantum computer</a></li><li><a href="../quantum-cpu/dll.html">QPU libraries</a></li></ul></div><div class="nav-section"><div class="nav-title">QISA</div><ul><li><a href="../qarm/overview.html">QISA overview</a></li><li><a href="../qarm/oracles.html">Oracle instructions</a></li><li><a href="../qarm/circuits.html">Circuits, random bytes and capabilities</a></li><li><a href="../qarm/dynamic-circuits.html">Dynamic circuits</a></li><li><a href="../qarm/vqe.html">VQE, QAOA and molecules</a></li><li><a href="../qarm/evolution.html">Time evolution</a></li><li><a href="../qarm/async.html">Asynchronous execution</a></li><li><a href="../qarm/auto.html">QArmAuto</a></li><li><a href="../qarm/patch.html">Patching built binaries</a></li><li><a href="../qarm/x86-64.html">QISA on x86-64</a></li><li><a href="../qarm/v1.html">QISA v1</a></li></ul></div><div class="nav-section"><div class="nav-title">Functions</div><ul><li><a href="../functions/overview.html">QNative functions</a></li><li><a href="../functions/language.html">Circuits and Hamiltonians</a></li><li><a href="../functions/qrand.html">QRAND</a></li><li><a href="../functions/qcounts.html">QCOUNTS</a></li><li><a href="../functions/qenergy.html">QENERGY</a></li><li><a href="../functions/qvqe.html">QVQE</a></li><li><a href="../functions/qevolve.html">QEVOLVE</a></li><li><a href="../functions/qaoa.html">QAOA</a></li><li><a href="../functions/qnative.html">QNATIVE</a></li></ul></div><div class="nav-section"><div class="nav-title">Runtimes</div><ul><li><a href="../runtimes/overview.html">Runtimes</a></li><li><a href="../runtimes/qarm-run.html">qarm-run and qarm-cc</a></li><li><a href="../runtimes/qarm-exec.html">qarm_exec.py</a></li><li><a href="../runtimes/qemu.html">The QEMU plugin</a></li><li><a href="../runtimes/libqarm.html">libqarm</a></li><li><a href="../runtimes/excel.html">Excel add-in</a></li><li><a href="../runtimes/postgres.html">PostgreSQL extension</a></li><li><a href="../runtimes/webassembly.html">WebAssembly</a></li><li><a href="../runtimes/backends.html">Backends</a></li><li><a href="../runtimes/transpiler.html">The device compiler</a></li><li><a href="../runtimes/writing-a-runtime.html" class="active" aria-current="page">Writing a QISA runtime</a></li></ul></div><div class="nav-section"><div class="nav-title">Reference</div><ul><li><a href="../reference/isa.html">QISA 1.4 reference</a></li><li><a href="../reference/c-api.html">C API</a></li><li><a href="../reference/cli.html">Command-line tools</a></li><li><a href="../reference/configuration.html">Configuration</a></li><li><a href="../reference/examples.html">Examples</a></li><li><a href="../reference/testing.html">Testing</a></li><li><a href="../reference/benchmarks.html">Benchmarks</a></li><li><a href="../reference/status.html">Status and limits</a></li><li><a href="../reference/releases.html">Releases</a></li><li><a href="../reference/prior-work.html">Prior work</a></li><li><a href="../reference/glossary.html">Glossary</a></li></ul></div></aside>
+  <main>
+    <article><h1 id="writing-a-qisa-runtime">Writing a QISA runtime</h1>
+<p>A QISA runtime is anything that executes QISA packets while a program runs: an emulator, a binary translator, a
+hypervisor, an OS service, or a CPU with a quantum coprocessor. This guide builds one step by step, from nothing to a
+runtime that passes the conformance program. Each step corresponds to a section of <code>runtime/minimal/qarm_minimal.c</code>,
+a QEMU plugin of about 200 lines that implements the Core and Circuit profiles.</p>
+<p>The rules are in <a href="../reference/isa.html">the ISA</a>. The constants and layouts are in <code>include/qarm_isa.h</code>: include it
+and never retype a number.</p>
+<h2 id="0-what-you-need">0. What you need</h2>
+<ul>
+<li><strong>A way to stop the program at an instruction and to read and write its registers and memory.</strong> QEMU's TCG
+  plugins (QEMU 10.1 or newer) give exactly that, for AArch64 and x86-64 Linux programs. Unicorn, ptrace, a JIT or a
+  hypervisor work the same way.</li>
+<li><strong>A backend</strong> for the instructions you will implement. For the Circuit profile a state vector is enough, and
+  <code>include/qarm_sv.h</code> is one.</li>
+</ul>
+<h2 id="1-recognize-the-packet">1. Recognize the packet</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th></th>
+<th>Word 0</th>
+<th>Word 1</th>
+<th>Word 2</th>
+<th>Words 3–7</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>AArch64</td>
+<td><code>0x14000008</code> (<code>B .+32</code>)</td>
+<td><code>0x4d524151</code> ("QARM")</td>
+<td><code>2 &lt;&lt; 24 | opcode &lt;&lt; 16</code></td>
+<td>0</td>
+</tr>
+<tr>
+<td>x86-64</td>
+<td>bytes <code>eb 1e 00 00</code> (<code>JMP .+32</code>)</td>
+<td><code>0x4d524151</code></td>
+<td>the same</td>
+<td>0</td>
+</tr>
+</tbody>
+</table></div>
+<p>Hook every instruction that equals word 0. When it executes, read the next two words: the magic must match, the
+packet format (bits 31..24 of word 2) must be 2, and bits 15..0 must be 0. Anything else is an ordinary jump: do
+nothing. If it is a packet, do the instruction's work before the jump runs; the jump then skips the packet, exactly
+as on a plain CPU. In the QEMU plugin this is <code>tb_trans</code> (register a callback on each such instruction) and <code>packet</code>
+(check the words, then dispatch on the opcode).</p>
+<h2 id="2-the-registers">2. The registers</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>ISA</th>
+<th>AArch64</th>
+<th>x86-64</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>X0..X5</td>
+<td>x0..x5</td>
+<td>RAX, RDI, RSI, RDX, RCX, R8</td>
+</tr>
+<tr>
+<td>D0, D1</td>
+<td>the low 64 bits of v0, v1 (z0, z1 with SVE)</td>
+<td>the low 64 bits of XMM0, XMM1</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>W0</code> is the status:</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>W0</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>not executed</td>
+</tr>
+<tr>
+<td>1</td>
+<td>done</td>
+</tr>
+<tr>
+<td>2</td>
+<td>the defined negative result, or a refusal</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>QRAND</code> from a simulator</td>
+</tr>
+</tbody>
+</table></div>
+<p>The library sets <code>X0 = 0</code> before the packet, so an instruction you do not implement needs no code at all: leave the
+registers alone and the program takes its classical path. This is what makes a small runtime legal.</p>
+<p><strong>Change nothing else:</strong> no register outside the instruction's outputs, no memory outside its output buffers. The
+conformance program puts sentinels in other registers and guard bytes around every buffer, and checks them.</p>
+<h2 id="3-discovery-the-core-profile">3. Discovery: the Core profile</h2>
+<ul>
+<li><strong><code>QAVAIL</code></strong> (0x10): <code>W0 = 1</code>, and <code>W1</code> = the feature bits of what you implement. Report exactly those: a bit you
+  set is a promise.</li>
+<li><strong><code>QCAPS</code></strong> (0x31): write a 64-byte <code>qarm_capabilities</code> at <code>X1</code> (<code>version</code> = 1, <code>features</code> = the same bits,
+  <code>qubits</code>, flags, a name) and set <code>W0 = 1</code>.</li>
+</ul>
+<h2 id="4-an-instruction-the-circuit-profile">4. An instruction: the Circuit profile</h2>
+<p><strong><code>QCIRC</code></strong> (0x30): <code>X1</code> points to a <code>qarm_circuit</code>, <code>W2</code> is the number of shots, <code>X3</code> points to space for that
+many <code>uint64_t</code> outcomes.</p>
+<ol>
+<li>Read the header and the gate table from guest memory.</li>
+<li><strong>Refuse</strong> with <code>W0 = 2</code> an unknown gate kind, a qubit outside the register, or a gate that uses one qubit twice.
+   The conformance program tries those cases.</li>
+<li>Run the circuit from |0…0⟩, measure every qubit, write the outcomes (bit q = qubit q), set <code>W0 = 1</code>.</li>
+</ol>
+<p><strong><code>QRAND</code></strong> (0x1C): fill <code>W2</code> bytes at <code>X1</code>. Set <code>W0 = 1</code> only if the bytes were measured on quantum hardware; a
+simulator answers <code>W0 = 3</code>.</p>
+<p><code>qarm_sv.h</code> does the work: <code>qarm_sv_gate_ok</code> checks a gate, <code>qarm_sv_circuit</code> runs the table, and sampling is a
+binary search on the cumulative probabilities.</p>
+<h2 id="5-run-the-conformance-program">5. Run the conformance program</h2>
+<pre><code>aarch64-linux-gnu-gcc -O1 -iquote include tests/conformance/qarm_conformance.c -o conformance -lm
+qemu-aarch64 -L /usr/aarch64-linux-gnu -plugin build/minimal/libqarm-minimal.so ./conformance
+</code></pre>
+<p>On <code>runtime/minimal</code> the result is:</p>
+<pre><code>profiles: Core passed; Oracle not claimed; Variational not claimed; Circuit passed; Async not claimed; Dynamics not claimed; Open not claimed; Dynamic not claimed; Parity not claimed
+conformance: 5 passed, 0 failed, 14 skipped (features 0x700)
+</code></pre>
+<p>So that runtime conforms to Core and Circuit. Any program built with <code>qarm.h</code> runs on it: its circuits are sampled by
+the runtime, and every other instruction falls back to the program's classical path. <code>qarm-run --minimal</code> runs it.</p>
+<h2 id="6-the-other-profiles">6. The other profiles</h2>
+<ul>
+<li><strong>Variational.</strong> <code>QVLOAD</code> copies the Hamiltonian and ansatz tables and returns a handle; refuse invalid tables.
+  <code>QEXPECT</code>, <code>QEXPECTN</code> and <code>QGRAD</code> are energies and an adjoint gradient: <code>qarm_sv_prepare</code>, <code>qarm_sv_energy</code>,
+  <code>qarm_sv_grad</code>. On a QPU, send each batch as one job.</li>
+<li><strong>Oracle.</strong> The operand is the address of a C function in the program. Build the oracle from its machine code:
+  qoracle (github.com/quantag/qoracle) does that for AArch64 and x86-64 and verifies it on every input;
+  <code>tools/qarm_oracle.py</code> is the command line that <code>runtime/qemu</code> calls. If you cannot build the oracle exactly,
+  <strong>decline</strong> (<code>W0 = 0</code>); never use an approximate one.</li>
+<li><strong>Async.</strong> Copy the request's inputs at <code>QSUBMIT</code>. Complete it then, or later from a job, writing the outputs into
+  the request. Report <code>state</code> with <code>QPOLL</code>.</li>
+<li><strong>Dynamics.</strong> <code>QEVOLVE</code> needs a plan with a proven error bound: <code>qarm_ev_check</code> (refusals), <code>qarm_ev_plan</code> (method,
+  steps, bound), <code>qarm_sv_evolve</code> (runs the plan), <code>qarm_ev_steps_table</code> (a product formula as an ansatz table, for a
+  QPU). With <code>steps = 0</code>, meet <code>eps</code> or refuse. Never report a bound you have not proven.</li>
+<li><strong>Open.</strong> <code>QLINDBLAD</code>, on the density matrix or trajectories, with the same rules.</li>
+<li><strong>Dynamic and Parity.</strong> <code>qarm_sv_dcheck</code> (refusals), <code>qarm_sv_dynamic</code> (shots as trajectories), <code>qarm_sv_dwork</code>
+  (cost), <code>qarm_sv_parity_mask</code>. Claim <code>QARM_F_PARITY</code> only if your backend computes it within the shot. On a device,
+  the corrections must happen within the shot; if the device cannot do that, refuse; do not post-select.</li>
+</ul>
+<p>The full implementations to read: <code>runtime/qemu/qarm_qemu.c</code> (every profile, with libqarm as the backend) and
+<code>qarm_exec.py</code> (every profile, in Python on Unicorn).</p>
+<h2 id="7-claiming-conformance">7. Claiming conformance</h2>
+<p>Run the conformance program on your runtime, on every architecture it supports. Then state the profiles it reports
+as passed and the specification's version, for example "QISA 1.4: Core, Circuit". The statistical tests assume
+an ideal backend; on a noisy QPU they show the device's errors, so judge conformance on its simulator.</p></article>
+    <nav class="pager"><a class="prev" href="../runtimes/transpiler.html"><span class="lbl">Previous</span>The device compiler</a><a class="next" href="../reference/isa.html"><span class="lbl">Next</span>QISA 1.4 reference</a></nav>
+    <footer>Copyright 2026 Quantag IT Solutions GmbH · Apache License 2.0 ·
+      <a href="https://github.com/quantag/cpu-qpu/blob/main/docs/site/runtimes/writing-a-runtime.md" target="_blank" rel="noopener">Source of this page</a></footer>
+  </main>
+  <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li><a href="#0-what-you-need">0. What you need</a></li><li><a href="#1-recognize-the-packet">1. Recognize the packet</a></li><li><a href="#2-the-registers">2. The registers</a></li><li><a href="#3-discovery-the-core-profile">3. Discovery: the Core profile</a></li><li><a href="#4-an-instruction-the-circuit-profile">4. An instruction: the Circuit profile</a></li><li><a href="#5-run-the-conformance-program">5. Run the conformance program</a></li><li><a href="#6-the-other-profiles">6. The other profiles</a></li><li><a href="#7-claiming-conformance">7. Claiming conformance</a></li></ul></nav>
+</div>
+<script>window.QDOCS_ROOT = "../";</script>
+<script src="../assets/search-index.js"></script>
+<script src="../assets/site.js"></script>
+</body>
+</html>

@@ -21,6 +21,7 @@ pkg_check_modules(GLIB REQUIRED glib-2.0)
 
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 set(QARM_EXAMPLES OFF CACHE BOOL "" FORCE)
+set(QARM_SHARED OFF CACHE BOOL "" FORCE)            # the plugin links the static library
 add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/../libqarm libqarm)
 
 add_library(qarm-qemu MODULE qarm_qemu.c)

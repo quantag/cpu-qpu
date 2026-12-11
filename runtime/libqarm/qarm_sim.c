@@ -103,16 +103,65 @@ int qsv_probabilities(const qcirc *c, double *p, char *err, size_t errlen)
     return 0;
 }
 
+/* ---------------------------------------------------------------- settings and reports (qarm_lib_set, ...) */
+static struct { char name[64]; char *value; } settings[64];
+static int nsettings;
+unsigned qarm_seed_generation;
+
+const char *qarm_env(const char *name)
+{
+    for (int i = 0; i < nsettings; i++)
+        if (!strcmp(settings[i].name, name)) return settings[i].value;
+    return getenv(name);
+}
+
+int qarm_env_set(const char *name, const char *value)
+{
+    int i = 0;
+    while (i < nsettings && strcmp(settings[i].name, name)) i++;
+    if (!value) {                                         /* back to the environment */
+        if (i < nsettings) {
+            free(settings[i].value);
+            settings[i] = settings[--nsettings];
+        }
+        return 0;
+    }
+    if (strlen(name) >= sizeof settings[0].name) return -1;
+    char *copy = malloc(strlen(value) + 1);
+    if (!copy) return -1;
+    strcpy(copy, value);
+    if (i == nsettings) {
+        if (nsettings == (int)(sizeof settings / sizeof settings[0])) { free(copy); return -1; }
+        snprintf(settings[nsettings++].name, sizeof settings[0].name, "%s", name);
+    } else
+        free(settings[i].value);
+    settings[i].value = copy;
+    if (!strcmp(name, "QARM_SEED") || !strcmp(name, "QCPU_SEED")) qarm_seed_generation++;
+    return 0;
+}
+
+static qarm_note_fn note_fn;
+static void *note_user;
+static char last_note[1024];
+
+void qarm_note_to(qarm_note_fn fn, void *user)
+{
+    note_fn = fn;
+    note_user = user;
+}
+
+const char *qarm_note_last(void) { return last_note; }
+
 void qarm_note(const char *fmt, ...)
 {
-    const char *q = getenv("QARM_QUIET");
-    if (q && *q && strcmp(q, "0")) return;
     va_list ap;
     va_start(ap, fmt);
-    fputs("[qarm: ", stderr);
-    vfprintf(stderr, fmt, ap);
-    fputs("]\n", stderr);
+    vsnprintf(last_note, sizeof last_note, fmt, ap);
     va_end(ap);
+    if (note_fn) { note_fn(last_note, note_user); return; }
+    const char *q = qarm_env("QARM_QUIET");
+    if (q && *q && strcmp(q, "0")) return;
+    fprintf(stderr, "[qarm: %s]\n", last_note);
 }
 
 double qarm_now(void)

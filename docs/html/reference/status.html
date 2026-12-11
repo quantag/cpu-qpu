@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Status and limits · QNative documentation</title>
+<meta name="description" content="What works, what is simulated, and what is not claimed, as of release v1.4.1 (ISA 1.4).">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="top">
+  <button class="menu" aria-label="Menu" aria-expanded="false">&#9776;</button>
+  <a class="brand" href="../index.html">QNative <span>docs</span></a>
+  <div class="search"><input type="search" placeholder="Search the docs" aria-label="Search" autocomplete="off">
+    <div class="results" hidden></div></div>
+  <a class="gh" href="https://github.com/quantag/cpu-qpu" target="_blank" rel="noopener">GitHub</a>
+</header>
+<div class="layout">
+  <aside class="sidebar"><div class="nav-section"><div class="nav-title">Start</div><ul><li><a href="../index.html">Home</a></li><li><a href="../getting-started.html">Getting started</a></li><li><a href="../concepts.html">Concepts</a></li><li><a href="../playground.html">Playground</a></li></ul></div><div class="nav-section"><div class="nav-title">Quantum CPU</div><ul><li><a href="../quantum-cpu/running-binaries.html">Running binaries on the quantum CPU</a></li><li><a href="../quantum-cpu/machine.html">The machine</a></li><li><a href="../quantum-cpu/grover-shor.html">Grover and Shor with compiled C</a></li><li><a href="../quantum-cpu/qcpucc.html">__qcpu__ functions and qcpucc</a></li><li><a href="../quantum-cpu/export-and-search.html">Oracles for quantum programs</a></li><li><a href="../quantum-cpu/qcpu-run.html">On a real quantum computer</a></li><li><a href="../quantum-cpu/dll.html">QPU libraries</a></li></ul></div><div class="nav-section"><div class="nav-title">QISA</div><ul><li><a href="../qarm/overview.html">QISA overview</a></li><li><a href="../qarm/oracles.html">Oracle instructions</a></li><li><a href="../qarm/circuits.html">Circuits, random bytes and capabilities</a></li><li><a href="../qarm/dynamic-circuits.html">Dynamic circuits</a></li><li><a href="../qarm/vqe.html">VQE, QAOA and molecules</a></li><li><a href="../qarm/evolution.html">Time evolution</a></li><li><a href="../qarm/async.html">Asynchronous execution</a></li><li><a href="../qarm/auto.html">QArmAuto</a></li><li><a href="../qarm/patch.html">Patching built binaries</a></li><li><a href="../qarm/x86-64.html">QISA on x86-64</a></li><li><a href="../qarm/v1.html">QISA v1</a></li></ul></div><div class="nav-section"><div class="nav-title">Functions</div><ul><li><a href="../functions/overview.html">QNative functions</a></li><li><a href="../functions/language.html">Circuits and Hamiltonians</a></li><li><a href="../functions/qrand.html">QRAND</a></li><li><a href="../functions/qcounts.html">QCOUNTS</a></li><li><a href="../functions/qenergy.html">QENERGY</a></li><li><a href="../functions/qvqe.html">QVQE</a></li><li><a href="../functions/qevolve.html">QEVOLVE</a></li><li><a href="../functions/qaoa.html">QAOA</a></li><li><a href="../functions/qnative.html">QNATIVE</a></li></ul></div><div class="nav-section"><div class="nav-title">Runtimes</div><ul><li><a href="../runtimes/overview.html">Runtimes</a></li><li><a href="../runtimes/qarm-run.html">qarm-run and qarm-cc</a></li><li><a href="../runtimes/qarm-exec.html">qarm_exec.py</a></li><li><a href="../runtimes/qemu.html">The QEMU plugin</a></li><li><a href="../runtimes/libqarm.html">libqarm</a></li><li><a href="../runtimes/excel.html">Excel add-in</a></li><li><a href="../runtimes/postgres.html">PostgreSQL extension</a></li><li><a href="../runtimes/webassembly.html">WebAssembly</a></li><li><a href="../runtimes/backends.html">Backends</a></li><li><a href="../runtimes/transpiler.html">The device compiler</a></li><li><a href="../runtimes/writing-a-runtime.html">Writing a QISA runtime</a></li></ul></div><div class="nav-section"><div class="nav-title">Reference</div><ul><li><a href="../reference/isa.html">QISA 1.4 reference</a></li><li><a href="../reference/c-api.html">C API</a></li><li><a href="../reference/cli.html">Command-line tools</a></li><li><a href="../reference/configuration.html">Configuration</a></li><li><a href="../reference/examples.html">Examples</a></li><li><a href="../reference/testing.html">Testing</a></li><li><a href="../reference/benchmarks.html">Benchmarks</a></li><li><a href="../reference/status.html" class="active" aria-current="page">Status and limits</a></li><li><a href="../reference/releases.html">Releases</a></li><li><a href="../reference/prior-work.html">Prior work</a></li><li><a href="../reference/glossary.html">Glossary</a></li></ul></div></aside>
+  <main>
+    <article><h1 id="status-and-limits">Status and limits</h1>
+<p>What works, what is simulated, and what is not claimed, as of release v1.4.1 (ISA 1.4).</p>
+<h2 id="what-is-verified">What is verified</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Area</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Quantum CPU: AArch64, RV64IM, RV32IM, x86-64</td>
+<td>the circuit reproduces the CPU's result exactly whenever every value fits the W-bit model; values that do not are detected and reported, never returned as exact</td>
+</tr>
+<tr>
+<td><code>__qcpu__</code> functions (qcpucc)</td>
+<td>every call checked against the native body (E1) by default</td>
+</tr>
+<tr>
+<td>QISA 1.4</td>
+<td>specification, header, conformance program; all nine profiles in <code>qarm_exec.py</code> and the QEMU plugin</td>
+</tr>
+<tr>
+<td>Runtimes</td>
+<td><code>qarm_exec.py</code>, QEMU plugin (AArch64, x86-64), libqarm native, <code>runtime/minimal</code></td>
+</tr>
+<tr>
+<td>Backends</td>
+<td>exact, simulator, Aer, IBM noise models, CUDA-Q; IBM and QDMI tested against local stand-ins</td>
+</tr>
+<tr>
+<td>Platforms</td>
+<td>Linux (x86-64, ARM64), macOS on Apple Silicon, Windows</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="what-is-simulated">What is simulated</h2>
+<ul>
+<li><strong>Every result in the documentation comes from simulation or a noise model,</strong> unless it says otherwise.</li>
+<li>The IBM backends are implemented and tested against a mock of IBM's API with Fez's real configuration and errors.
+  The QDMI backend is tested against QDMI's example driver. Neither has been run on a production device here.</li>
+<li>Oracle searches under QEMU and <code>qarm_exec.py</code> are simulated on the 2^bits search register, with the oracle
+  evaluated classically; that is why a 1,120-qubit oracle runs in under a second.</li>
+</ul>
+<h2 id="limits">Limits</h2>
+<p><strong>Quantum CPU.</strong></p>
+<ul>
+<li>The circuits are far larger than today's devices: the smallest real program needs 416 qubits and about 5,000
+  Toffoli gates; <code>hello.c</code> needs about 525,000 qubits and 14 million Toffoli gates. Running on a QPU means a much
+  smaller machine profile, or fault-tolerant hardware.</li>
+<li>Registers are W bits (8–16). <code>n / 10</code> compiled as a multiply by <code>0xCCCCCCCD</code> and a 35-bit shift does not fit, and
+  is reported.</li>
+<li>x86-64 covers the integer instructions that clang and gcc emit for C without SSE. Byte and 16-bit memory operands,
+  prefixes, ADC/SBB, rotates, string instructions, x87/SSE/AVX and system instructions are not implemented (reported
+  before the run).</li>
+<li>There is no speed-up: a classical program on a QPU is a very expensive reversible computer. The value is a
+  verified bridge from binaries to circuits: reversible oracles, resource estimation, and a test bed for quantum
+  control flow.</li>
+</ul>
+<p><strong>QISA.</strong></p>
+<ul>
+<li><strong>Oracle size.</strong> Oracles built from machine code keep the CPU's register widths: a 12-bit key check takes 92
+  qubits, Code Breaker's predicate about 1,100. Only small oracles fit today's devices, and even those are deep after
+  routing (<code>x == 3</code> is 12 Toffoli gates where one controlled-Z would do).</li>
+<li><strong>The speedups are asymptotic.</strong> At the sizes that fit a simulator, a classical loop is faster. The examples show
+  that the same binary is ready for hardware that does not exist yet.</li>
+<li><strong>Oracle functions</strong> must be leaf functions at <code>-O1</code> without vector code.</li>
+<li><strong>A native libqarm build</strong> has no <code>QSEARCH</code>: the oracle builder is Python. Under QEMU it works.</li>
+<li><strong>IBM from libqarm</strong> handles circuits and VQE; oracle circuits (multi-controlled gates) go through
+  <code>qarm_exec.py --qpu</code>.</li>
+<li><strong><code>QLINDBLAD</code> on a QPU</strong> is refused for now; it runs on the exact simulators.</li>
+<li><strong><code>qarm_exec.py</code></strong> emulates AArch64 only, with a small C library; use QEMU for x86-64 or a fuller C library.</li>
+<li><strong>QEMU user mode</strong> runs Linux programs on a Linux host; on a Mac, use a VM, the container image, <code>qarm_exec.py</code> or
+  libqarm.</li>
+<li><strong>Hardware reach.</strong> IBM Quantum and QDMI devices.</li>
+</ul>
+<h2 id="in-progress">In progress</h2>
+<ul>
+<li>A QRMI backend for libqarm (IBM's Quantum Resource Management Interface, for HPC centres) is on the
+  <code>qrmi-backend</code> branch and not yet merged.</li>
+<li>Smaller oracles for small functions; pebbling to trade Toffolis for qubits.</li>
+<li>Optimization across more than two qubits in libqarm's device compiler.</li>
+</ul>
+<h2 id="not-claimed">Not claimed</h2>
+<ul>
+<li>No quantum speed-up for any example at its size.</li>
+<li>No result from physical quantum hardware is reported in this documentation.</li>
+<li>QISA is not an Arm architecture extension: packets are ordinary branches over data, and the name refers to the
+  AArch64 packet form.</li>
+</ul></article>
+    <nav class="pager"><a class="prev" href="../reference/benchmarks.html"><span class="lbl">Previous</span>Benchmarks</a><a class="next" href="../reference/releases.html"><span class="lbl">Next</span>Releases</a></nav>
+    <footer>Copyright 2026 Quantag IT Solutions GmbH · Apache License 2.0 ·
+      <a href="https://github.com/quantag/cpu-qpu/blob/main/docs/site/reference/status.md" target="_blank" rel="noopener">Source of this page</a></footer>
+  </main>
+  <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li><a href="#what-is-verified">What is verified</a></li><li><a href="#what-is-simulated">What is simulated</a></li><li><a href="#limits">Limits</a></li><li><a href="#in-progress">In progress</a></li><li><a href="#not-claimed">Not claimed</a></li></ul></nav>
+</div>
+<script>window.QDOCS_ROOT = "../";</script>
+<script src="../assets/search-index.js"></script>
+<script src="../assets/site.js"></script>
+</body>
+</html>

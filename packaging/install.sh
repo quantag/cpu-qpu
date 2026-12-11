@@ -11,9 +11,11 @@
 #                                     QArmAuto-llvmN.so when clang N and its llvm-config are here (else
 #                                     qarm-cc --auto builds it on first use from share/qarm/compiler)
 #   DIR/libexec/qarm/qemu-aarch64     with --bundle-qemu: that QEMU's qemu-aarch64 and qemu-x86_64
-#   DIR/include/qarm/                 qarm.h and the headers it includes
+#   DIR/lib/qarm/libqarm.so           libqarm as a shared library (include/qarm_lib.h), for other languages
+#   DIR/include/qarm/                 qarm.h and the headers it includes, qarm_lib.h
 #   DIR/share/qarm/                   qarm_exec.py and its modules, tools/qarm_oracle.py (the oracle helper),
-#                                     tools/qarm_patch.py, examples/, the conformance program
+#                                     tools/qarm_patch.py, examples/, the conformance program, bindings/ (Python,
+#                                     C#, Rust)
 #   DIR/share/doc/qarm/               the specification, the runtime guide, LICENSE, NOTICE
 #
 # --qemu-include: QEMU 10.1+'s include directory (qemu-plugin.h). Needs cmake, a C compiler and glib's headers.
@@ -50,7 +52,15 @@ for f in qarm-run qarm-cc; do
     chmod 755 "$prefix/bin/$f"
 done
 cp "$build/qemu/libqarm-qemu.so" "$build/minimal/libqarm-minimal.so" "$prefix/lib/qarm/"
-for h in qarm.h qarm_isa.h qarm_sv.h qarm_rt.h qarm_opt.h qarm.inc qarm_auto.h; do cp "$ROOT/include/$h" "$prefix/include/qarm/"; done
+for h in qarm.h qarm_isa.h qarm_sv.h qarm_rt.h qarm_opt.h qarm.inc qarm_auto.h qarm_lib.h; do cp "$ROOT/include/$h" "$prefix/include/qarm/"; done
+# libqarm as a shared library (include/qarm_lib.h), for programs in other languages, and their bindings
+cmake -S "$ROOT/runtime/libqarm" -B "$build/libqarm" -DCMAKE_BUILD_TYPE=Release -DQARM_EXAMPLES=OFF >/dev/null
+cmake --build "$build/libqarm" --parallel --target qarm_shared >/dev/null
+cp -P "$build/libqarm"/libqarm.so* "$build/libqarm"/libqarm*.dylib "$prefix/lib/qarm/" 2>/dev/null || true
+mkdir -p "$prefix/share/qarm/bindings"
+cp -R "$ROOT/bindings/python" "$ROOT/bindings/csharp" "$ROOT/bindings/rust" "$ROOT/bindings/core" "$ROOT/bindings/excel" "$ROOT/bindings/postgres" "$ROOT/bindings/README.md" "$prefix/share/qarm/bindings/"
+rm -rf "$prefix/share/qarm/bindings/python/__pycache__" "$prefix/share/qarm/bindings/csharp/bin" "$prefix/share/qarm/bindings/csharp/obj" \
+       "$prefix/share/qarm/bindings/rust/target" "$prefix/share/qarm/bindings/rust/Cargo.lock"
 mkdir -p "$prefix/share/qarm/compiler"
 cp "$ROOT/compiler/QArmAuto.cpp" "$ROOT/compiler/CMakeLists.txt" "$ROOT/compiler/qarm_auto.c" "$prefix/share/qarm/compiler/"
 if command -v clang >/dev/null 2>&1; then              # the pass, for this machine's clang, when its LLVM is here

@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QRAND: random numbers · QNative documentation</title>
+<meta name="description" content="Random numbers from 0 to 1. With the backend ibm or qdmi they are measured on a quantum computer.">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="top">
+  <button class="menu" aria-label="Menu" aria-expanded="false">&#9776;</button>
+  <a class="brand" href="../index.html">QNative <span>docs</span></a>
+  <div class="search"><input type="search" placeholder="Search the docs" aria-label="Search" autocomplete="off">
+    <div class="results" hidden></div></div>
+  <a class="gh" href="https://github.com/quantag/cpu-qpu" target="_blank" rel="noopener">GitHub</a>
+</header>
+<div class="layout">
+  <aside class="sidebar"><div class="nav-section"><div class="nav-title">Start</div><ul><li><a href="../index.html">Home</a></li><li><a href="../getting-started.html">Getting started</a></li><li><a href="../concepts.html">Concepts</a></li><li><a href="../playground.html">Playground</a></li></ul></div><div class="nav-section"><div class="nav-title">Quantum CPU</div><ul><li><a href="../quantum-cpu/running-binaries.html">Running binaries on the quantum CPU</a></li><li><a href="../quantum-cpu/machine.html">The machine</a></li><li><a href="../quantum-cpu/grover-shor.html">Grover and Shor with compiled C</a></li><li><a href="../quantum-cpu/qcpucc.html">__qcpu__ functions and qcpucc</a></li><li><a href="../quantum-cpu/export-and-search.html">Oracles for quantum programs</a></li><li><a href="../quantum-cpu/qcpu-run.html">On a real quantum computer</a></li><li><a href="../quantum-cpu/dll.html">QPU libraries</a></li></ul></div><div class="nav-section"><div class="nav-title">QISA</div><ul><li><a href="../qarm/overview.html">QISA overview</a></li><li><a href="../qarm/oracles.html">Oracle instructions</a></li><li><a href="../qarm/circuits.html">Circuits, random bytes and capabilities</a></li><li><a href="../qarm/dynamic-circuits.html">Dynamic circuits</a></li><li><a href="../qarm/vqe.html">VQE, QAOA and molecules</a></li><li><a href="../qarm/evolution.html">Time evolution</a></li><li><a href="../qarm/async.html">Asynchronous execution</a></li><li><a href="../qarm/auto.html">QArmAuto</a></li><li><a href="../qarm/patch.html">Patching built binaries</a></li><li><a href="../qarm/x86-64.html">QISA on x86-64</a></li><li><a href="../qarm/v1.html">QISA v1</a></li></ul></div><div class="nav-section"><div class="nav-title">Functions</div><ul><li><a href="../functions/overview.html">QNative functions</a></li><li><a href="../functions/language.html">Circuits and Hamiltonians</a></li><li><a href="../functions/qrand.html" class="active" aria-current="page">QRAND</a></li><li><a href="../functions/qcounts.html">QCOUNTS</a></li><li><a href="../functions/qenergy.html">QENERGY</a></li><li><a href="../functions/qvqe.html">QVQE</a></li><li><a href="../functions/qevolve.html">QEVOLVE</a></li><li><a href="../functions/qaoa.html">QAOA</a></li><li><a href="../functions/qnative.html">QNATIVE</a></li></ul></div><div class="nav-section"><div class="nav-title">Runtimes</div><ul><li><a href="../runtimes/overview.html">Runtimes</a></li><li><a href="../runtimes/qarm-run.html">qarm-run and qarm-cc</a></li><li><a href="../runtimes/qarm-exec.html">qarm_exec.py</a></li><li><a href="../runtimes/qemu.html">The QEMU plugin</a></li><li><a href="../runtimes/libqarm.html">libqarm</a></li><li><a href="../runtimes/excel.html">Excel add-in</a></li><li><a href="../runtimes/postgres.html">PostgreSQL extension</a></li><li><a href="../runtimes/webassembly.html">WebAssembly</a></li><li><a href="../runtimes/backends.html">Backends</a></li><li><a href="../runtimes/transpiler.html">The device compiler</a></li><li><a href="../runtimes/writing-a-runtime.html">Writing a QISA runtime</a></li></ul></div><div class="nav-section"><div class="nav-title">Reference</div><ul><li><a href="../reference/isa.html">QISA 1.4 reference</a></li><li><a href="../reference/c-api.html">C API</a></li><li><a href="../reference/cli.html">Command-line tools</a></li><li><a href="../reference/configuration.html">Configuration</a></li><li><a href="../reference/examples.html">Examples</a></li><li><a href="../reference/testing.html">Testing</a></li><li><a href="../reference/benchmarks.html">Benchmarks</a></li><li><a href="../reference/status.html">Status and limits</a></li><li><a href="../reference/releases.html">Releases</a></li><li><a href="../reference/prior-work.html">Prior work</a></li><li><a href="../reference/glossary.html">Glossary</a></li></ul></div></aside>
+  <main>
+    <article><h1 id="qrand-random-numbers">QRAND: random numbers</h1>
+<p>Random numbers from 0 to 1. With the backend <code>ibm</code> or <code>qdmi</code> they are measured on a quantum computer.</p>
+<pre><code>QRAND([rows], [columns], [backend])
+</code></pre>
+<h2 id="arguments">Arguments</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>argument</th>
+<th>what it is</th>
+<th>when left out</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>rows</code></td>
+<td>how many rows of numbers</td>
+<td>1</td>
+</tr>
+<tr>
+<td><code>columns</code></td>
+<td>how many columns</td>
+<td>1</td>
+</tr>
+<tr>
+<td><code>backend</code></td>
+<td>where the numbers come from: <code>exact</code>, <code>simulator</code>, <code>ibm</code> or <code>qdmi</code></td>
+<td><code>exact</code></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="result">Result</h2>
+<p><code>rows</code> × <code>columns</code> numbers. Each is at least 0 and less than 1, and is made from 53 random bits, which is all the
+precision a number of this kind has.</p>
+<ul>
+<li>On <code>exact</code> and <code>simulator</code> the numbers are pseudo-random: they come from this computer's generator.</li>
+<li>On <code>ibm</code> and <code>qdmi</code> the bits are measurements of qubits. One call is one job for all its numbers, so ask for
+  the numbers you need in one call.</li>
+<li>One call gives at most 4096 numbers.</li>
+</ul>
+<h2 id="on-each-platform">On each platform</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>platform</th>
+<th>the call</th>
+<th>the result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Excel</td>
+<td><code>=QRAND(rows, columns, backend)</code></td>
+<td>one cell, or <code>rows</code> × <code>columns</code> cells</td>
+</tr>
+<tr>
+<td>PostgreSQL</td>
+<td><code>qrand(backend)</code> and <code>qrand(n, backend)</code></td>
+<td>one number, or <code>n</code> rows of one number</td>
+</tr>
+<tr>
+<td>JavaScript</td>
+<td><code>q.QRAND(rows, columns, backend)</code></td>
+<td>a number, or an array of <code>rows</code> arrays</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="excel">Excel</h3>
+<pre><code>=QRAND()                        one number
+=QRAND(5, 3)                    5 rows and 3 columns of numbers
+=INT(QRAND() * 6) + 1           a die
+=QRAND(1, 1, &quot;ibm&quot;)             one number from measured qubits
+</code></pre>
+<h3 id="postgresql">PostgreSQL</h3>
+<p>SQL has rows and no columns, so the function has two forms: <code>qrand()</code> for one number and <code>qrand(n)</code> for <code>n</code> of
+them.</p>
+<pre><code class="language-sql">SELECT qrand();                          -- one number
+SELECT * FROM qrand(15);                 -- 15 numbers, a row for each
+SELECT floor(qrand() * 6) + 1;           -- a die
+SELECT * FROM qrand(16, 'ibm');          -- 16 numbers from measured qubits, in one job
+</code></pre>
+<p><code>qrand()</code> in a query runs for each row of the query. On <code>ibm</code> that would be a job for each row, and <code>qrand(n)</code>
+gets the same numbers with one job.</p>
+<h3 id="javascript">JavaScript</h3>
+<pre><code class="language-js">q.QRAND()                                // one number, such as 0.5206572654664843
+q.QRAND(5, 3)                            // an array of 5 rows, each an array of 3 numbers
+q.QRAND(3)                               // 3 rows of one number: [[0.53], [0.82], [0.11]], with other numbers
+Math.floor(q.QRAND() * 6) + 1            // a die
+</code></pre>
+<p>The module has the backends <code>exact</code> and <code>simulator</code>, so its numbers are pseudo-random.</p>
+<h2 id="what-can-go-wrong">What can go wrong</h2>
+<pre><code>QRAND: rows and columns, at most 4096 numbers
+backend &quot;cloud&quot;: exact, simulator, ibm or qdmi
+</code></pre></article>
+    <nav class="pager"><a class="prev" href="../functions/language.html"><span class="lbl">Previous</span>Circuits and Hamiltonians</a><a class="next" href="../functions/qcounts.html"><span class="lbl">Next</span>QCOUNTS: run a circuit</a></nav>
+    <footer>Copyright 2026 Quantag IT Solutions GmbH · Apache License 2.0 ·
+      <a href="https://github.com/quantag/cpu-qpu/blob/main/docs/site/functions/qrand.md" target="_blank" rel="noopener">Source of this page</a></footer>
+  </main>
+  <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li><a href="#arguments">Arguments</a></li><li><a href="#result">Result</a></li><li><a href="#on-each-platform">On each platform</a></li><li class="h3"><a href="#excel">Excel</a></li><li class="h3"><a href="#postgresql">PostgreSQL</a></li><li class="h3"><a href="#javascript">JavaScript</a></li><li><a href="#what-can-go-wrong">What can go wrong</a></li></ul></nav>
+</div>
+<script>window.QDOCS_ROOT = "../";</script>
+<script src="../assets/search-index.js"></script>
+<script src="../assets/site.js"></script>
+</body>
+</html>

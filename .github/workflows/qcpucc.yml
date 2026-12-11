@@ -24,8 +24,37 @@ jobs:
         run: |
           sudo apt-get update -q && sudo apt-get install -y -q clang llvm cmake libcurl4-openssl-dev
           if [ "$(uname -m)" = x86_64 ]; then sudo apt-get install -y -q gcc-aarch64-linux-gnu libc6-dev-arm64-cross qemu-user; fi
+          # PostgreSQL's server headers, for the version that is installed (test_postgres)
+          v=$(ls /usr/lib/postgresql 2>/dev/null | sort -n | tail -1)
+          if [ -n "$v" ]; then sudo apt-get install -y -q postgresql-server-dev-$v; else sudo apt-get install -y -q postgresql postgresql-server-dev-all; fi \
+            || echo "no PostgreSQL headers: test_postgres will say skipped"
       - name: Python packages
-        run: python -m pip install unicorn lief capstone numpy "qoracle @ git+https://github.com/quantag/qoracle.git"
+        run: python -m pip install unicorn lief capstone numpy openpyxl "qoracle @ git+https://github.com/quantag/qoracle.git"
+      - name: Qiskit (Windows; test_libqarm's ibm backend over WinHTTP against the mock of IBM's REST API)
+        if: runner.os == 'Windows'
+        run: python -m pip install qiskit qiskit-aer qiskit-ibm-runtime qiskit-qasm3-import
+      - name: Arm GNU Toolchain for AArch64 Linux (Windows; cached)
+        if: runner.os == 'Windows'
+        id: armgnu
+        uses: actions/cache@v5
+        with:
+          path: C:\arm-gnu
+          key: arm-gnu-14.2.rel1-mingw-w64-x86_64-aarch64-none-linux-gnu-1
+      - name: Download it
+        if: runner.os == 'Windows' && steps.armgnu.outputs.cache-hit != 'true'
+        shell: pwsh
+        run: |
+          $f = "arm-gnu-toolchain-14.2.rel1-mingw-w64-x86_64-aarch64-none-linux-gnu"
+          Invoke-WebRequest -Uri "https://developer.arm.com/-/media/Files/downloads/gnu/14.2.rel1/binrel/$f.zip" -OutFile "$env:RUNNER_TEMP\arm.zip"
+          New-Item -ItemType Directory -Force C:\arm-gnu | Out-Null
+          tar -xf "$env:RUNNER_TEMP\arm.zip" -C C:\arm-gnu
+      - name: The toolchain on PATH (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $bin = (Get-ChildItem C:\arm-gnu -Recurse -Filter aarch64-none-linux-gnu-gcc.exe | Select-Object -First 1).DirectoryName
+          Add-Content $env:GITHUB_PATH $bin
+          & "$bin\aarch64-none-linux-gnu-gcc.exe" --version | Select-Object -First 1
       - name: Tool versions
         shell: bash
         run: |
@@ -71,15 +100,64 @@ jobs:
         run: python -m tests.test_qarm_vqe
       - name: test_libqarm (the native runtime; its ibm backend against a mock of IBM's API in the job below)
         run: python -m tests.test_libqarm
+      - name: test_libqarm_shared (libqarm as a shared library; C, Python, C# and Rust against it)
+        run: python -m tests.test_libqarm_shared
+      - name: test_excel_xll (the Excel add-in under a stand-in for Excel; its demo workbook's formulas)
+        run: python -m tests.test_excel_xll
+      - name: test_postgres (the PostgreSQL extension on a real server; the same numbers as the Excel add-in)
+        if: runner.os == 'Linux'
+        run: QNATIVE_PG_INSTALL=1 python -m tests.test_postgres
       - name: test_qarm_molecule (QGRAD, L-BFGS, LiH; the generator and Aer in the job below)
         run: python -m tests.test_qarm_molecule
-      - name: test_qdmi (libqarm's qdmi backend through QDMI's example driver; skipped on Windows)
+      - name: test_qdmi (libqarm's qdmi backend through QDMI's example driver; .dll and .exe on Windows)
         run: python -m tests.test_qdmi
       - name: libqarm with CMake
         shell: bash
         run: |
-          cmake -S runtime/libqarm -B build/libqarm
+          cmake -S runtime/libqarm -B build/libqarm | tee cmake.txt
           cmake --build build/libqarm --config Release
+      - name: libqarm on Windows - WinHTTP and OpenMP with MSVC (/openmp:llvm); h2_vqe runs on 4 threads
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          if (-not (Select-String -Path cmake.txt -Pattern "ibm backend over WinHTTP" -Quiet)) { throw "no WinHTTP" }
+          if (-not (Select-String -Path cmake.txt -Pattern "MSVC /openmp:llvm\): the state vector runs on all cores" -Quiet)) { throw "no OpenMP with MSVC" }
+          $env:OMP_NUM_THREADS = "4"
+          .\build\libqarm\Release\h2_vqe.exe
+          if ($LASTEXITCODE) { throw "h2_vqe failed" }
+      - name: Windows - QPU libraries (test_dll), the C programs on all four architectures, RISC-V and random programs
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          python -m tests.test_dll
+          python -m tests.test_c_programs clang
+          python -m tests.test_c_programs clang riscv64
+          python -m tests.test_c_programs clang x86_64
+          python -m tests.test_riscv 40 7 8,12,16
+          python -m tests.test_fuzz 40 7 8,12,16
+      - name: Windows - examples/dll with build.ps1
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          examples\dll\build.ps1 -Run | Tee-Object out.txt
+          if ($LASTEXITCODE) { throw "build.ps1 failed" }
+          if (-not (Select-String -Path out.txt -Pattern "primes below 30  : 2 3 5 7 11 13 17 19 23 29" -SimpleMatch -Quiet)) { throw "wrong output" }
+  postgres-windows:
+    # the PostgreSQL extension on Windows: built with Visual Studio for the PostgreSQL this machine has, installed,
+    # CREATE EXTENSION on a server of the test's own, every function; the ibm backend over WinHTTP from the server
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Python packages (the stand-in for IBM's REST API needs Qiskit)
+        run: python -m pip install numpy openpyxl qiskit qiskit-aer qiskit-ibm-runtime qiskit-qasm3-import
+      - name: test_postgres (the PostgreSQL extension on a real server; the same numbers as the Excel add-in)
+        run: python -m tests.test_postgres
+        env:
+          QNATIVE_PG_INSTALL: "1"
   export:
     # the exported circuits in Qiskit and in CUDA-Q itself
     runs-on: ubuntu-latest
@@ -102,6 +180,10 @@ jobs:
         run: python -m tests.test_qarm_vqe
       - name: test_libqarm with the mock of IBM's REST API
         run: python -m tests.test_libqarm
+      - name: test_js (libqarm.wasm rebuilt with wasi-sdk equals the committed one; the JavaScript binding in Node.js)
+        run: python -m tests.test_js
+      - name: test_docs_functions (the pages of the QNative functions against the core; their JavaScript examples run)
+        run: python -m tests.test_docs_functions
       - name: test_qarm_molecule with PySCF and Aer
         run: python -m tests.test_qarm_molecule
       - name: QEMU 10.2.4 with plugins (cached)

@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Configuration · QNative documentation</title>
+<meta name="description" content="One file format configures every tool: the quantum CPU (cpu_qpu.py, grover.py, shor.py, qcpu_run.py), the Python runtime qarm_exec.py, libqarm and the QEMU plugin. Copy config.example.json to config.j">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="top">
+  <button class="menu" aria-label="Menu" aria-expanded="false">&#9776;</button>
+  <a class="brand" href="../index.html">QNative <span>docs</span></a>
+  <div class="search"><input type="search" placeholder="Search the docs" aria-label="Search" autocomplete="off">
+    <div class="results" hidden></div></div>
+  <a class="gh" href="https://github.com/quantag/cpu-qpu" target="_blank" rel="noopener">GitHub</a>
+</header>
+<div class="layout">
+  <aside class="sidebar"><div class="nav-section"><div class="nav-title">Start</div><ul><li><a href="../index.html">Home</a></li><li><a href="../getting-started.html">Getting started</a></li><li><a href="../concepts.html">Concepts</a></li><li><a href="../playground.html">Playground</a></li></ul></div><div class="nav-section"><div class="nav-title">Quantum CPU</div><ul><li><a href="../quantum-cpu/running-binaries.html">Running binaries on the quantum CPU</a></li><li><a href="../quantum-cpu/machine.html">The machine</a></li><li><a href="../quantum-cpu/grover-shor.html">Grover and Shor with compiled C</a></li><li><a href="../quantum-cpu/qcpucc.html">__qcpu__ functions and qcpucc</a></li><li><a href="../quantum-cpu/export-and-search.html">Oracles for quantum programs</a></li><li><a href="../quantum-cpu/qcpu-run.html">On a real quantum computer</a></li><li><a href="../quantum-cpu/dll.html">QPU libraries</a></li></ul></div><div class="nav-section"><div class="nav-title">QISA</div><ul><li><a href="../qarm/overview.html">QISA overview</a></li><li><a href="../qarm/oracles.html">Oracle instructions</a></li><li><a href="../qarm/circuits.html">Circuits, random bytes and capabilities</a></li><li><a href="../qarm/dynamic-circuits.html">Dynamic circuits</a></li><li><a href="../qarm/vqe.html">VQE, QAOA and molecules</a></li><li><a href="../qarm/evolution.html">Time evolution</a></li><li><a href="../qarm/async.html">Asynchronous execution</a></li><li><a href="../qarm/auto.html">QArmAuto</a></li><li><a href="../qarm/patch.html">Patching built binaries</a></li><li><a href="../qarm/x86-64.html">QISA on x86-64</a></li><li><a href="../qarm/v1.html">QISA v1</a></li></ul></div><div class="nav-section"><div class="nav-title">Functions</div><ul><li><a href="../functions/overview.html">QNative functions</a></li><li><a href="../functions/language.html">Circuits and Hamiltonians</a></li><li><a href="../functions/qrand.html">QRAND</a></li><li><a href="../functions/qcounts.html">QCOUNTS</a></li><li><a href="../functions/qenergy.html">QENERGY</a></li><li><a href="../functions/qvqe.html">QVQE</a></li><li><a href="../functions/qevolve.html">QEVOLVE</a></li><li><a href="../functions/qaoa.html">QAOA</a></li><li><a href="../functions/qnative.html">QNATIVE</a></li></ul></div><div class="nav-section"><div class="nav-title">Runtimes</div><ul><li><a href="../runtimes/overview.html">Runtimes</a></li><li><a href="../runtimes/qarm-run.html">qarm-run and qarm-cc</a></li><li><a href="../runtimes/qarm-exec.html">qarm_exec.py</a></li><li><a href="../runtimes/qemu.html">The QEMU plugin</a></li><li><a href="../runtimes/libqarm.html">libqarm</a></li><li><a href="../runtimes/excel.html">Excel add-in</a></li><li><a href="../runtimes/postgres.html">PostgreSQL extension</a></li><li><a href="../runtimes/webassembly.html">WebAssembly</a></li><li><a href="../runtimes/backends.html">Backends</a></li><li><a href="../runtimes/transpiler.html">The device compiler</a></li><li><a href="../runtimes/writing-a-runtime.html">Writing a QISA runtime</a></li></ul></div><div class="nav-section"><div class="nav-title">Reference</div><ul><li><a href="../reference/isa.html">QISA 1.4 reference</a></li><li><a href="../reference/c-api.html">C API</a></li><li><a href="../reference/cli.html">Command-line tools</a></li><li><a href="../reference/configuration.html" class="active" aria-current="page">Configuration</a></li><li><a href="../reference/examples.html">Examples</a></li><li><a href="../reference/testing.html">Testing</a></li><li><a href="../reference/benchmarks.html">Benchmarks</a></li><li><a href="../reference/status.html">Status and limits</a></li><li><a href="../reference/releases.html">Releases</a></li><li><a href="../reference/prior-work.html">Prior work</a></li><li><a href="../reference/glossary.html">Glossary</a></li></ul></div></aside>
+  <main>
+    <article><h1 id="configuration">Configuration</h1>
+<h2 id="configjson"><code>config.json</code></h2>
+<p>One file format configures every tool: the quantum CPU (<code>cpu_qpu.py</code>, <code>grover.py</code>, <code>shor.py</code>, <code>qcpu_run.py</code>), the
+Python runtime <code>qarm_exec.py</code>, libqarm and the QEMU plugin. Copy <code>config.example.json</code> to <code>config.json</code>:</p>
+<pre><code class="language-json">{
+  &quot;backend&quot;: &quot;ibm&quot;,
+  &quot;mode&quot;: &quot;sampler&quot;,
+  &quot;shots&quot;: 1024,
+  &quot;options&quot;: {
+    &quot;ibm_token&quot;: &quot;your IBM Quantum API key&quot;,
+    &quot;instance&quot;: &quot;your instance (CRN or name)&quot;,
+    &quot;device&quot;: &quot;ibm_aachen&quot;
+  }
+}
+</code></pre>
+<p><code>config.json</code> holds a personal token: it is listed in <code>.gitignore</code>, and must never be committed. A token can also be
+read from the environment: <code>"ibm_token": "env:IBM_TOKEN"</code>.</p>
+<p><strong>When it is read.</strong> The quantum-CPU tools read the repository's <code>config.json</code> by default. The QISA runtimes read
+a config only when one is given (<code>qarm_exec.py --qpu</code> or <code>--config</code>, <code>qarm-run -c</code>, <code>config=</code> for the plugin,
+<code>QARM_CONFIG</code> for libqarm), so no QISA run spends QPU time unless asked.</p>
+<h3 id="common-keys">Common keys</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>backend</code></td>
+<td><code>simulator</code>: exact simulation. <code>aer</code>: Qiskit Aer, sampled. <code>ibm</code>: IBM Quantum hardware. <code>preview</code>: the noise model of an IBM device (<code>qcpu_run.py</code>, <code>qarm_exec.py</code>). <code>qdmi</code>: a QDMI device (libqarm). <code>cudaq</code>: CUDA-Q (<code>qarm_exec.py</code>). libqarm also takes <code>exact</code></td>
+</tr>
+<tr>
+<td><code>mode</code></td>
+<td>the Qiskit Runtime primitive: <code>sampler</code></td>
+</tr>
+<tr>
+<td><code>shots</code></td>
+<td>measurements per run (default 1024)</td>
+</tr>
+<tr>
+<td><code>options</code></td>
+<td>settings of the chosen backend, below</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="backend-options">Backend options</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Backend</th>
+<th>Option</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ibm</code></td>
+<td><code>ibm_token</code></td>
+<td>API key, or <code>env:VAR</code></td>
+</tr>
+<tr>
+<td></td>
+<td><code>instance</code></td>
+<td>the instance, by CRN or name</td>
+</tr>
+<tr>
+<td></td>
+<td><code>device</code></td>
+<td>a device name, or <code>least_busy</code></td>
+</tr>
+<tr>
+<td></td>
+<td><code>channel</code></td>
+<td>default <code>ibm_quantum_platform</code></td>
+</tr>
+<tr>
+<td></td>
+<td><code>optimization_level</code></td>
+<td>Qiskit's transpiler level (default 1)</td>
+</tr>
+<tr>
+<td></td>
+<td><code>readout_mitigation</code></td>
+<td>readout correction in the same job (default <code>true</code>; QISA)</td>
+</tr>
+<tr>
+<td></td>
+<td><code>poll_seconds</code></td>
+<td>how often a job is polled (default 5; libqarm)</td>
+</tr>
+<tr>
+<td><code>aer</code></td>
+<td><code>method</code></td>
+<td>default <code>matrix_product_state</code></td>
+</tr>
+<tr>
+<td><code>preview</code></td>
+<td><code>device</code></td>
+<td><code>fez</code>, <code>torino</code>, ...</td>
+</tr>
+<tr>
+<td><code>cudaq</code></td>
+<td><code>target</code></td>
+<td>a CUDA-Q target, e.g. <code>nvidia</code></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="qdmi"><code>qdmi</code></h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>driver</code></td>
+<td>the QDMI driver library (required)</td>
+</tr>
+<tr>
+<td><code>device</code></td>
+<td>the device's name or ID; needed when the session has more than one</td>
+</tr>
+<tr>
+<td><code>token</code></td>
+<td><code>QDMI_SESSION_PARAMETER_TOKEN</code>, or <code>env:VAR</code></td>
+</tr>
+<tr>
+<td><code>format</code></td>
+<td><code>qasm3</code> or <code>qasm2</code>, when the device takes both (default <code>qasm3</code>)</td>
+</tr>
+<tr>
+<td><code>bit_order</code></td>
+<td>how a shot's string lists the classical bits: <code>msb_first</code> (default) or <code>lsb_first</code></td>
+</tr>
+<tr>
+<td><code>hardware</code></td>
+<td><code>true</code> when the device is quantum hardware: <code>QCAPS</code> reports it and <code>QRAND</code> vouches for its bytes</td>
+</tr>
+<tr>
+<td><code>poll_seconds</code>, <code>readout_mitigation</code></td>
+<td>as for <code>ibm</code></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="quantum-cpu-keys">Quantum-CPU keys</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>arch</code></td>
+<td>architecture for <code>.c</code> input and raw binaries when <code>--arch</code> is not given: <code>arm64</code> (default), <code>riscv64</code>, <code>riscv32</code>, <code>x86_64</code></td>
+</tr>
+<tr>
+<td><code>register_width</code></td>
+<td>W, bits per register (8 to 16); <code>auto</code> = the smallest W that holds the code and data addresses</td>
+</tr>
+<tr>
+<td><code>registers</code></td>
+<td><code>auto</code> = only registers the code uses; <code>all</code> = X0..X30; or a list</td>
+</tr>
+<tr>
+<td><code>memory_words</code></td>
+<td>data memory in 4-byte cells; <code>auto</code> = enough for the output log, data, user cells and stack</td>
+</tr>
+<tr>
+<td><code>max_steps</code></td>
+<td>machine cycles in the circuit; <code>auto</code> = what the CPU reference needed</td>
+</tr>
+<tr>
+<td><code>isa</code></td>
+<td><code>full</code> = every supported instruction class; <code>auto</code> = only the classes the program uses</td>
+</tr>
+<tr>
+<td><code>memory_select</code></td>
+<td><code>tree</code> (default): one binary decoder per address; <code>comparator</code>: one comparator per slot. x86-64 has only <code>tree</code></td>
+</tr>
+<tr>
+<td><code>compiler</code></td>
+<td>for <code>.c</code> input: <code>auto</code>, <code>clang</code>, <code>gcc</code>, or a command</td>
+</tr>
+<tr>
+<td><code>cflags</code></td>
+<td>default <code>["-O1", "-fno-stack-protector"]</code></td>
+</tr>
+<tr>
+<td><code>output_records</code></td>
+<td>how many <code>printf</code>/<code>puts</code>/<code>putchar</code> calls the output log keeps (default 32)</td>
+</tr>
+<tr>
+<td><code>stack_bytes</code></td>
+<td>stack reserved at the top of data memory (default 256)</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="environment-variables">Environment variables</h2>
+<h3 id="qisa">QISA</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Read by</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>QARM_CONFIG</code></td>
+<td>libqarm, the QEMU plugin</td>
+<td>config file</td>
+</tr>
+<tr>
+<td><code>QARM_BACKEND</code></td>
+<td>libqarm, the QEMU plugin</td>
+<td>overrides <code>"backend"</code></td>
+</tr>
+<tr>
+<td><code>QARM_SEED</code></td>
+<td>libqarm</td>
+<td>repeatable <code>simulator</code> runs</td>
+</tr>
+<tr>
+<td><code>QARM_SV_CACHE_MB</code></td>
+<td><code>qarm_sv.h</code></td>
+<td>memory for kept Hamiltonian factors (default 1024)</td>
+</tr>
+<tr>
+<td><code>OMP_NUM_THREADS</code></td>
+<td><code>qarm_sv.h</code> with OpenMP</td>
+<td>threads</td>
+</tr>
+<tr>
+<td><code>QARM_ORACLE_CACHE</code></td>
+<td><code>qarm_exec.py</code></td>
+<td>directory that keeps built oracles across runs</td>
+</tr>
+<tr>
+<td><code>QCPU_SEED</code></td>
+<td><code>qarm_exec.py</code></td>
+<td>repeatable measurements</td>
+</tr>
+<tr>
+<td><code>QARM_QEMU_DIR</code>, <code>QARM_PLUGIN</code>, <code>QARM_PYTHON</code>, <code>QEMU_LD_PREFIX</code></td>
+<td><code>qarm-run</code></td>
+<td>QEMU, plugin, Python, guest libraries</td>
+</tr>
+<tr>
+<td><code>QARM_CC</code>, <code>QARM_CLANG</code>, <code>QARM_AUTO_PLUGIN</code></td>
+<td><code>qarm-cc</code></td>
+<td>compilers, QArmAuto plugin</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="quantum-cpu-programs-built-with-qcpucc">Quantum CPU (programs built with qcpucc)</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Values</th>
+<th>Default</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>QCPU_MODE</code></td>
+<td><code>qcpu</code>, <code>qoracle</code>, <code>native</code></td>
+<td>the built mode (the first if both)</td>
+</tr>
+<tr>
+<td><code>QCPU_VERIFY</code></td>
+<td><code>1</code>: compare every call with the native body; <code>0</code>: do not</td>
+<td><code>1</code></td>
+</tr>
+<tr>
+<td><code>QCPU_EXACT</code></td>
+<td><code>1</code>: a call needs a guarantee; <code>0</code>: unchecked results allowed</td>
+<td><code>1</code></td>
+</tr>
+<tr>
+<td><code>QCPU_ON_FAIL</code></td>
+<td><code>abort</code>, <code>native</code>, <code>status</code></td>
+<td><code>abort</code></td>
+</tr>
+<tr>
+<td><code>QCPU_SEED</code></td>
+<td>an integer: repeatable runs</td>
+<td></td>
+</tr>
+<tr>
+<td><code>QCPU_BACKEND</code></td>
+<td><code>native</code>: the older name of <code>QCPU_MODE=native</code></td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<p>See <a href="../quantum-cpu/qcpucc.html#settings">qcpucc</a>.</p></article>
+    <nav class="pager"><a class="prev" href="../reference/cli.html"><span class="lbl">Previous</span>Command-line tools</a><a class="next" href="../reference/examples.html"><span class="lbl">Next</span>Examples</a></nav>
+    <footer>Copyright 2026 Quantag IT Solutions GmbH · Apache License 2.0 ·
+      <a href="https://github.com/quantag/cpu-qpu/blob/main/docs/site/reference/configuration.md" target="_blank" rel="noopener">Source of this page</a></footer>
+  </main>
+  <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li><a href="#configjson">config.json</a></li><li class="h3"><a href="#common-keys">Common keys</a></li><li class="h3"><a href="#backend-options">Backend options</a></li><li class="h3"><a href="#qdmi">qdmi</a></li><li class="h3"><a href="#quantum-cpu-keys">Quantum-CPU keys</a></li><li><a href="#environment-variables">Environment variables</a></li><li class="h3"><a href="#qisa">QISA</a></li><li class="h3"><a href="#quantum-cpu-programs-built-with-qcpucc">Quantum CPU (programs built with qcpucc)</a></li></ul></nav>
+</div>
+<script>window.QDOCS_ROOT = "../";</script>
+<script src="../assets/search-index.js"></script>
+<script src="../assets/site.js"></script>
+</body>
+</html>

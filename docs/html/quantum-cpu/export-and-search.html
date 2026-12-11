@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Oracles for quantum programs: --qcpu-export and qcpu_search() · QNative documentation</title>
+<meta name="description" content="A __qcpu__ function built in qoracle mode is a clean reversible circuit of the C function alone. That is exactly what a quantum algorithm needs as an oracle: a classical function applied to all inputs">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="top">
+  <button class="menu" aria-label="Menu" aria-expanded="false">&#9776;</button>
+  <a class="brand" href="../index.html">QNative <span>docs</span></a>
+  <div class="search"><input type="search" placeholder="Search the docs" aria-label="Search" autocomplete="off">
+    <div class="results" hidden></div></div>
+  <a class="gh" href="https://github.com/quantag/cpu-qpu" target="_blank" rel="noopener">GitHub</a>
+</header>
+<div class="layout">
+  <aside class="sidebar"><div class="nav-section"><div class="nav-title">Start</div><ul><li><a href="../index.html">Home</a></li><li><a href="../getting-started.html">Getting started</a></li><li><a href="../concepts.html">Concepts</a></li><li><a href="../playground.html">Playground</a></li></ul></div><div class="nav-section"><div class="nav-title">Quantum CPU</div><ul><li><a href="../quantum-cpu/running-binaries.html">Running binaries on the quantum CPU</a></li><li><a href="../quantum-cpu/machine.html">The machine</a></li><li><a href="../quantum-cpu/grover-shor.html">Grover and Shor with compiled C</a></li><li><a href="../quantum-cpu/qcpucc.html">__qcpu__ functions and qcpucc</a></li><li><a href="../quantum-cpu/export-and-search.html" class="active" aria-current="page">Oracles for quantum programs</a></li><li><a href="../quantum-cpu/qcpu-run.html">On a real quantum computer</a></li><li><a href="../quantum-cpu/dll.html">QPU libraries</a></li></ul></div><div class="nav-section"><div class="nav-title">QISA</div><ul><li><a href="../qarm/overview.html">QISA overview</a></li><li><a href="../qarm/oracles.html">Oracle instructions</a></li><li><a href="../qarm/circuits.html">Circuits, random bytes and capabilities</a></li><li><a href="../qarm/dynamic-circuits.html">Dynamic circuits</a></li><li><a href="../qarm/vqe.html">VQE, QAOA and molecules</a></li><li><a href="../qarm/evolution.html">Time evolution</a></li><li><a href="../qarm/async.html">Asynchronous execution</a></li><li><a href="../qarm/auto.html">QArmAuto</a></li><li><a href="../qarm/patch.html">Patching built binaries</a></li><li><a href="../qarm/x86-64.html">QISA on x86-64</a></li><li><a href="../qarm/v1.html">QISA v1</a></li></ul></div><div class="nav-section"><div class="nav-title">Functions</div><ul><li><a href="../functions/overview.html">QNative functions</a></li><li><a href="../functions/language.html">Circuits and Hamiltonians</a></li><li><a href="../functions/qrand.html">QRAND</a></li><li><a href="../functions/qcounts.html">QCOUNTS</a></li><li><a href="../functions/qenergy.html">QENERGY</a></li><li><a href="../functions/qvqe.html">QVQE</a></li><li><a href="../functions/qevolve.html">QEVOLVE</a></li><li><a href="../functions/qaoa.html">QAOA</a></li><li><a href="../functions/qnative.html">QNATIVE</a></li></ul></div><div class="nav-section"><div class="nav-title">Runtimes</div><ul><li><a href="../runtimes/overview.html">Runtimes</a></li><li><a href="../runtimes/qarm-run.html">qarm-run and qarm-cc</a></li><li><a href="../runtimes/qarm-exec.html">qarm_exec.py</a></li><li><a href="../runtimes/qemu.html">The QEMU plugin</a></li><li><a href="../runtimes/libqarm.html">libqarm</a></li><li><a href="../runtimes/excel.html">Excel add-in</a></li><li><a href="../runtimes/postgres.html">PostgreSQL extension</a></li><li><a href="../runtimes/webassembly.html">WebAssembly</a></li><li><a href="../runtimes/backends.html">Backends</a></li><li><a href="../runtimes/transpiler.html">The device compiler</a></li><li><a href="../runtimes/writing-a-runtime.html">Writing a QISA runtime</a></li></ul></div><div class="nav-section"><div class="nav-title">Reference</div><ul><li><a href="../reference/isa.html">QISA 1.4 reference</a></li><li><a href="../reference/c-api.html">C API</a></li><li><a href="../reference/cli.html">Command-line tools</a></li><li><a href="../reference/configuration.html">Configuration</a></li><li><a href="../reference/examples.html">Examples</a></li><li><a href="../reference/testing.html">Testing</a></li><li><a href="../reference/benchmarks.html">Benchmarks</a></li><li><a href="../reference/status.html">Status and limits</a></li><li><a href="../reference/releases.html">Releases</a></li><li><a href="../reference/prior-work.html">Prior work</a></li><li><a href="../reference/glossary.html">Glossary</a></li></ul></div></aside>
+  <main>
+    <article><h1 id="oracles-for-quantum-programs---qcpu-export-and-qcpu_search">Oracles for quantum programs: <code>--qcpu-export</code> and <code>qcpu_search()</code></h1>
+<p>A <code>__qcpu__</code> function built in <code>qoracle</code> mode is a clean reversible circuit of the C function alone. That is
+exactly what a quantum algorithm needs as an <em>oracle</em>: a classical function applied to all inputs at once in
+superposition. There are two ways to use it.</p>
+<h2 id="exporting-circuits---qcpu-export">Exporting circuits: <code>--qcpu-export</code></h2>
+<p><code>--qcpu-export DIR</code> writes each qoracle circuit for other quantum toolkits:</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>File</th>
+<th>For</th>
+<th>Contents</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>f.qasm</code></td>
+<td>Qiskit (<code>qiskit.qasm3.load</code>), other OpenQASM 3 tools</td>
+<td>the compute oracle |x⟩|y⟩|0⟩ → |x⟩|y ⊕ f(x)⟩|0⟩</td>
+</tr>
+<tr>
+<td><code>f_phase.qasm</code></td>
+<td>Grover's search</td>
+<td>for a one-bit result, the phase oracle |x⟩|0⟩ → (−1)^f(x) |x⟩|0⟩</td>
+</tr>
+<tr>
+<td><code>f_cudaq.py</code></td>
+<td>CUDA-Q (Python)</td>
+<td>the same circuits as <code>@cudaq.kernel</code> functions <code>f_oracle(q)</code> and <code>f_phase(q)</code></td>
+</tr>
+<tr>
+<td><code>f.cudaq.h</code></td>
+<td>CUDA-Q (C++)</td>
+<td>the same as <code>__qpu__</code> functions, for <code>nvq++</code></td>
+</tr>
+<tr>
+<td><code>f.json</code></td>
+<td>any</td>
+<td>which qubits hold each argument, the result and the work; gate counts</td>
+</tr>
+</tbody>
+</table></div>
+<p>Every file holds the circuit embedded in the program, checked against the function's machine code. The work
+qubits start and end in 0, so the oracle can be used coherently. With CMake:
+<code>add_qcpu_executable(... QCPU_MODE qoracle QCPU_EXPORT oracle)</code>.</p>
+<pre><code class="language-c">__qcpu__ int QCPU_RESULT_BITS(1) is_five(unsigned QCPU_BITS(4) x) { return x == 5; }
+</code></pre>
+<pre><code class="language-bash">python3 qcpucc.py --qcpu-mode qoracle --qcpu-export oracle is_five.c -o is_five
+</code></pre>
+<pre><code class="language-python">import cudaq
+from is_five_cudaq import is_five_phase      # written by qcpucc --qcpu-export
+
+@cudaq.kernel
+def grover(iterations: int):
+    q = cudaq.qvector(18)                     # 4 for x, 14 work qubits (IS_FIVE_PHASE_QUBITS)
+    for b in range(4): h(q[b])
+    for _ in range(iterations):
+        is_five_phase(q)                      # the C function as the oracle
+        for b in range(4): h(q[b]); x(q[b])   # diffusion
+        z.ctrl(q[0], q[1], q[2], q[3])
+        for b in range(4): x(q[b]); h(q[b])
+    for b in range(4): mz(q[b])
+
+cudaq.sample(grover, 3)    # about 96% of the shots: '1010' (q[0] first), x = 5
+</code></pre>
+<p>Run it from a <code>.py</code> file or Jupyter: <code>@cudaq.kernel</code> reads the kernel's source.</p>
+<p><strong>The Code Breaker solver from the exported file.</strong> <code>examples/codebreaker/grover_solver.py
+oracle/consistent_phase.qasm</code> reads the 1,044-qubit phase oracle and finds the secret with probability 0.9999 in
+12 oracle calls. 1,044 qubits is far beyond a state-vector simulator, but Grover puts only the 8 qubits of the
+secret in superposition, so the script runs it exactly on 256 amplitudes.</p>
+<p><strong>What is checked</strong> (<code>tests/test_qcpu_export.py</code>, in CI):</p>
+<ul>
+<li>the exported compute oracles give the C function's result for every input;</li>
+<li>Qiskit loads every file;</li>
+<li>in CUDA-Q 0.17 the exported Python kernels run, are right for every input, and Grover with the phase oracle
+  finds the marked value;</li>
+<li>the C++ header type-checks against CUDA-Q's own <code>cudaq.h</code> (running it needs <code>nvq++</code>, not part of the pip
+  package, and has not been tried);</li>
+<li>the Code Breaker solver finds BYRG.</li>
+</ul>
+<h2 id="quantum-search-from-c-qcpu_search">Quantum search from C: <code>qcpu_search()</code></h2>
+<p>A C program can run Grover's search itself. <code>qcpu_search(f, bits, &amp;x)</code> looks for an x with f(x) = 1, where <code>f</code> is a
+<code>__qcpu__</code> predicate with one argument of <code>QCPU_BITS(bits)</code> and <code>QCPU_RESULT_BITS(1)</code>. Built with
+<code>--qcpu-mode qoracle</code>, it is Grover's search with f's phase oracle in the simulator built into the program. Any
+answer is checked with an ordinary call of <code>f</code> before it is returned.</p>
+<pre><code class="language-c">/* examples/codebreaker/solver.c: does a secret fit the answers of the game so far? */
+__qcpu__ int QCPU_RESULT_BITS(1) consistent(int QCPU_BITS(8) secret)
+{
+    return answer(RRGG, secret) == 1 * 8 + 1 &amp;&amp; answer(RGBY, secret) == 0 * 8 + 4 &amp;&amp; answer(YRGB, secret) == 0 * 8 + 4;
+}
+
+int main(void)
+{
+    int secret;
+    if (qcpu_search(consistent, 8, &amp;secret))
+        printf(&quot;the secret code: ...&quot;, ...);
+}
+</code></pre>
+<pre><code>$ python3 qcpucc.py --qcpu-mode qoracle examples/codebreaker/solver.c -o solver
+qcpucc:   consistent: qoracle circuit, 1045 qubits (8 in, 1 out), 4255 gates (1074 Toffoli); checked on all 256 inputs
+qcpucc:   consistent: phase oracle for qcpu_search(), 1044 qubits, 4255 gates
+$ ./solver
+the game so far: RRGG black 1 white 1, RGBY black 0 white 4, YRGB black 0 white 4
+the secret code: BYRG
+[Grover's search: 6 oracle call(s) in 9 round(s) over 256 inputs; consistent(78) = 1 checked]
+</code></pre>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Build or setting</th>
+<th>How <code>qcpu_search</code> searches</th>
+<th>Calls of <code>consistent</code> for this game</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--qcpu-mode qoracle</code></td>
+<td>Grover's search with the phase oracle</td>
+<td>23.9 on average (40 runs: oracle calls plus checks), at most 61</td>
+</tr>
+<tr>
+<td><code>QCPU_MODE=native</code>, <code>--qcpu-mode qcpu</code>, or a plain C compiler</td>
+<td>a classical search, every code in turn</td>
+<td>79 here; 128.5 on average for one code in 256</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>Unknown number of solutions.</strong> This is the randomized form of Grover's search (Boyer, Brassard, Høyer and
+  Tapp, 1998): rounds with a random, growing number of iterations, each ending in a checked measurement.</li>
+<li><strong>Several solutions:</strong> any one is returned. <strong>None:</strong> <code>qcpu_search</code> returns 0 after about 4.5·√N oracle calls.</li>
+<li><strong>Repeatable runs:</strong> <code>QCPU_SEED=n</code>.</li>
+<li><strong>Report:</strong> <code>qcpu_last_call(&amp;info)</code> gives <code>info.mode</code> (<code>"grover"</code> or <code>"classical"</code>), the oracle calls in
+  <code>info.cycles</code>, and a message.</li>
+</ul>
+<p><strong>How the simulation works.</strong> Between oracle calls only the 8 qubits of the argument are in superposition, so the
+state is 256 amplitudes, updated exactly. To get the oracle's effect, the simulator runs its 4,255 gates on each
+of the 256 basis inputs once, which a simulator cannot avoid; a quantum computer would apply them to all inputs
+at once. Up to 24 bits.</p>
+<p><code>tests/test_qcpu_search.py</code> covers it.</p></article>
+    <nav class="pager"><a class="prev" href="../quantum-cpu/qcpucc.html"><span class="lbl">Previous</span>__qcpu__ functions and qcpucc</a><a class="next" href="../quantum-cpu/qcpu-run.html"><span class="lbl">Next</span>On a real quantum computer: qcpu_run.py</a></nav>
+    <footer>Copyright 2026 Quantag IT Solutions GmbH · Apache License 2.0 ·
+      <a href="https://github.com/quantag/cpu-qpu/blob/main/docs/site/quantum-cpu/export-and-search.md" target="_blank" rel="noopener">Source of this page</a></footer>
+  </main>
+  <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li><a href="#exporting-circuits---qcpu-export">Exporting circuits: --qcpu-export</a></li><li><a href="#quantum-search-from-c-qcpu_search">Quantum search from C: qcpu_search()</a></li></ul></nav>
+</div>
+<script>window.QDOCS_ROOT = "../";</script>
+<script src="../assets/search-index.js"></script>
+<script src="../assets/site.js"></script>
+</body>
+</html>

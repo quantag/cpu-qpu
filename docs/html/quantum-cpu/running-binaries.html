@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Running binaries on the quantum CPU · QNative documentation</title>
+<meta name="description" content="cpu_qpu.py runs a compiled program on the quantum stored-program processor. arm_qpu.py is the same tool under its original name. The program&#x27;s output appears as if it had run locally, and every run is">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="top">
+  <button class="menu" aria-label="Menu" aria-expanded="false">&#9776;</button>
+  <a class="brand" href="../index.html">QNative <span>docs</span></a>
+  <div class="search"><input type="search" placeholder="Search the docs" aria-label="Search" autocomplete="off">
+    <div class="results" hidden></div></div>
+  <a class="gh" href="https://github.com/quantag/cpu-qpu" target="_blank" rel="noopener">GitHub</a>
+</header>
+<div class="layout">
+  <aside class="sidebar"><div class="nav-section"><div class="nav-title">Start</div><ul><li><a href="../index.html">Home</a></li><li><a href="../getting-started.html">Getting started</a></li><li><a href="../concepts.html">Concepts</a></li><li><a href="../playground.html">Playground</a></li></ul></div><div class="nav-section"><div class="nav-title">Quantum CPU</div><ul><li><a href="../quantum-cpu/running-binaries.html" class="active" aria-current="page">Running binaries on the quantum CPU</a></li><li><a href="../quantum-cpu/machine.html">The machine</a></li><li><a href="../quantum-cpu/grover-shor.html">Grover and Shor with compiled C</a></li><li><a href="../quantum-cpu/qcpucc.html">__qcpu__ functions and qcpucc</a></li><li><a href="../quantum-cpu/export-and-search.html">Oracles for quantum programs</a></li><li><a href="../quantum-cpu/qcpu-run.html">On a real quantum computer</a></li><li><a href="../quantum-cpu/dll.html">QPU libraries</a></li></ul></div><div class="nav-section"><div class="nav-title">QISA</div><ul><li><a href="../qarm/overview.html">QISA overview</a></li><li><a href="../qarm/oracles.html">Oracle instructions</a></li><li><a href="../qarm/circuits.html">Circuits, random bytes and capabilities</a></li><li><a href="../qarm/dynamic-circuits.html">Dynamic circuits</a></li><li><a href="../qarm/vqe.html">VQE, QAOA and molecules</a></li><li><a href="../qarm/evolution.html">Time evolution</a></li><li><a href="../qarm/async.html">Asynchronous execution</a></li><li><a href="../qarm/auto.html">QArmAuto</a></li><li><a href="../qarm/patch.html">Patching built binaries</a></li><li><a href="../qarm/x86-64.html">QISA on x86-64</a></li><li><a href="../qarm/v1.html">QISA v1</a></li></ul></div><div class="nav-section"><div class="nav-title">Functions</div><ul><li><a href="../functions/overview.html">QNative functions</a></li><li><a href="../functions/language.html">Circuits and Hamiltonians</a></li><li><a href="../functions/qrand.html">QRAND</a></li><li><a href="../functions/qcounts.html">QCOUNTS</a></li><li><a href="../functions/qenergy.html">QENERGY</a></li><li><a href="../functions/qvqe.html">QVQE</a></li><li><a href="../functions/qevolve.html">QEVOLVE</a></li><li><a href="../functions/qaoa.html">QAOA</a></li><li><a href="../functions/qnative.html">QNATIVE</a></li></ul></div><div class="nav-section"><div class="nav-title">Runtimes</div><ul><li><a href="../runtimes/overview.html">Runtimes</a></li><li><a href="../runtimes/qarm-run.html">qarm-run and qarm-cc</a></li><li><a href="../runtimes/qarm-exec.html">qarm_exec.py</a></li><li><a href="../runtimes/qemu.html">The QEMU plugin</a></li><li><a href="../runtimes/libqarm.html">libqarm</a></li><li><a href="../runtimes/excel.html">Excel add-in</a></li><li><a href="../runtimes/postgres.html">PostgreSQL extension</a></li><li><a href="../runtimes/webassembly.html">WebAssembly</a></li><li><a href="../runtimes/backends.html">Backends</a></li><li><a href="../runtimes/transpiler.html">The device compiler</a></li><li><a href="../runtimes/writing-a-runtime.html">Writing a QISA runtime</a></li></ul></div><div class="nav-section"><div class="nav-title">Reference</div><ul><li><a href="../reference/isa.html">QISA 1.4 reference</a></li><li><a href="../reference/c-api.html">C API</a></li><li><a href="../reference/cli.html">Command-line tools</a></li><li><a href="../reference/configuration.html">Configuration</a></li><li><a href="../reference/examples.html">Examples</a></li><li><a href="../reference/testing.html">Testing</a></li><li><a href="../reference/benchmarks.html">Benchmarks</a></li><li><a href="../reference/status.html">Status and limits</a></li><li><a href="../reference/releases.html">Releases</a></li><li><a href="../reference/prior-work.html">Prior work</a></li><li><a href="../reference/glossary.html">Glossary</a></li></ul></div></aside>
+  <main>
+    <article><h1 id="running-binaries-on-the-quantum-cpu">Running binaries on the quantum CPU</h1>
+<p><code>cpu_qpu.py</code> runs a compiled program on the quantum stored-program processor. <code>arm_qpu.py</code> is the same tool
+under its original name. The program's output appears as if it had run locally, and every run is compared
+with a CPU emulator (Unicorn) running the same bytes.</p>
+<pre><code class="language-bash">python3 cpu_qpu.py hello.o                          # runs main(); prints the program's output
+python3 cpu_qpu.py hello.o -v                       # + the CPU/QPU comparison, resources and a report
+python3 cpu_qpu.py factor.o --entry factorize --args 84 '&amp;0'
+python3 cpu_qpu.py examples/hello.c --arch riscv64  # compile a C file for an architecture, then run it
+</code></pre>
+<p>The exit code is <code>main</code>'s return value, as in a local run.</p>
+<h2 id="options">Options</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>binary</code></td>
+<td>an ELF or Mach-O object file or executable, a raw <code>.bin</code>, or a <code>.c</code> file (compiled first)</td>
+</tr>
+<tr>
+<td><code>--arch ARCH</code></td>
+<td><code>arm64</code> (default), <code>riscv64</code> (RV64IM), <code>riscv32</code> (RV32IM), <code>x86_64</code>. Object files carry their own architecture in the header; <code>--arch</code> is for <code>.c</code> files and raw binaries (or <code>"arch"</code> in <code>config.json</code>)</td>
+</tr>
+<tr>
+<td><code>--entry FUNC</code></td>
+<td>the function to run (default <code>main</code>, else the first function)</td>
+</tr>
+<tr>
+<td><code>--args ...</code></td>
+<td>initial values of X0, X1, ... (<code>a0</code>, <code>a1</code>, ... on RISC-V; <code>rdi</code>, <code>rsi</code>, ... on x86-64). <code>&amp;k</code> is a pointer to user data cell k</td>
+</tr>
+<tr>
+<td><code>--mem=1,2,3</code></td>
+<td>initial values of the user data cells (32-bit integers)</td>
+</tr>
+<tr>
+<td><code>-v</code>, <code>--verbose</code></td>
+<td>print the comparison and resources, and write a report</td>
+</tr>
+<tr>
+<td><code>--report PREFIX</code></td>
+<td>write the report to <code>PREFIX.md</code> and <code>PREFIX.json</code> without printing the analysis</td>
+</tr>
+<tr>
+<td><code>--cc CC</code></td>
+<td>the compiler for <code>.c</code> input: <code>clang</code>, <code>gcc</code> or a command (overrides <code>config.json</code>)</td>
+</tr>
+<tr>
+<td><code>-O 0|1|2|s</code></td>
+<td>the optimization level for <code>.c</code> input (overrides <code>cflags</code>)</td>
+</tr>
+<tr>
+<td><code>--config FILE</code></td>
+<td>another configuration file (see <a href="../reference/configuration.html">Configuration</a>)</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>A single function.</strong> <code>--entry factorize --args 84 '&amp;0'</code> calls <code>factorize(84, &amp;cell0)</code>; the function writes
+its results to the user data cells, and the tool prints the return value. Use <code>--mem</code> to fill cells first.</p>
+<h2 id="the-report">The report</h2>
+<p>With <code>-v</code> or <code>--report</code>, the tool writes <code>PROGRAM.FUNCTION.report.md</code> and <code>.json</code>. They contain:</p>
+<ul>
+<li>the program output from both machines;</li>
+<li>registers, flags, data memory and the step-by-step PC trace, compared between CPU and QPU after <strong>every</strong>
+  machine cycle;</li>
+<li>the disassembly, with every instruction marked supported or not, and how often it ran;</li>
+<li>the circuit's resources (qubits, gates, Toffoli gates, cycles, W) and the model check.</li>
+</ul>
+<p>Every run falls into one class:</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Class</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>match</td>
+<td>identical results</td>
+</tr>
+<tr>
+<td>match-flagged</td>
+<td>identical, but the model check reported values outside the W-bit model</td>
+</tr>
+<tr>
+<td>flagged</td>
+<td>different, and the model check explains why</td>
+</tr>
+<tr>
+<td>unflagged mismatch</td>
+<td>different without an explanation: a bug. The test suites require that there are none</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>examples/hello.main.report.md</code> is a sample report.</p>
+<h2 id="compiling-for-the-quantum-cpu">Compiling for the quantum CPU</h2>
+<p>Programs use no libc beyond <code>printf</code>, <code>puts</code> and <code>putchar</code>; there is no <code>malloc</code> or file I/O. Compile to an
+object file with <code>-c</code>. Recommended flags: <code>-O1 -fno-stack-protector -Iinclude</code> (Ubuntu's gcc enables a stack
+protector by default, which needs a libc symbol). <code>-Iinclude</code> uses the repository's minimal <code>include/stdio.h</code>.</p>
+<h3 id="aarch64">AArch64</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Compiler</th>
+<th>Command</th>
+<th>Output</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>clang, any OS (cross-compiles)</td>
+<td><code>clang --target=aarch64-linux-gnu -O1 -fno-stack-protector -Iinclude -c prog.c -o prog.o</code></td>
+<td>ELF</td>
+</tr>
+<tr>
+<td>clang on macOS, Apple Silicon</td>
+<td><code>clang -O1 -fno-stack-protector -Iinclude -c prog.c -o prog.o</code></td>
+<td>Mach-O</td>
+</tr>
+<tr>
+<td>gcc, Linux cross toolchain</td>
+<td><code>aarch64-linux-gnu-gcc -O1 -fno-stack-protector -Iinclude -c prog.c -o prog.o</code></td>
+<td>ELF</td>
+</tr>
+<tr>
+<td>gcc, Arm GNU Toolchain (Windows, macOS, Linux)</td>
+<td><code>aarch64-none-elf-gcc -O1 -fno-stack-protector -Iinclude -c prog.c -o prog.o</code></td>
+<td>ELF</td>
+</tr>
+<tr>
+<td>gcc on an ARM64 Linux machine</td>
+<td><code>gcc -O1 -fno-stack-protector -Iinclude -c prog.c -o prog.o</code></td>
+<td>ELF</td>
+</tr>
+</tbody>
+</table></div>
+<p>clang and gcc are both supported and tested, and give the same results.</p>
+<h3 id="risc-v">RISC-V</h3>
+<pre><code class="language-bash">clang --target=riscv64-unknown-linux-gnu -march=rv64im -mabi=lp64  -mno-relax -fno-pic -O1 -fno-stack-protector -Iinclude -c prog.c -o prog_rv.o
+clang --target=riscv32-unknown-elf       -march=rv32im -mabi=ilp32 -mno-relax -fno-pic -O1 -fno-stack-protector -Iinclude -c prog.c -o prog_rv32.o
+</code></pre>
+<p><code>-march=rv64im</code> / <code>rv32im</code> selects the base integer instructions with multiply and divide, without the 16-bit
+compressed instructions; <code>-mno-relax -fno-pic</code> gives plain relocations.</p>
+<h3 id="x86-64">x86-64</h3>
+<pre><code class="language-bash">clang --target=x86_64-linux-gnu -fno-pic -mno-sse -fno-asynchronous-unwind-tables -ffunction-sections -falign-loops=1 -O1 -fno-stack-protector -Iinclude -c prog.c -o prog_x86.o
+gcc -fno-pic -mno-sse -fno-asynchronous-unwind-tables -ffunction-sections -falign-loops=1 -falign-functions=1 -falign-jumps=1 -falign-labels=1 -fcf-protection=none -O1 -fno-stack-protector -Iinclude -c prog.c -o prog_x86.o
+</code></pre>
+<ul>
+<li><code>-mno-sse</code> keeps the code to integer instructions;</li>
+<li><code>-fno-pic</code> gives absolute addresses;</li>
+<li><code>-ffunction-sections</code> and the <code>-falign-...=1</code> flags keep alignment padding out, because assemblers pad with
+  prefixed multi-byte NOPs, which the machine does not implement;</li>
+<li><code>-fcf-protection=none</code> stops gcc from starting every function with <code>ENDBR64</code>.</li>
+</ul>
+<p><code>cpu_qpu.py file.c --arch ARCH</code> uses these flags for you.</p>
+<h2 id="architectures">Architectures</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th></th>
+<th>AArch64</th>
+<th>RV64IM</th>
+<th>RV32IM</th>
+<th>x86-64</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Registers</td>
+<td>X0..X30, SP</td>
+<td>x1..x31 (x0 reads as zero)</td>
+<td>x1..x31</td>
+<td>16 general-purpose</td>
+</tr>
+<tr>
+<td>Flags</td>
+<td>NZCV</td>
+<td>none</td>
+<td>none</td>
+<td>CF, ZF, SF, OF</td>
+</tr>
+<tr>
+<td>Program memory</td>
+<td>32-bit words</td>
+<td>32-bit words</td>
+<td>32-bit words</td>
+<td>bytes; the PC is a byte offset</td>
+</tr>
+<tr>
+<td>Writes per cycle</td>
+<td>up to 4 memory cells (pair instructions)</td>
+<td>one register, up to 2 cells</td>
+<td>one register, up to 2 cells</td>
+<td>up to 3 registers (result, RDX, RSP), 2 cells</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="size-of-the-same-programs-clang--o1-w--12">Size of the same programs (clang -O1, W = 12)</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Program</th>
+<th></th>
+<th>AArch64</th>
+<th>RV64IM</th>
+<th>RV32IM</th>
+<th>x86-64</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>hello.c</code></td>
+<td>cycles</td>
+<td>228</td>
+<td>236</td>
+<td>236</td>
+<td>258</td>
+</tr>
+<tr>
+<td></td>
+<td>qubits</td>
+<td>525,162</td>
+<td>271,670</td>
+<td>147,492</td>
+<td>301,029</td>
+</tr>
+<tr>
+<td></td>
+<td>gates</td>
+<td>28.3 million</td>
+<td>13.7 million</td>
+<td>11.6 million</td>
+<td>15.8 million</td>
+</tr>
+<tr>
+<td><code>factor.c</code></td>
+<td>cycles</td>
+<td>606</td>
+<td>610</td>
+<td>607</td>
+<td>701</td>
+</tr>
+<tr>
+<td></td>
+<td>qubits</td>
+<td>1,372,896</td>
+<td>683,551</td>
+<td>361,702</td>
+<td>803,886</td>
+</tr>
+<tr>
+<td></td>
+<td>gates</td>
+<td>81.6 million</td>
+<td>40.9 million</td>
+<td>35.2 million</td>
+<td>57.7 million</td>
+</tr>
+</tbody>
+</table></div>
+<p>The supported instructions of each architecture are listed in <a href="machine.html#implemented-instructions">The machine</a>.
+An instruction outside them is reported before the run, and the circuit itself traps on it.</p>
+<h2 id="macos-executables">macOS executables</h2>
+<p>A complete macOS executable, as Xcode's clang builds it on an M-series Mac, runs unchanged:</p>
+<pre><code class="language-bash">clang -O1 examples/hello.c -o hello     # an ordinary arm64 macOS program; ./hello runs it on the Mac
+python3 cpu_qpu.py hello                # the same file on the quantum machine
+</code></pre>
+<p>The loader takes the executable apart the way <code>dyld</code> would put it together:</p>
+<ul>
+<li>it finds <code>main</code>, and turns calls through the <code>__stubs</code> table into calls to the machine's own <code>printf</code>, <code>puts</code>
+  and <code>putchar</code>;</li>
+<li><code>exit()</code>, <code>abort()</code> and a failed stack check halt the machine, keeping the exit status;</li>
+<li>the stack-protector guard points at a zero word;</li>
+<li>PC-relative references and data pointers are rebuilt for the machine's address space (classic dyld info or
+  chained fixups).</li>
+</ul>
+<p><code>-O0</code> to <code>-O2</code> work. Two common limits for real programs: byte and halfword loads and stores (string handling,
+<code>char</code> arrays) are not implemented on AArch64 yet, and calls to other library functions are reported as
+unresolved. <code>tests/test_macos.py</code> builds such executables off a Mac (<code>ld64.lld</code> and a stub <code>libSystem</code>, both
+dyld-info and chained-fixup formats) and checks that each run prints the same text and exit status as the native
+program.</p>
+<h2 id="how-printf-works">How <code>printf</code> works</h2>
+<p>All computation, including every printed value, happens on the QPU. Text formatting happens on the host:</p>
+<ol>
+<li>The linker step binds <code>printf</code>, <code>puts</code> and <code>putchar</code> to a small <strong>output stub</strong>, about 20 instructions that
+   run on the QPU like any other code (<code>docs/output_stub.s</code>, <code>output_stub_riscv.s</code>, <code>output_stub_x86.s</code>).</li>
+<li>Each call appends a record to an <strong>output log</strong> in data memory: the kind of call, the format string's
+   address, and the integer or pointer arguments.</li>
+<li>After the run, the log is read from the measured data memory and formatted with C <code>printf</code> rules. The
+   format strings come from the program's <code>.rodata</code>.</li>
+<li>The CPU reference runs the same stub, and the two outputs are compared.</li>
+</ol>
+<p>This keeps the circuit coherent to the end, because everything is measured once, after the run.</p>
+<p>Limits:</p>
+<ul>
+<li>integers and pointers only (no <code>%f</code>), up to 6 arguments per call;</li>
+<li><code>%s</code> works for string constants, not for text built in memory at run time;</li>
+<li>32 output calls per run by default (<code>output_records</code>);</li>
+<li><code>printf</code> returns 0, not the number of characters, because the text is formatted after the run. <code>putchar</code>
+  returns its character and <code>puts</code> returns 0, as in C. <code>printf("text\n")</code> is often turned into <code>puts</code> by the
+  compiler, which is supported.</li>
+</ul>
+<h2 id="examples">Examples</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>File</th>
+<th>What it prints</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>examples/hello.c</code></td>
+<td>a greeting and the factorization of 84</td>
+</tr>
+<tr>
+<td><code>examples/factor.c</code></td>
+<td>prime factorizations of 84, 91 and 97</td>
+</tr>
+<tr>
+<td><code>examples/algorithms.c</code></td>
+<td>gcd, Fibonacci, primality, popcount, integer square root, modular power, max</td>
+</tr>
+</tbody>
+</table></div>
+<pre><code>$ python3 cpu_qpu.py algorithms.o
+Classic algorithms on a quantum von Neumann machine
+  gcd(84, 36)      = 12
+  fib(10)          = 55
+  is_prime(89)     = yes
+  popcount(109)    = 5
+  isqrt(70)        = 8
+  3^5 mod 13       = 9
+  max3(-7, 12, 5)  = 12
+</code></pre>
+<p>The inputs go through a <code>volatile</code> variable, so the compiler cannot compute the answers in advance. Each of these
+programs takes a few seconds to simulate on a laptop.</p>
+<h2 id="backends">Backends</h2>
+<p><code>"backend"</code> in <code>config.json</code> decides where the circuit runs:</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Backend</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>simulator</code> (default)</td>
+<td>exact simulation on the basis-state input; fast at any size</td>
+</tr>
+<tr>
+<td><code>aer</code></td>
+<td>Qiskit Aer (matrix product state), sampled with <code>shots</code>; practical only for tiny circuits</td>
+</tr>
+<tr>
+<td><code>ibm</code></td>
+<td>IBM Quantum hardware through Qiskit Runtime. The circuit's width is checked against the device first; a run that does not fit is reported as not submitted, with the reason</td>
+</tr>
+</tbody>
+</table></div>
+<p>Whole programs are far larger than any device, so <code>ibm</code> is for very small machine profiles only (see
+<a href="../reference/status.html">Status and limits</a>).</p></article>
+    <nav class="pager"><a class="prev" href="../playground.html"><span class="lbl">Previous</span>Playground</a><a class="next" href="../quantum-cpu/machine.html"><span class="lbl">Next</span>The machine</a></nav>
+    <footer>Copyright 2026 Quantag IT Solutions GmbH · Apache License 2.0 ·
+      <a href="https://github.com/quantag/cpu-qpu/blob/main/docs/site/quantum-cpu/running-binaries.md" target="_blank" rel="noopener">Source of this page</a></footer>
+  </main>
+  <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li><a href="#options">Options</a></li><li><a href="#the-report">The report</a></li><li><a href="#compiling-for-the-quantum-cpu">Compiling for the quantum CPU</a></li><li class="h3"><a href="#aarch64">AArch64</a></li><li class="h3"><a href="#risc-v">RISC-V</a></li><li class="h3"><a href="#x86-64">x86-64</a></li><li><a href="#architectures">Architectures</a></li><li class="h3"><a href="#size-of-the-same-programs-clang--o1-w--12">Size of the same programs (clang -O1, W = 12)</a></li><li><a href="#macos-executables">macOS executables</a></li><li><a href="#how-printf-works">How printf works</a></li><li><a href="#examples">Examples</a></li><li><a href="#backends">Backends</a></li></ul></nav>
+</div>
+<script>window.QDOCS_ROOT = "../";</script>
+<script src="../assets/search-index.js"></script>
+<script src="../assets/site.js"></script>
+</body>
+</html>

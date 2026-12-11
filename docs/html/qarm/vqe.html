@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VQE, QAOA and molecules · QNative documentation</title>
+<meta name="description" content="The variational quantum eigensolver finds the ground-state energy of a molecule, and it fits the QISA split directly:">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="top">
+  <button class="menu" aria-label="Menu" aria-expanded="false">&#9776;</button>
+  <a class="brand" href="../index.html">QNative <span>docs</span></a>
+  <div class="search"><input type="search" placeholder="Search the docs" aria-label="Search" autocomplete="off">
+    <div class="results" hidden></div></div>
+  <a class="gh" href="https://github.com/quantag/cpu-qpu" target="_blank" rel="noopener">GitHub</a>
+</header>
+<div class="layout">
+  <aside class="sidebar"><div class="nav-section"><div class="nav-title">Start</div><ul><li><a href="../index.html">Home</a></li><li><a href="../getting-started.html">Getting started</a></li><li><a href="../concepts.html">Concepts</a></li><li><a href="../playground.html">Playground</a></li></ul></div><div class="nav-section"><div class="nav-title">Quantum CPU</div><ul><li><a href="../quantum-cpu/running-binaries.html">Running binaries on the quantum CPU</a></li><li><a href="../quantum-cpu/machine.html">The machine</a></li><li><a href="../quantum-cpu/grover-shor.html">Grover and Shor with compiled C</a></li><li><a href="../quantum-cpu/qcpucc.html">__qcpu__ functions and qcpucc</a></li><li><a href="../quantum-cpu/export-and-search.html">Oracles for quantum programs</a></li><li><a href="../quantum-cpu/qcpu-run.html">On a real quantum computer</a></li><li><a href="../quantum-cpu/dll.html">QPU libraries</a></li></ul></div><div class="nav-section"><div class="nav-title">QISA</div><ul><li><a href="../qarm/overview.html">QISA overview</a></li><li><a href="../qarm/oracles.html">Oracle instructions</a></li><li><a href="../qarm/circuits.html">Circuits, random bytes and capabilities</a></li><li><a href="../qarm/dynamic-circuits.html">Dynamic circuits</a></li><li><a href="../qarm/vqe.html" class="active" aria-current="page">VQE, QAOA and molecules</a></li><li><a href="../qarm/evolution.html">Time evolution</a></li><li><a href="../qarm/async.html">Asynchronous execution</a></li><li><a href="../qarm/auto.html">QArmAuto</a></li><li><a href="../qarm/patch.html">Patching built binaries</a></li><li><a href="../qarm/x86-64.html">QISA on x86-64</a></li><li><a href="../qarm/v1.html">QISA v1</a></li></ul></div><div class="nav-section"><div class="nav-title">Functions</div><ul><li><a href="../functions/overview.html">QNative functions</a></li><li><a href="../functions/language.html">Circuits and Hamiltonians</a></li><li><a href="../functions/qrand.html">QRAND</a></li><li><a href="../functions/qcounts.html">QCOUNTS</a></li><li><a href="../functions/qenergy.html">QENERGY</a></li><li><a href="../functions/qvqe.html">QVQE</a></li><li><a href="../functions/qevolve.html">QEVOLVE</a></li><li><a href="../functions/qaoa.html">QAOA</a></li><li><a href="../functions/qnative.html">QNATIVE</a></li></ul></div><div class="nav-section"><div class="nav-title">Runtimes</div><ul><li><a href="../runtimes/overview.html">Runtimes</a></li><li><a href="../runtimes/qarm-run.html">qarm-run and qarm-cc</a></li><li><a href="../runtimes/qarm-exec.html">qarm_exec.py</a></li><li><a href="../runtimes/qemu.html">The QEMU plugin</a></li><li><a href="../runtimes/libqarm.html">libqarm</a></li><li><a href="../runtimes/excel.html">Excel add-in</a></li><li><a href="../runtimes/postgres.html">PostgreSQL extension</a></li><li><a href="../runtimes/webassembly.html">WebAssembly</a></li><li><a href="../runtimes/backends.html">Backends</a></li><li><a href="../runtimes/transpiler.html">The device compiler</a></li><li><a href="../runtimes/writing-a-runtime.html">Writing a QISA runtime</a></li></ul></div><div class="nav-section"><div class="nav-title">Reference</div><ul><li><a href="../reference/isa.html">QISA 1.4 reference</a></li><li><a href="../reference/c-api.html">C API</a></li><li><a href="../reference/cli.html">Command-line tools</a></li><li><a href="../reference/configuration.html">Configuration</a></li><li><a href="../reference/examples.html">Examples</a></li><li><a href="../reference/testing.html">Testing</a></li><li><a href="../reference/benchmarks.html">Benchmarks</a></li><li><a href="../reference/status.html">Status and limits</a></li><li><a href="../reference/releases.html">Releases</a></li><li><a href="../reference/prior-work.html">Prior work</a></li><li><a href="../reference/glossary.html">Glossary</a></li></ul></div></aside>
+  <main>
+    <article><h1 id="vqe-qaoa-and-molecules">VQE, QAOA and molecules</h1>
+<p>The variational quantum eigensolver finds the ground-state energy of a molecule, and it fits the QISA split
+directly:</p>
+<ul>
+<li><strong>The optimizer</strong> is ordinary C on the CPU.</li>
+<li><strong>The coprocessor</strong> prepares a parameterized state |ψ(θ)⟩ and measures ⟨ψ(θ)|H|ψ(θ)⟩.</li>
+</ul>
+<p>The quantum part is data, not code: a Hamiltonian and an ansatz, held in two tables in the program's memory.
+This page covers the Variational profile (opcodes 0x20–0x26), the optimizers in <code>qarm_opt.h</code>, the molecule
+generator and the state-vector simulator behind the classical path.</p>
+<h2 id="the-instructions">The instructions</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Opcode</th>
+<th>Name</th>
+<th>In</th>
+<th>Out</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0x20</code></td>
+<td><code>QVLOAD</code></td>
+<td><code>X1</code> = Hamiltonian, <code>X2</code> = ansatz</td>
+<td><code>W0 = 1</code> and <code>X3</code> = handle, or 2 (refused)</td>
+</tr>
+<tr>
+<td><code>0x21</code></td>
+<td><code>QEXPECT</code></td>
+<td><code>X3</code> = handle, <code>X1</code> = θ (doubles), <code>W2</code> = shots (0: the configured default)</td>
+<td><code>W0 = 1</code>, <code>D0</code> = E(θ), <code>D1</code> = standard error</td>
+</tr>
+<tr>
+<td><code>0x22</code></td>
+<td><code>QEXPECTN</code></td>
+<td><code>X3</code> = handle, <code>X1</code> = k parameter vectors, <code>W2</code> = k, <code>X4</code> = k doubles</td>
+<td><code>W0 = 1</code>, the k energies at <code>X4</code></td>
+</tr>
+<tr>
+<td><code>0x23</code></td>
+<td><code>QGRAD</code></td>
+<td><code>X3</code> = handle, <code>X1</code> = θ, <code>X4</code> = one double per parameter</td>
+<td><code>W0 = 1</code>, <code>D0</code> = E(θ), the gradient at <code>X4</code></td>
+</tr>
+<tr>
+<td><code>0x24</code></td>
+<td><code>QSESSION</code></td>
+<td><code>W1</code> = 1 open, 0 close</td>
+<td><code>W0 = 1</code></td>
+</tr>
+<tr>
+<td><code>0x25</code></td>
+<td><code>QVSAMPLE</code></td>
+<td><code>X3</code> = handle, <code>X1</code> = θ, <code>W2</code> = shots, <code>X4</code> = shots <code>uint64_t</code></td>
+<td><code>W0 = 1</code>: outcomes of |ψ(θ)⟩ in the Z basis (bit q = qubit q); 2: refused</td>
+</tr>
+<tr>
+<td><code>0x26</code></td>
+<td><code>QVFREE</code></td>
+<td><code>X3</code> = handle</td>
+<td><code>W0 = 1</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>On a plain CPU every packet leaves <code>W0 = 0</code>, and <code>qarm.h</code> takes the classical path: <code>include/qarm_sv.h</code>, an
+exact state vector in C, up to <code>QARM_VQE_MAX_QUBITS</code> qubits (default 12; link with <code>-lm</code>). libqarm's exact
+backend uses the same code with up to 24 qubits.</p>
+<h2 id="the-tables">The tables</h2>
+<pre><code class="language-c">typedef struct { uint64_t x, z; double c; } qarm_pauli;   /* c · P; P on qubit q: I X Z Y for (x_q, z_q) = 00 10 01 11 */
+typedef struct { uint32_t qubits, terms; double constant; const qarm_pauli *t; } qarm_hamiltonian;
+typedef struct { uint8_t kind, q0, q1, param; uint32_t reserved; double scale; uint64_t x, z; } qarm_op;
+typedef struct { uint32_t qubits, params, ops, reserved; uint64_t init; const qarm_op *op; } qarm_ansatz;
+</code></pre>
+<ul>
+<li><strong>The Hamiltonian</strong> is a sum of Pauli strings with real coefficients, plus a constant (for a molecule, the
+  nuclear repulsion).</li>
+<li><strong>The ansatz</strong> starts from the basis state <code>init</code> (Hartree–Fock, say) and applies <code>QARM_X</code>, <code>QARM_H</code>,
+  <code>QARM_CX</code>, <code>QARM_CZ</code>, <code>QARM_RY</code> and <code>QARM_RZ</code> with angle = <code>scale · θ[param]</code>.</li>
+<li><strong><code>QARM_PAULI_ROT</code></strong> applies exp(−i · scale · θ[param] · P(x, z)). This is how UCC excitations are written.</li>
+<li>Up to 64 qubits and 255 parameters (<code>param</code> is one byte).</li>
+</ul>
+<h2 id="the-c-api">The C API</h2>
+<pre><code class="language-c">qarm_vqe v;
+qarm_vqe_load(&amp;h, &amp;ansatz, &amp;v);          /* 1: coprocessor, 0: classical, -1: refused */
+qarm_session(1);                          /* reserve a QPU for the loop (no-op elsewhere) */
+qarm_expect_n(&amp;v, thetas, k, energies);   /* a batch: one job */
+double e = qarm_expect(&amp;v, theta, &amp;err);  /* one energy and its standard error */
+e = qarm_grad(&amp;v, theta, gradient);       /* the energy and its gradient (QGRAD) */
+qarm_vsample(&amp;v, theta, shots, samples);  /* bitstrings of |psi(theta)&gt; (QVSAMPLE) */
+qarm_session(0);
+qarm_vqe_free(&amp;v);
+</code></pre>
+<p><code>qarm_expect_n_async</code> sends a batch and lets the program keep working: see <a href="async.html">Asynchronous execution</a>.</p>
+<h2 id="gradients-qgrad">Gradients: <code>QGRAD</code></h2>
+<p><code>QGRAD</code> returns the energy and its gradient, computed in one of two ways:</p>
+<ul>
+<li><strong>Exact backends</strong> (the plain-CPU path, libqarm, <code>qarm_exec.py</code>): adjoint differentiation, one forward and one
+  backward pass over the state vector, whatever the number of parameters.</li>
+<li><strong>Measured backends:</strong> the parameter-shift rule.</li>
+<li>Each rotation is shifted on its own: by ±π/4 for a Pauli rotation, where dE/da = E(a+π/4) − E(a−π/4); by
+    ±π/2 for RY and RZ, where dE/da = (E(a+π/2) − E(a−π/2))/2.</li>
+<li>All the shifted energies go out in <strong>one job</strong>: 2R+1 energies for R rotations, so one wait in the queue per
+    gradient.</li>
+<li>The gradient is summed per parameter, weighted by each rotation's <code>scale</code>.</li>
+</ul>
+<p>On H₂ (12 rotations, 25 energies in one batch), the parameter-shift gradient from libqarm's simulator and from
+Aer matched the exact gradient within 0.002 at 200,000 shots.</p>
+<h2 id="how-energies-are-measured">How energies are measured</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Backend</th>
+<th>How</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>exact simulator (the default)</td>
+<td>a state vector, synchronous, standard error 0</td>
+</tr>
+<tr>
+<td><code>simulator</code>, <code>aer</code>, <code>preview</code>, <code>ibm</code></td>
+<td>at <code>QVLOAD</code> the terms are grouped greedily into qubit-wise commuting measurement bases, and the circuits are transpiled once. Each <code>QEXPECTN</code> is <strong>one Sampler job</strong>: one circuit per basis, each with all k parameter vectors</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>Readout correction.</strong> On <code>preview</code> and <code>ibm</code> the same job also measures all-0 and all-1 on the same physical
+  qubits, and each distribution is corrected with the per-qubit readout matrices, at no extra trip through the
+  queue. Turn it off with <code>"options": {"readout_mitigation": false}</code>.</li>
+<li><strong>Sampler rather than Estimator:</strong> it runs on every backend, the Open Plan included. IBM's own error mitigation
+  (resilience levels, ZNE) is not used yet.</li>
+<li><strong><code>QSESSION</code></strong> opens an IBM Session on <code>ibm</code>, so the optimizer's jobs skip the queue after the first. The Open
+  Plan has no sessions; then each job queues on its own, and the report says so.</li>
+</ul>
+<p>Measured on H₂ (<code>tests/test_qarm_vqe.py</code>):</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Where</th>
+<th>Energy</th>
+<th>From the exact value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>plain CPU, exact simulator</td>
+<td>−1.137306 Ha</td>
+<td>0</td>
+</tr>
+<tr>
+<td>noise model of Fez, 1024–4000 shots</td>
+<td>about −1.10 to −1.13 Ha</td>
+<td>10–35 mHa</td>
+</tr>
+<tr>
+<td>noise model of Torino, without / with readout correction</td>
+<td>−0.967 / −1.127 Ha</td>
+<td>170 / 11 mHa</td>
+</tr>
+</tbody>
+</table></div>
+<p>Chemical accuracy is 1.6 mHa. Reaching it on hardware needs more shots and mitigation.</p>
+<h2 id="example-h₂-examplesqarmh2_vqec">Example: H₂, <code>examples/qarm/h2_vqe.c</code></h2>
+<p>H₂ at 0.735 Å (STO-3G), parity mapping, reduced to 2 qubits with 5 Pauli terms. The ansatz has one parameter and
+one CNOT. The optimizer runs four rounds of a 17-point grid, each round finer around the lowest point. Each round
+is one <code>QEXPECTN</code>, so on a QPU the whole optimization is 5 jobs. The final energy is measured again, because the
+lowest of 17 noisy values is biased low.</p>
+<pre><code>$ clang -O1 -iquote include examples/qarm/h2_vqe.c -o h2_vqe -lm
+$ ./h2_vqe                                    # a plain CPU
+E(-2.918398) = -1.137306 Ha; exact ground state -1.137306 Ha, difference 0.0 mHa
+$ python3 qarm_exec.py h2_vqe                 # the same, from the runtime's exact simulator
+$ python3 qarm_exec.py --backend preview h2_vqe
+[qarm: QVLOAD: 2 qubits, 5 Pauli terms, an ansatz of 3 operations (1 two-qubit gates, ...) with 1 parameter;
+ on preview: noise model of fake_fez (156 qubits): 2 measurement bases, readout correction, ...]
+$ python3 qarm_exec.py --qpu h2_vqe           # config.json: a real IBM device
+</code></pre>
+<p><code>examples/qarm/vqe_from_file.c</code> reads the Hamiltonian from a text file (<code>examples/qarm/h2_terms.txt</code>) at run time.</p>
+<h2 id="example-qaoa-examplesqarmmaxcut_qaoac">Example: QAOA, <code>examples/qarm/maxcut_qaoa.c</code></h2>
+<p>MaxCut on the Wagner graph (8 vertices, 12 edges, largest cut 10):</p>
+<ul>
+<li>The cost and the QAOA layers are ordinary <code>qarm_hamiltonian</code> and <code>qarm_ansatz</code> tables: ZZ terms, and Pauli
+  rotations that share γ and β.</li>
+<li>L-BFGS optimizes ⟨C⟩ with <code>QGRAD</code>. <code>QVSAMPLE</code> then draws 1000 cuts, and the program keeps the best one,
+  counting its edges in C.</li>
+</ul>
+<pre><code>$ python3 qarm_exec.py -q maxcut_qaoa
+QAOA, 3 layers, on the quantum coprocessor: &lt;C&gt; = -7.6515, the expected cut 7.651
+QVSAMPLE (the coprocessor's measurements): best cut 10 (11010010), in 38.1% of 1000 shots; the largest cut is 10
+</code></pre>
+<p>The same algorithm is one call in a worksheet cell, an SQL query and JavaScript: <code>QAOA(cost)</code>, with the cost as rows
+of a table. See <a href="../runtimes/excel.html#optimization-with-qaoa">Optimization with QAOA</a>.</p>
+<h2 id="molecules-toolsqarm_moleculepy">Molecules: <code>tools/qarm_molecule.py</code></h2>
+<p>A molecule's tables come from a build-time tool, so the program itself needs no Python:</p>
+<pre><code>$ python3 tools/qarm_molecule.py --name lih --atom &quot;Li 0 0 0; H 0 0 1.5949&quot; --basis sto-3g \
+      --active 2,5 -o examples/qarm/lih.h
+lih: 10 qubits, 275 terms, 24 parameters; E(HF) = -7.862027, E(CASCI) = -7.882176 Ha
+$ clang -O1 -iquote include -iquote examples/qarm examples/qarm/molecule_vqe.c -o molecule_vqe -lm
+$ ./molecule_vqe
+VQE:           -7.882175991 Ha
+exact (CASCI): -7.882175991 Ha
+VQE - exact:   0.000000 mHa (chemical accuracy: 1.6 mHa)
+correlation energy recovered: 100.00%
+</code></pre>
+<p>What the generator does:</p>
+<ol>
+<li><strong>Integrals.</strong> PySCF computes them: RHF, then the active space given by <code>--active ELECTRONS,ORBITALS</code>, with
+   the other orbitals frozen.</li>
+<li><strong>Qubits.</strong> Jordan–Wigner, on the same <code>(x, z)</code> bit masks as <code>qarm.h</code>, alpha spin orbitals first, then beta.</li>
+<li><strong>Ansatz.</strong> UCCSD from the Hartree–Fock state. Each excitation's T − T† is a sum of commuting Pauli strings,
+   so its exponential is exactly a product of <code>QARM_PAULI_ROT</code>s, one parameter per excitation.</li>
+<li><strong>Self-checks before writing.</strong> The qubit Hamiltonian's lowest energy with the molecule's electron counts
+   must equal CASCI's to 1e-8; the Hartree–Fock state's energy must equal RHF's; the Pauli strings of each
+   excitation must commute.</li>
+<li><strong>Output.</strong> A header with <code>molecule_h</code>, <code>molecule_ansatz</code>, <code>QARM_MOLECULE_E_HF</code> and <code>QARM_MOLECULE_E_REF</code>.
+   <code>examples/qarm/h2.h</code> and <code>examples/qarm/lih.h</code> are committed.</li>
+</ol>
+<p>PySCF is needed only to run the generator (<code>pip install pyscf</code>).</p>
+<h2 id="optimizers-includeqarm_opth">Optimizers: <code>include/qarm_opt.h</code></h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>For</th>
+<th>How</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>qarm_minimize()</code></td>
+<td>exact energies</td>
+<td>L-BFGS on <code>qarm_expect</code> and <code>qarm_grad</code>, with an Armijo line search</td>
+</tr>
+<tr>
+<td><code>qarm_spsa()</code></td>
+<td>measured energies</td>
+<td>each iteration estimates the gradient from E(θ + c·d) − E(θ − c·d) along random ±1 directions d; all of an iteration's evaluations are one <code>qarm_expect_n</code> batch, so one job per iteration on a QPU</td>
+</tr>
+</tbody>
+</table></div>
+<p>Both are ordinary C with static arrays, so they also run under <code>qarm_exec.py</code>. Details of SPSA:</p>
+<ul>
+<li><strong>Step size:</strong> calibrated from a first batch, so the first step moves each parameter about 0.02.</li>
+<li><strong>Result:</strong> the mean of the last 25 iterates, measured once more.</li>
+<li><strong>Defaults</strong> (<code>QARM_SPSA_DEFAULTS</code>): 150 iterations, 2 directions each, probe c = 0.05.</li>
+<li><strong>Seeded:</strong> the random directions come from a seed, so a run is repeatable.</li>
+</ul>
+<p><code>molecule_vqe</code> picks the optimizer itself: SPSA when the first energy comes with a standard error, L-BFGS
+otherwise. <code>molecule_vqe spsa N</code> or <code>molecule_vqe lbfgs</code> overrides that.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>LiH, STO-3G, (2e, 5o): 10 qubits, 24 parameters</th>
+<th>Time</th>
+<th>VQE − CASCI</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>plain CPU (<code>qarm_sv.h</code>), L-BFGS</td>
+<td>0.05 s</td>
+<td>0.000000 mHa</td>
+</tr>
+<tr>
+<td>libqarm, native</td>
+<td>0.05 s</td>
+<td>the same</td>
+</tr>
+<tr>
+<td>QEMU with the plugin</td>
+<td>0.2 s</td>
+<td>the same</td>
+</tr>
+<tr>
+<td><code>qarm_exec.py</code> (adjoint gradient in NumPy)</td>
+<td>0.8 s</td>
+<td>the same</td>
+</tr>
+<tr>
+<td>libqarm's simulator, 4096 shots, SPSA</td>
+<td>7 s</td>
+<td>+1.55 mHa</td>
+</tr>
+<tr>
+<td>libqarm's simulator, 65,536 shots, SPSA</td>
+<td>97 s</td>
+<td>−0.44 mHa</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Device noise is another matter.</strong> On the noise model of IBM Fez, H₂'s UCCSD (4 qubits, Jordan–Wigner) ended
+315 mHa from exact after 30 SPSA iterations: after routing, UCCSD's Pauli rotations take dozens of CNOTs. On
+today's hardware VQE needs shallow ansätze, such as <code>h2_vqe</code>'s single-CNOT circuit. The UCCSD path is for exact
+and shot-noise runs, and for error-corrected machines later.</p>
+<h2 id="the-state-vector-includeqarm_svh">The state vector, <code>include/qarm_sv.h</code></h2>
+<p>It is the exact backend of the plain-CPU path, of libqarm and of the QEMU plugin.</p>
+<ul>
+<li><strong>In place, one pass per kernel.</strong> A Pauli rotation pairs |b⟩ with |b ⊕ x⟩, with no copy of the state.</li>
+<li><strong>Terms of H that share an X mask share one pass.</strong> Their diagonal factor is a small parity table when the z
+  masks span at most 10 dimensions, or is computed once and kept within <code>QARM_SV_CACHE_MB</code> (default 1024).</li>
+<li><strong>A UCC excitation is one pass</strong>, exact on each 2×2 block; the adjoint gradient walks the same blocks backwards.</li>
+<li><strong>OpenMP.</strong> With <code>-fopenmp</code> (libqarm's CMake turns it on when the compiler has OpenMP 3.0), every pass of at
+  least 2¹⁵ amplitudes runs on all cores. <code>OMP_NUM_THREADS</code> sets the threads.</li>
+</ul>
+<p>One energy and its gradient (<code>tools/qarm_sv_bench.c</code>, 2-core machine, gcc -O2 -march=native):</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Molecule</th>
+<th>Qubits</th>
+<th>Terms, parameters</th>
+<th>1 core</th>
+<th>2 cores</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>H₂O, sto-3g, (8e, 6o)</td>
+<td>12</td>
+<td>550, 92</td>
+<td>6.4 ms</td>
+<td></td>
+</tr>
+<tr>
+<td>H₂O, sto-3g, all orbitals</td>
+<td>14</td>
+<td>1085, 140</td>
+<td>35 ms</td>
+<td></td>
+</tr>
+<tr>
+<td>BeH₂, sto-3g, all orbitals</td>
+<td>14</td>
+<td>665, 204</td>
+<td>47 ms</td>
+<td></td>
+</tr>
+<tr>
+<td>LiH, 6-31G, (2e, 9o)</td>
+<td>18</td>
+<td>3771, 80</td>
+<td>0.77 s</td>
+<td>0.57 s</td>
+</tr>
+<tr>
+<td>LiH, 6-31G, (2e, 10o)</td>
+<td>20</td>
+<td>5850, 99</td>
+<td>5.5 s</td>
+<td>2.8 s</td>
+</tr>
+</tbody>
+</table></div>
+<p>Practical notes:</p>
+<ul>
+<li>Apple's clang has no OpenMP; with Homebrew's <code>libomp</code>, use <code>-Xpreprocessor -fopenmp -lomp</code>. MSVC has only
+  OpenMP 2.0, so libqarm falls back to serial code there.</li>
+<li>Build with <code>-march=native</code> (or at least <code>-mpopcnt</code> on x86-64) for the hardware parity instruction.</li>
+<li>libqarm takes up to 24 qubits (six vectors of 2²⁴ doubles, 768 MB). The plain-CPU path of <code>qarm.h</code> keeps static
+  buffers of <code>QARM_VQE_MAX_QUBITS</code> qubits.</li>
+</ul>
+<h2 id="how-results-are-checked">How results are checked</h2>
+<p>Noise can push an energy below the true ground state, so a measured energy cannot be checked by re-running
+something, the way <code>QSEARCH</code> checks its answer. The checks are instead:</p>
+<ul>
+<li>three independent implementations of the same tables must agree: the C state vector, the runtime's NumPy state
+  vector, and the Qiskit circuits on Aer;</li>
+<li>on noisy backends, the result must fall within a tolerance of the exact value, which the plain-CPU path of the
+  same binary gives for molecules small enough.</li>
+</ul></article>
+    <nav class="pager"><a class="prev" href="../qarm/dynamic-circuits.html"><span class="lbl">Previous</span>Dynamic circuits: QDCIRC and PARITY</a><a class="next" href="../qarm/evolution.html"><span class="lbl">Next</span>Time evolution: QEVOLVE and QLINDBLAD</a></nav>
+    <footer>Copyright 2026 Quantag IT Solutions GmbH · Apache License 2.0 ·
+      <a href="https://github.com/quantag/cpu-qpu/blob/main/docs/site/qarm/vqe.md" target="_blank" rel="noopener">Source of this page</a></footer>
+  </main>
+  <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li><a href="#the-instructions">The instructions</a></li><li><a href="#the-tables">The tables</a></li><li><a href="#the-c-api">The C API</a></li><li><a href="#gradients-qgrad">Gradients: QGRAD</a></li><li><a href="#how-energies-are-measured">How energies are measured</a></li><li><a href="#example-h₂-examplesqarmh2_vqec">Example: H₂, examples/qarm/h2_vqe.c</a></li><li><a href="#example-qaoa-examplesqarmmaxcut_qaoac">Example: QAOA, examples/qarm/maxcut_qaoa.c</a></li><li><a href="#molecules-toolsqarm_moleculepy">Molecules: tools/qarm_molecule.py</a></li><li><a href="#optimizers-includeqarm_opth">Optimizers: include/qarm_opt.h</a></li><li><a href="#the-state-vector-includeqarm_svh">The state vector, include/qarm_sv.h</a></li><li><a href="#how-results-are-checked">How results are checked</a></li></ul></nav>
+</div>
+<script>window.QDOCS_ROOT = "../";</script>
+<script src="../assets/search-index.js"></script>
+<script src="../assets/site.js"></script>
+</body>
+</html>

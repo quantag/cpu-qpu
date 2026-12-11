@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Command-line tools · QNative documentation</title>
+<meta name="description" content="Every tool prints its full help with --help. Python tools run from the repository root after pip install -r requirements.txt.">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="top">
+  <button class="menu" aria-label="Menu" aria-expanded="false">&#9776;</button>
+  <a class="brand" href="../index.html">QNative <span>docs</span></a>
+  <div class="search"><input type="search" placeholder="Search the docs" aria-label="Search" autocomplete="off">
+    <div class="results" hidden></div></div>
+  <a class="gh" href="https://github.com/quantag/cpu-qpu" target="_blank" rel="noopener">GitHub</a>
+</header>
+<div class="layout">
+  <aside class="sidebar"><div class="nav-section"><div class="nav-title">Start</div><ul><li><a href="../index.html">Home</a></li><li><a href="../getting-started.html">Getting started</a></li><li><a href="../concepts.html">Concepts</a></li><li><a href="../playground.html">Playground</a></li></ul></div><div class="nav-section"><div class="nav-title">Quantum CPU</div><ul><li><a href="../quantum-cpu/running-binaries.html">Running binaries on the quantum CPU</a></li><li><a href="../quantum-cpu/machine.html">The machine</a></li><li><a href="../quantum-cpu/grover-shor.html">Grover and Shor with compiled C</a></li><li><a href="../quantum-cpu/qcpucc.html">__qcpu__ functions and qcpucc</a></li><li><a href="../quantum-cpu/export-and-search.html">Oracles for quantum programs</a></li><li><a href="../quantum-cpu/qcpu-run.html">On a real quantum computer</a></li><li><a href="../quantum-cpu/dll.html">QPU libraries</a></li></ul></div><div class="nav-section"><div class="nav-title">QISA</div><ul><li><a href="../qarm/overview.html">QISA overview</a></li><li><a href="../qarm/oracles.html">Oracle instructions</a></li><li><a href="../qarm/circuits.html">Circuits, random bytes and capabilities</a></li><li><a href="../qarm/dynamic-circuits.html">Dynamic circuits</a></li><li><a href="../qarm/vqe.html">VQE, QAOA and molecules</a></li><li><a href="../qarm/evolution.html">Time evolution</a></li><li><a href="../qarm/async.html">Asynchronous execution</a></li><li><a href="../qarm/auto.html">QArmAuto</a></li><li><a href="../qarm/patch.html">Patching built binaries</a></li><li><a href="../qarm/x86-64.html">QISA on x86-64</a></li><li><a href="../qarm/v1.html">QISA v1</a></li></ul></div><div class="nav-section"><div class="nav-title">Functions</div><ul><li><a href="../functions/overview.html">QNative functions</a></li><li><a href="../functions/language.html">Circuits and Hamiltonians</a></li><li><a href="../functions/qrand.html">QRAND</a></li><li><a href="../functions/qcounts.html">QCOUNTS</a></li><li><a href="../functions/qenergy.html">QENERGY</a></li><li><a href="../functions/qvqe.html">QVQE</a></li><li><a href="../functions/qevolve.html">QEVOLVE</a></li><li><a href="../functions/qaoa.html">QAOA</a></li><li><a href="../functions/qnative.html">QNATIVE</a></li></ul></div><div class="nav-section"><div class="nav-title">Runtimes</div><ul><li><a href="../runtimes/overview.html">Runtimes</a></li><li><a href="../runtimes/qarm-run.html">qarm-run and qarm-cc</a></li><li><a href="../runtimes/qarm-exec.html">qarm_exec.py</a></li><li><a href="../runtimes/qemu.html">The QEMU plugin</a></li><li><a href="../runtimes/libqarm.html">libqarm</a></li><li><a href="../runtimes/excel.html">Excel add-in</a></li><li><a href="../runtimes/postgres.html">PostgreSQL extension</a></li><li><a href="../runtimes/webassembly.html">WebAssembly</a></li><li><a href="../runtimes/backends.html">Backends</a></li><li><a href="../runtimes/transpiler.html">The device compiler</a></li><li><a href="../runtimes/writing-a-runtime.html">Writing a QISA runtime</a></li></ul></div><div class="nav-section"><div class="nav-title">Reference</div><ul><li><a href="../reference/isa.html">QISA 1.4 reference</a></li><li><a href="../reference/c-api.html">C API</a></li><li><a href="../reference/cli.html" class="active" aria-current="page">Command-line tools</a></li><li><a href="../reference/configuration.html">Configuration</a></li><li><a href="../reference/examples.html">Examples</a></li><li><a href="../reference/testing.html">Testing</a></li><li><a href="../reference/benchmarks.html">Benchmarks</a></li><li><a href="../reference/status.html">Status and limits</a></li><li><a href="../reference/releases.html">Releases</a></li><li><a href="../reference/prior-work.html">Prior work</a></li><li><a href="../reference/glossary.html">Glossary</a></li></ul></div></aside>
+  <main>
+    <article><h1 id="command-line-tools">Command-line tools</h1>
+<p>Every tool prints its full help with <code>--help</code>. Python tools run from the repository root after
+<code>pip install -r requirements.txt</code>.</p>
+<h2 id="quantum-cpu">Quantum CPU</h2>
+<h3 id="cpu_qpupy-run-a-binary-on-the-quantum-cpu"><code>cpu_qpu.py</code>: run a binary on the quantum CPU</h3>
+<pre><code>python3 cpu_qpu.py [options] binary
+</code></pre>
+<p><code>binary</code> is an ELF or Mach-O object or executable, a raw <code>.bin</code>, or a <code>.c</code> file (compiled first). <code>arm_qpu.py</code> is the
+same tool under its older name. See <a href="../quantum-cpu/running-binaries.html">Running binaries</a>.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--arch ARCH</code></td>
+<td><code>arm64</code>, <code>riscv64</code>, <code>riscv32</code>, <code>x86_64</code> (default: from the file header, else the config's <code>arch</code>)</td>
+</tr>
+<tr>
+<td><code>--entry ENTRY</code></td>
+<td>function to run (default <code>main</code>, else the first function)</td>
+</tr>
+<tr>
+<td><code>--args A ...</code></td>
+<td>X0, X1, ... initial values; <code>&amp;k</code> = pointer to user data cell k</td>
+</tr>
+<tr>
+<td><code>--mem 1,2,3</code></td>
+<td>user data cells (32-bit ints)</td>
+</tr>
+<tr>
+<td><code>--config FILE</code></td>
+<td>configuration file</td>
+</tr>
+<tr>
+<td><code>-v</code>, <code>--verbose</code></td>
+<td>CPU/QPU comparison, resources, and a report</td>
+</tr>
+<tr>
+<td><code>--report PREFIX</code></td>
+<td>write the report to PREFIX.md and PREFIX.json</td>
+</tr>
+<tr>
+<td><code>--cc CC</code></td>
+<td>compiler for <code>.c</code> input: <code>clang</code>, <code>gcc</code> or a command</td>
+</tr>
+<tr>
+<td><code>-O OPT</code></td>
+<td>optimization level for <code>.c</code> input: 0, 1, 2, s</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="groverpy-grovers-search-with-a-c-predicate"><code>grover.py</code>: Grover's search with a C predicate</h3>
+<pre><code>python3 grover.py examples/grover_square.c --entry is_root --bits 4
+</code></pre>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--entry ENTRY</code></td>
+<td>the predicate <code>int f(int x)</code>, returning 0 or 1 (required)</td>
+</tr>
+<tr>
+<td><code>--bits BITS</code></td>
+<td>search over x = 0 … 2^bits − 1 (default 4)</td>
+</tr>
+<tr>
+<td><code>--iterations N</code></td>
+<td>Grover iterations, <code>auto</code> (optimal) or a list <code>0,1,2</code></td>
+</tr>
+<tr>
+<td><code>--shots</code>, <code>--seed</code></td>
+<td>measurements; Aer's seed</td>
+</tr>
+<tr>
+<td><code>--backend exact|aer</code></td>
+<td>sparse state vector (default) or Qiskit Aer MPS</td>
+</tr>
+<tr>
+<td><code>--no-uncompute</code></td>
+<td>omit U⁻¹ (shows that amplification then fails)</td>
+</tr>
+<tr>
+<td><code>--config</code>, <code>--cc</code>, <code>-O</code></td>
+<td>as for <code>cpu_qpu.py</code></td>
+</tr>
+<tr>
+<td><code>--json FILE</code></td>
+<td>write the results</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="shorpy-shors-algorithm-with-c-modular-exponentiation"><code>shor.py</code>: Shor's algorithm with C modular exponentiation</h3>
+<pre><code>python3 shor.py --N 15 --a 7
+python3 shor.py examples/shor_modexp.c --entry modexp --N 35 --a 2 --shots 2000
+</code></pre>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>binary</code></td>
+<td>C file or object with <code>unsigned modexp(unsigned a, unsigned x, unsigned n)</code> (default: the built-in example)</td>
+</tr>
+<tr>
+<td><code>--entry</code>, <code>--N</code>, <code>--a</code></td>
+<td>the function; the number to factor; the base (default: try 2, 3, 4 ...)</td>
+</tr>
+<tr>
+<td><code>--bits t</code></td>
+<td>exponent qubits (default: smallest t with 2^t ≥ N²)</td>
+</tr>
+<tr>
+<td><code>--shots</code>, <code>--seed</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>--no-uncompute</code></td>
+<td>omit U⁻¹ (order finding then fails)</td>
+</tr>
+<tr>
+<td><code>--full-state</code></td>
+<td>apply the inverse QFT to the whole state (slow cross-check)</td>
+</tr>
+<tr>
+<td><code>--config</code>, <code>--cc</code>, <code>-O</code>, <code>--json</code></td>
+<td>as above</td>
+</tr>
+</tbody>
+</table></div>
+<p>See <a href="../quantum-cpu/grover-shor.html">Grover and Shor</a>.</p>
+<h3 id="qcpucc-build-programs-with-__qcpu__-functions"><code>qcpucc</code>: build programs with <code>__qcpu__</code> functions</h3>
+<pre><code>qcpucc game.c -o game                      # an executable
+qcpucc lib.c --shared -o libgame.so        # a library
+qcpucc --qcpu-mode qoracle --qcpu-export out game.c -o game
+</code></pre>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>-o OUTPUT</code></td>
+<td>output file</td>
+</tr>
+<tr>
+<td><code>--shared</code></td>
+<td>build a shared library (<code>.dylib</code> / <code>.so</code>)</td>
+</tr>
+<tr>
+<td><code>--qcpu-isa ISA</code></td>
+<td>the quantum CPU's instruction set: <code>arm64</code> (default), <code>riscv64</code>, <code>riscv32</code>, <code>x86_64</code></td>
+</tr>
+<tr>
+<td><code>--qcpu-width W</code></td>
+<td>register width, 8..16 (default 16)</td>
+</tr>
+<tr>
+<td><code>--qcpu-memory N</code></td>
+<td>data memory in ints, a power of two (default 512)</td>
+</tr>
+<tr>
+<td><code>--qcpu-max-steps N</code></td>
+<td>default cycle limit per call</td>
+</tr>
+<tr>
+<td><code>--qcpu-opt N</code></td>
+<td>optimization level of the quantum-CPU code (default 1)</td>
+</tr>
+<tr>
+<td><code>--qcpu-mode M</code></td>
+<td><code>qcpu</code> (default), <code>qoracle</code>, or <code>qcpu,qoracle</code> (chosen at run time by <code>QCPU_MODE</code>)</td>
+</tr>
+<tr>
+<td><code>--qcpu-export DIR</code></td>
+<td>with <code>qoracle</code>: write each circuit as OpenQASM 3, CUDA-Q (Python and C++) and JSON</td>
+</tr>
+<tr>
+<td><code>--cc CC</code></td>
+<td>host C compiler (default <code>$CC</code>, else <code>cc</code>)</td>
+</tr>
+<tr>
+<td><code>--keep</code></td>
+<td>keep the generated wrapper source</td>
+</tr>
+</tbody>
+</table></div>
+<p>Other options go to the host compiler or linker. CMake: <code>add_qcpu_executable</code>. See <a href="../quantum-cpu/qcpucc.html">qcpucc</a>.</p>
+<h3 id="qcpu_runpy-algorithms-around-an-exported-oracle"><code>qcpu_run.py</code>: algorithms around an exported oracle</h3>
+<pre><code>python3 qcpu_run.py grover out/consistent_phase.qasm --expect 78
+python3 qcpu_run.py bv out/parity_phase.qasm --backend preview
+</code></pre>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>bv</code> | <code>grover</code></td>
+<td>Bernstein–Vazirani or Grover's search</td>
+</tr>
+<tr>
+<td><code>oracle</code></td>
+<td><code>NAME_phase.qasm</code> written by <code>qcpucc --qcpu-export</code></td>
+</tr>
+<tr>
+<td><code>--config FILE</code></td>
+<td>default: the repository's <code>config.json</code></td>
+</tr>
+<tr>
+<td><code>--backend</code></td>
+<td><code>simulator</code>, <code>aer</code>, <code>preview</code>, <code>ibm</code></td>
+</tr>
+<tr>
+<td><code>--iterations N</code></td>
+<td>Grover iterations (default: for one solution)</td>
+</tr>
+<tr>
+<td><code>--expect X</code></td>
+<td>the right answer, to report how often it was measured</td>
+</tr>
+<tr>
+<td><code>--shots N</code></td>
+<td>overrides the config</td>
+</tr>
+<tr>
+<td><code>--save FILE</code></td>
+<td>also write the result as JSON</td>
+</tr>
+</tbody>
+</table></div>
+<p>See <a href="../quantum-cpu/qcpu-run.html">qcpu_run.py</a>.</p>
+<h3 id="qpu_dllpy-a-shared-library-that-runs-on-the-quantum-cpu"><code>qpu_dll.py</code>: a shared library that runs on the quantum CPU</h3>
+<pre><code>python3 qpu_dll.py mathlib.c --header mathlib.h -o libmathlib_qpu.so
+</code></pre>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--header H</code></td>
+<td>the header that declares the functions to export (required)</td>
+</tr>
+<tr>
+<td><code>-o OUTPUT</code></td>
+<td>default <code>libNAME_qpu.so</code> / <code>NAME_qpu.dll</code></td>
+</tr>
+<tr>
+<td><code>--arch</code>, <code>--cc</code>, <code>-O</code></td>
+<td>the QPU code's architecture, compiler and optimization</td>
+</tr>
+<tr>
+<td><code>--width</code>, <code>--memory</code>, <code>--max-steps</code></td>
+<td>the machine: 8..16 bits (16), ints (512), cycles per call (1000000)</td>
+</tr>
+<tr>
+<td><code>--target linux|windows</code>, <code>--host-cc CC</code></td>
+<td>the library's system and compiler (MinGW for Windows from Linux)</td>
+</tr>
+<tr>
+<td><code>--keep</code></td>
+<td>keep the generated C file</td>
+</tr>
+</tbody>
+</table></div>
+<p>See <a href="../quantum-cpu/dll.html">The quantum CPU as a library</a>.</p>
+<h2 id="qisa">QISA</h2>
+<h3 id="qarm-run-qarm-cc"><code>qarm-run</code>, <code>qarm-cc</code></h3>
+<p>See <a href="../runtimes/qarm-run.html">qarm-run and qarm-cc</a>.</p>
+<h3 id="qarm_execpy"><code>qarm_exec.py</code></h3>
+<pre><code>python3 qarm_exec.py [-q] [--strict] [--qpu] [--config FILE] [--backend NAME] [--cudaq-target T] PROGRAM [ARGS]
+</code></pre>
+<p>See <a href="../runtimes/qarm-exec.html">qarm_exec.py</a>.</p>
+<h3 id="toolsqarm_patchpy"><code>tools/qarm_patch.py</code></h3>
+<pre><code>python3 tools/qarm_patch.py PROGRAM [--scan] [--auto] [--search FUNC=PRED:BITS] [--min FUNC=COST:BITS] [-o OUT]
+</code></pre>
+<p>See <a href="../qarm/patch.html">Patching built binaries</a>.</p>
+<h3 id="toolsqarm_moleculepy"><code>tools/qarm_molecule.py</code></h3>
+<pre><code>python3 tools/qarm_molecule.py --name lih --atom &quot;Li 0 0 0; H 0 0 1.5949&quot; --basis sto-3g --active 2,5 -o lih.h
+</code></pre>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--name</code></td>
+<td>the molecule's name in the header</td>
+</tr>
+<tr>
+<td><code>--atom</code></td>
+<td>PySCF geometry in Å</td>
+</tr>
+<tr>
+<td><code>--basis</code></td>
+<td>basis set (e.g. <code>sto-3g</code>, <code>6-31g</code>)</td>
+</tr>
+<tr>
+<td><code>--active E,O</code></td>
+<td>electrons and orbitals of the active space (default: all)</td>
+</tr>
+<tr>
+<td><code>--charge</code>, <code>--spin</code></td>
+<td>charge; 2S, the unpaired electrons</td>
+</tr>
+<tr>
+<td><code>--check-max-qubits N</code></td>
+<td>run the CASCI check up to this many qubits</td>
+</tr>
+<tr>
+<td><code>-o FILE</code></td>
+<td>the header (default: stdout)</td>
+</tr>
+</tbody>
+</table></div>
+<p>See <a href="../qarm/vqe.html#molecules-toolsqarm_moleculepy">VQE</a>.</p>
+<h3 id="toolsqarm_oraclepy"><code>tools/qarm_oracle.py</code></h3>
+<p>The oracle helper of the QEMU plugin: builds the phase or compute oracle of a function in a running Linux program.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--elf FILE</code></td>
+<td>the program</td>
+</tr>
+<tr>
+<td><code>--function ADDR</code></td>
+<td>the function's address in the running program</td>
+</tr>
+<tr>
+<td><code>--code HEX</code></td>
+<td>its first bytes there (finds the load base)</td>
+</tr>
+<tr>
+<td><code>--base ADDR</code></td>
+<td>the load base, instead of <code>--code</code></td>
+</tr>
+<tr>
+<td><code>--bits N</code></td>
+<td>input bits</td>
+</tr>
+<tr>
+<td><code>--kind phase|compute</code></td>
+<td>phase oracle (<code>QSEARCH</code>, <code>QCOUNT</code>) or compute oracle (<code>QMIN</code> ...)</td>
+</tr>
+<tr>
+<td><code>--ranges</code></td>
+<td>print the data segments to pass with <code>--memory</code>, and exit</td>
+</tr>
+<tr>
+<td><code>--memory FILE</code></td>
+<td>the data segments' current bytes</td>
+</tr>
+</tbody>
+</table></div>
+<p>Output: a header line (<code>qarm-oracle 1 ...</code> or <code>qarm-oracle 2 ...</code>), then one gate per line: <code>x q</code>, <code>cx c t</code>,
+<code>ccx c1 c2 t</code>, <code>z q</code>.</p>
+<h3 id="qarmpy-qisa-v1"><code>qarm.py</code>: QISA v1</h3>
+<pre><code>python3 qarm.py compile SOURCE.qasm -o PREFIX [--symbol NAME]
+python3 qarm.py run IMAGE.bin [--qubits N] [--steps N] [--width 6..16] [--shots N] [--seed N]
+</code></pre>
+<p>See <a href="../qarm/v1.html">QISA v1</a>.</p>
+<h3 id="other-tools">Other tools</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Tool</th>
+<th>Does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>tools/qarm_sv_bench.c</code></td>
+<td>benchmarks the state vector on a molecule header</td>
+</tr>
+<tr>
+<td><code>tools/qcpu_diagrams.py</code></td>
+<td>draws the quantum-CPU diagrams in <code>docs/images</code></td>
+</tr>
+<tr>
+<td><code>tools/compare_specialized.py</code></td>
+<td>compares the quantum CPU with specialized circuits</td>
+</tr>
+<tr>
+<td><code>tools/test_report.py</code></td>
+<td>writes <code>docs/test_results.md</code> from the test runs</td>
+</tr>
+</tbody>
+</table></div></article>
+    <nav class="pager"><a class="prev" href="../reference/c-api.html"><span class="lbl">Previous</span>C API</a><a class="next" href="../reference/configuration.html"><span class="lbl">Next</span>Configuration</a></nav>
+    <footer>Copyright 2026 Quantag IT Solutions GmbH · Apache License 2.0 ·
+      <a href="https://github.com/quantag/cpu-qpu/blob/main/docs/site/reference/cli.md" target="_blank" rel="noopener">Source of this page</a></footer>
+  </main>
+  <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li><a href="#quantum-cpu">Quantum CPU</a></li><li class="h3"><a href="#cpu_qpupy-run-a-binary-on-the-quantum-cpu">cpu_qpu.py: run a binary on the quantum CPU</a></li><li class="h3"><a href="#groverpy-grovers-search-with-a-c-predicate">grover.py: Grover's search with a C predicate</a></li><li class="h3"><a href="#shorpy-shors-algorithm-with-c-modular-exponentiation">shor.py: Shor's algorithm with C modular exponentiation</a></li><li class="h3"><a href="#qcpucc-build-programs-with-__qcpu__-functions">qcpucc: build programs with __qcpu__ functions</a></li><li class="h3"><a href="#qcpu_runpy-algorithms-around-an-exported-oracle">qcpu_run.py: algorithms around an exported oracle</a></li><li class="h3"><a href="#qpu_dllpy-a-shared-library-that-runs-on-the-quantum-cpu">qpu_dll.py: a shared library that runs on the quantum CPU</a></li><li><a href="#qisa">QISA</a></li><li class="h3"><a href="#qarm-run-qarm-cc">qarm-run, qarm-cc</a></li><li class="h3"><a href="#qarm_execpy">qarm_exec.py</a></li><li class="h3"><a href="#toolsqarm_patchpy">tools/qarm_patch.py</a></li><li class="h3"><a href="#toolsqarm_moleculepy">tools/qarm_molecule.py</a></li><li class="h3"><a href="#toolsqarm_oraclepy">tools/qarm_oracle.py</a></li><li class="h3"><a href="#qarmpy-qisa-v1">qarm.py: QISA v1</a></li><li class="h3"><a href="#other-tools">Other tools</a></li></ul></nav>
+</div>
+<script>window.QDOCS_ROOT = "../";</script>
+<script src="../assets/search-index.js"></script>
+<script src="../assets/site.js"></script>
+</body>
+</html>

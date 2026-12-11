@@ -131,8 +131,8 @@ Its site indices start at 100 in steps of 3, so a client that confuses positions
 | no driver, not a driver, an unknown device, no token | refused with the reason |
 | the AArch64 binary of `ghz.c` under `qemu-aarch64` with the plugin (Linux, with `QARM_QEMU` set) | GHZ correct on the QDMI device |
 
-CI runs it on Linux (x86-64 and ARM) and macOS, and the QEMU case on Linux. On Windows the test is skipped, but
-libqarm, including this backend, is built there.
+CI runs it on Linux (x86-64 and ARM), macOS and Windows (the driver, the device and the programs as `.dll` and
+`.exe` files built with clang), and the QEMU case on Linux.
 
 ## Limits
 

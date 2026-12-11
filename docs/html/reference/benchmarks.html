@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Benchmarks · QNative documentation</title>
+<meta name="description" content="bench/ holds five workloads written once as QISA C programs (bench/qarm/) and once as CUDA-Q Python programs (bench/cudaq/):">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="top">
+  <button class="menu" aria-label="Menu" aria-expanded="false">&#9776;</button>
+  <a class="brand" href="../index.html">QNative <span>docs</span></a>
+  <div class="search"><input type="search" placeholder="Search the docs" aria-label="Search" autocomplete="off">
+    <div class="results" hidden></div></div>
+  <a class="gh" href="https://github.com/quantag/cpu-qpu" target="_blank" rel="noopener">GitHub</a>
+</header>
+<div class="layout">
+  <aside class="sidebar"><div class="nav-section"><div class="nav-title">Start</div><ul><li><a href="../index.html">Home</a></li><li><a href="../getting-started.html">Getting started</a></li><li><a href="../concepts.html">Concepts</a></li><li><a href="../playground.html">Playground</a></li></ul></div><div class="nav-section"><div class="nav-title">Quantum CPU</div><ul><li><a href="../quantum-cpu/running-binaries.html">Running binaries on the quantum CPU</a></li><li><a href="../quantum-cpu/machine.html">The machine</a></li><li><a href="../quantum-cpu/grover-shor.html">Grover and Shor with compiled C</a></li><li><a href="../quantum-cpu/qcpucc.html">__qcpu__ functions and qcpucc</a></li><li><a href="../quantum-cpu/export-and-search.html">Oracles for quantum programs</a></li><li><a href="../quantum-cpu/qcpu-run.html">On a real quantum computer</a></li><li><a href="../quantum-cpu/dll.html">QPU libraries</a></li></ul></div><div class="nav-section"><div class="nav-title">QISA</div><ul><li><a href="../qarm/overview.html">QISA overview</a></li><li><a href="../qarm/oracles.html">Oracle instructions</a></li><li><a href="../qarm/circuits.html">Circuits, random bytes and capabilities</a></li><li><a href="../qarm/dynamic-circuits.html">Dynamic circuits</a></li><li><a href="../qarm/vqe.html">VQE, QAOA and molecules</a></li><li><a href="../qarm/evolution.html">Time evolution</a></li><li><a href="../qarm/async.html">Asynchronous execution</a></li><li><a href="../qarm/auto.html">QArmAuto</a></li><li><a href="../qarm/patch.html">Patching built binaries</a></li><li><a href="../qarm/x86-64.html">QISA on x86-64</a></li><li><a href="../qarm/v1.html">QISA v1</a></li></ul></div><div class="nav-section"><div class="nav-title">Functions</div><ul><li><a href="../functions/overview.html">QNative functions</a></li><li><a href="../functions/language.html">Circuits and Hamiltonians</a></li><li><a href="../functions/qrand.html">QRAND</a></li><li><a href="../functions/qcounts.html">QCOUNTS</a></li><li><a href="../functions/qenergy.html">QENERGY</a></li><li><a href="../functions/qvqe.html">QVQE</a></li><li><a href="../functions/qevolve.html">QEVOLVE</a></li><li><a href="../functions/qaoa.html">QAOA</a></li><li><a href="../functions/qnative.html">QNATIVE</a></li></ul></div><div class="nav-section"><div class="nav-title">Runtimes</div><ul><li><a href="../runtimes/overview.html">Runtimes</a></li><li><a href="../runtimes/qarm-run.html">qarm-run and qarm-cc</a></li><li><a href="../runtimes/qarm-exec.html">qarm_exec.py</a></li><li><a href="../runtimes/qemu.html">The QEMU plugin</a></li><li><a href="../runtimes/libqarm.html">libqarm</a></li><li><a href="../runtimes/excel.html">Excel add-in</a></li><li><a href="../runtimes/postgres.html">PostgreSQL extension</a></li><li><a href="../runtimes/webassembly.html">WebAssembly</a></li><li><a href="../runtimes/backends.html">Backends</a></li><li><a href="../runtimes/transpiler.html">The device compiler</a></li><li><a href="../runtimes/writing-a-runtime.html">Writing a QISA runtime</a></li></ul></div><div class="nav-section"><div class="nav-title">Reference</div><ul><li><a href="../reference/isa.html">QISA 1.4 reference</a></li><li><a href="../reference/c-api.html">C API</a></li><li><a href="../reference/cli.html">Command-line tools</a></li><li><a href="../reference/configuration.html">Configuration</a></li><li><a href="../reference/examples.html">Examples</a></li><li><a href="../reference/testing.html">Testing</a></li><li><a href="../reference/benchmarks.html" class="active" aria-current="page">Benchmarks</a></li><li><a href="../reference/status.html">Status and limits</a></li><li><a href="../reference/releases.html">Releases</a></li><li><a href="../reference/prior-work.html">Prior work</a></li><li><a href="../reference/glossary.html">Glossary</a></li></ul></div></aside>
+  <main>
+    <article><h1 id="benchmarks">Benchmarks</h1>
+<h2 id="qisa-and-cuda-q-on-a-cpu">QISA and CUDA-Q on a CPU</h2>
+<p><code>bench/</code> holds five workloads written once as QISA C programs (<code>bench/qarm/</code>) and once as CUDA-Q Python programs
+(<code>bench/cudaq/</code>):</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Program</th>
+<th>What it does</th>
+<th>QISA</th>
+<th>CUDA-Q</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ghz</code></td>
+<td>GHZ on n qubits, 1000 shots</td>
+<td><code>QCIRC</code></td>
+<td><code>sample</code></td>
+</tr>
+<tr>
+<td><code>qaoa</code></td>
+<td>MaxCut, 3 layers, 20 energies</td>
+<td><code>QVLOAD</code>, 20 × <code>QEXPECT</code></td>
+<td>20 × <code>observe</code></td>
+</tr>
+<tr>
+<td><code>vqe_grad</code></td>
+<td>transverse-field Ising energy and gradient, 5n parameters</td>
+<td><code>QVLOAD</code>, <code>QGRAD</code></td>
+<td>2·5n + 1 × <code>observe</code> (parameter shift)</td>
+</tr>
+<tr>
+<td><code>trotter</code></td>
+<td>⟨Z₀⟩ under ZZ + 0.7 X, order 2, 50 steps</td>
+<td><code>QEVOLVE</code></td>
+<td>one 50-step kernel, <code>observe</code></td>
+</tr>
+<tr>
+<td><code>dynamic</code></td>
+<td>3-qubit repetition code with feed-forward and reset, 2000 shots</td>
+<td><code>QDCIRC</code></td>
+<td><code>run</code></td>
+</tr>
+</tbody>
+</table></div>
+<pre><code class="language-sh">pip install cudaq
+python3 bench/run.py --quick    # the small sizes, a minute or two
+python3 bench/run.py            # every size, about 1.5 hours on 2 cores
+</code></pre>
+<p><code>run.py</code> builds and runs everything, checks that the results agree (exact values to 1e-8, shots within statistics),
+and writes <code>bench/results/results.md</code> and <code>.json</code>.</p>
+<p><strong>Warm times</strong> (the second call in a process), 2-core Xeon at 2.1 GHz, gcc 13, CUDA-Q 0.17.0 on <code>qpp-cpu</code>:</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Workload</th>
+<th>Qubits</th>
+<th>QISA + libqarm</th>
+<th>QISA under QEMU</th>
+<th>CUDA-Q</th>
+<th>CUDA-Q slower by</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GHZ, 1000 shots</td>
+<td>12</td>
+<td>0.074 ms</td>
+<td>0.197 ms</td>
+<td>8.78 ms</td>
+<td>119×</td>
+</tr>
+<tr>
+<td>GHZ, 1000 shots</td>
+<td>20</td>
+<td>27.1 ms</td>
+<td>62.3 ms</td>
+<td>3.61 s</td>
+<td>133×</td>
+</tr>
+<tr>
+<td>QAOA, 3 layers, 20 energies</td>
+<td>12</td>
+<td>15.2 ms</td>
+<td>40.3 ms</td>
+<td>1.99 s</td>
+<td>131×</td>
+</tr>
+<tr>
+<td>QAOA, 3 layers, 20 energies</td>
+<td>16</td>
+<td>264 ms</td>
+<td>645 ms</td>
+<td>44.7 s</td>
+<td>169×</td>
+</tr>
+<tr>
+<td>VQE energy and gradient</td>
+<td>12</td>
+<td>2.03 ms</td>
+<td>4.22 ms</td>
+<td>6.41 s</td>
+<td>3,160×</td>
+</tr>
+<tr>
+<td>VQE energy and gradient</td>
+<td>16</td>
+<td>24.6 ms</td>
+<td>88.5 ms</td>
+<td>234 s</td>
+<td>9,500×</td>
+</tr>
+<tr>
+<td>Trotter, order 2, 50 steps</td>
+<td>16</td>
+<td>193 ms</td>
+<td>647 ms</td>
+<td>53.4 s</td>
+<td>277×</td>
+</tr>
+<tr>
+<td>Trotter, order 2, 50 steps</td>
+<td>20</td>
+<td>4.76 s</td>
+<td>10.1 s</td>
+<td>over 15 min</td>
+<td>—</td>
+</tr>
+<tr>
+<td>repetition code, 16 rounds</td>
+<td>5</td>
+<td>96 ms</td>
+<td>188 ms</td>
+<td>3.63 s</td>
+<td>38×</td>
+</tr>
+</tbody>
+</table></div>
+<p>What the numbers say:</p>
+<ul>
+<li><strong>Same circuits, same answers: 120 to 280 times faster from 12 qubits up.</strong> The gap grows with the qubit count, so
+  it is the simulation itself, not Python.</li>
+<li><strong>The gradient gap is mostly the algorithm:</strong> <code>QGRAD</code> on a simulator uses adjoint differentiation; the CUDA-Q
+  program uses parameter shifts. On hardware both need shifted circuits.</li>
+<li><strong>Small programs pay CUDA-Q's fixed costs:</strong> about 0.6 s for Python and the import, and 70–300 ms to compile a
+  kernel on its first call. A QISA program starts in about 2 ms natively and 35 ms under QEMU.</li>
+<li><strong>QEMU costs 2–3×</strong> over the native runtime on the same source.</li>
+</ul>
+<p>What they do not show: CUDA-Q on a GPU (where it is built to be fast and no CPU simulator competes at 30 qubits and
+more), <code>nvq++</code>-compiled kernels, CUDA-Q's <code>stim</code> target for Clifford circuits, or any QPU. The full tables are in
+<code>bench/results/results.md</code>; the comparison of the two systems beyond speed is in <code>docs/qarm_vs_cudaq.md</code>.</p>
+<h3 id="where-each-is-ahead">Where each is ahead</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>QISA</th>
+<th>CUDA-Q</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>the program barely changes: oracles come from the machine code, with QArmAuto no quantum code at all</td>
+<td>GPU, multi-node and tensor-network simulation</td>
+</tr>
+<tr>
+<td>one binary for every machine: packets are no-ops on a plain CPU</td>
+<td>many hardware vendors</td>
+</tr>
+<tr>
+<td>answers checked by the program's own code where a check exists</td>
+<td>a kernel language for circuits with no classical function behind them</td>
+</tr>
+<tr>
+<td>an open binary ISA with a conformance program</td>
+<td>a mature compiler (MLIR), libraries and community</td>
+</tr>
+<tr>
+<td>binary rewriting of programs whose sources are gone</td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="the-state-vector">The state vector</h2>
+<p><code>tools/qarm_sv_bench.c</code> times one energy and its gradient on molecule headers; the table is in
+<a href="../qarm/vqe.html#the-state-vector-includeqarm_svh">VQE</a>. An 18-qubit LiH (6-31G) energy and gradient takes 0.57 s on
+2 cores; libqarm takes up to 24 qubits.</p>
+<h2 id="oracles-from-compiled-code-the-study">Oracles from compiled code: the study</h2>
+<p><code>docs/qarm_oracle_study.md</code> and <code>bench/qarm_oracles/</code> ask whether a compiled classical function can be reused as a
+quantum oracle at an acceptable cost. Nothing in it claims a speedup. Main results:</p>
+<ul>
+<li><strong>Correctness.</strong> Every generated oracle is right on every input; rewritten forms (Clifford+T, Qiskit's IBM basis)
+  were checked equal on superpositions at 4 and 6 bits.</li>
+<li><strong>Qubit reuse</strong> (qoracle: XORs in place, ANDs folded into their XOR): 36–41% fewer qubits on the subset-sum
+  family, the same on held-out instances, with no extra Toffolis and 5–11% less depth. Against a hand design the
+  generated oracle uses 2.4–12.2× the qubits. It fits IBM Fez (156 qubits) up to 6 input bits; one Grover iteration
+  at 4 bits is 3,369 CZ.</li>
+<li><strong>Build time.</strong> qoracle derives loop bounds from the code: a 12-bit build takes 149 ms instead of 805 ms.</li>
+<li><strong>One executable, every path.</strong> One AArch64 executable, built once, answers the same instance on a plain CPU,
+  under <code>qarm_exec.py</code>, under QEMU with the plugin, and on the QPU path with a noise model, and declines unsupported
+  predicates with the reason.</li>
+</ul>
+<h2 id="the-quantum-cpu">The quantum CPU</h2>
+<p>Resources of whole programs on the quantum CPU (clang -O1, W = 12):</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Program</th>
+<th></th>
+<th>AArch64</th>
+<th>RV64IM</th>
+<th>RV32IM</th>
+<th>x86-64</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>hello.c</code></td>
+<td>cycles</td>
+<td>228</td>
+<td>236</td>
+<td>236</td>
+<td>258</td>
+</tr>
+<tr>
+<td></td>
+<td>qubits</td>
+<td>525,162</td>
+<td>271,670</td>
+<td>147,492</td>
+<td>301,029</td>
+</tr>
+<tr>
+<td></td>
+<td>gates</td>
+<td>28.3 million</td>
+<td>13.7 million</td>
+<td>11.6 million</td>
+<td>15.8 million</td>
+</tr>
+<tr>
+<td><code>factor.c</code></td>
+<td>cycles</td>
+<td>606</td>
+<td>610</td>
+<td>607</td>
+<td>701</td>
+</tr>
+<tr>
+<td></td>
+<td>qubits</td>
+<td>1,372,896</td>
+<td>683,551</td>
+<td>361,702</td>
+<td>803,886</td>
+</tr>
+<tr>
+<td></td>
+<td>gates</td>
+<td>81.6 million</td>
+<td>40.9 million</td>
+<td>35.2 million</td>
+<td>57.7 million</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>tools/compare_specialized.py</code> compares the interpreter with a specialised reversible circuit for one function. See
+<a href="../quantum-cpu/machine.html">The machine</a>.</p></article>
+    <nav class="pager"><a class="prev" href="../reference/testing.html"><span class="lbl">Previous</span>Testing</a><a class="next" href="../reference/status.html"><span class="lbl">Next</span>Status and limits</a></nav>
+    <footer>Copyright 2026 Quantag IT Solutions GmbH · Apache License 2.0 ·
+      <a href="https://github.com/quantag/cpu-qpu/blob/main/docs/site/reference/benchmarks.md" target="_blank" rel="noopener">Source of this page</a></footer>
+  </main>
+  <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li><a href="#qisa-and-cuda-q-on-a-cpu">QISA and CUDA-Q on a CPU</a></li><li class="h3"><a href="#where-each-is-ahead">Where each is ahead</a></li><li><a href="#the-state-vector">The state vector</a></li><li><a href="#oracles-from-compiled-code-the-study">Oracles from compiled code: the study</a></li><li><a href="#the-quantum-cpu">The quantum CPU</a></li></ul></nav>
+</div>
+<script>window.QDOCS_ROOT = "../";</script>
+<script src="../assets/search-index.js"></script>
+<script src="../assets/site.js"></script>
+</body>
+</html>

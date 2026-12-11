@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WebAssembly: browsers and Node.js · QNative documentation</title>
+<meta name="description" content="QNative for JavaScript puts quantum computing into web pages and Node.js programs. The module, libqarm.wasm, is libqarm compiled to WebAssembly, with the QNative functions of the Excel add-in and the ">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="top">
+  <button class="menu" aria-label="Menu" aria-expanded="false">&#9776;</button>
+  <a class="brand" href="../index.html">QNative <span>docs</span></a>
+  <div class="search"><input type="search" placeholder="Search the docs" aria-label="Search" autocomplete="off">
+    <div class="results" hidden></div></div>
+  <a class="gh" href="https://github.com/quantag/cpu-qpu" target="_blank" rel="noopener">GitHub</a>
+</header>
+<div class="layout">
+  <aside class="sidebar"><div class="nav-section"><div class="nav-title">Start</div><ul><li><a href="../index.html">Home</a></li><li><a href="../getting-started.html">Getting started</a></li><li><a href="../concepts.html">Concepts</a></li><li><a href="../playground.html">Playground</a></li></ul></div><div class="nav-section"><div class="nav-title">Quantum CPU</div><ul><li><a href="../quantum-cpu/running-binaries.html">Running binaries on the quantum CPU</a></li><li><a href="../quantum-cpu/machine.html">The machine</a></li><li><a href="../quantum-cpu/grover-shor.html">Grover and Shor with compiled C</a></li><li><a href="../quantum-cpu/qcpucc.html">__qcpu__ functions and qcpucc</a></li><li><a href="../quantum-cpu/export-and-search.html">Oracles for quantum programs</a></li><li><a href="../quantum-cpu/qcpu-run.html">On a real quantum computer</a></li><li><a href="../quantum-cpu/dll.html">QPU libraries</a></li></ul></div><div class="nav-section"><div class="nav-title">QISA</div><ul><li><a href="../qarm/overview.html">QISA overview</a></li><li><a href="../qarm/oracles.html">Oracle instructions</a></li><li><a href="../qarm/circuits.html">Circuits, random bytes and capabilities</a></li><li><a href="../qarm/dynamic-circuits.html">Dynamic circuits</a></li><li><a href="../qarm/vqe.html">VQE, QAOA and molecules</a></li><li><a href="../qarm/evolution.html">Time evolution</a></li><li><a href="../qarm/async.html">Asynchronous execution</a></li><li><a href="../qarm/auto.html">QArmAuto</a></li><li><a href="../qarm/patch.html">Patching built binaries</a></li><li><a href="../qarm/x86-64.html">QISA on x86-64</a></li><li><a href="../qarm/v1.html">QISA v1</a></li></ul></div><div class="nav-section"><div class="nav-title">Functions</div><ul><li><a href="../functions/overview.html">QNative functions</a></li><li><a href="../functions/language.html">Circuits and Hamiltonians</a></li><li><a href="../functions/qrand.html">QRAND</a></li><li><a href="../functions/qcounts.html">QCOUNTS</a></li><li><a href="../functions/qenergy.html">QENERGY</a></li><li><a href="../functions/qvqe.html">QVQE</a></li><li><a href="../functions/qevolve.html">QEVOLVE</a></li><li><a href="../functions/qaoa.html">QAOA</a></li><li><a href="../functions/qnative.html">QNATIVE</a></li></ul></div><div class="nav-section"><div class="nav-title">Runtimes</div><ul><li><a href="../runtimes/overview.html">Runtimes</a></li><li><a href="../runtimes/qarm-run.html">qarm-run and qarm-cc</a></li><li><a href="../runtimes/qarm-exec.html">qarm_exec.py</a></li><li><a href="../runtimes/qemu.html">The QEMU plugin</a></li><li><a href="../runtimes/libqarm.html">libqarm</a></li><li><a href="../runtimes/excel.html">Excel add-in</a></li><li><a href="../runtimes/postgres.html">PostgreSQL extension</a></li><li><a href="../runtimes/webassembly.html" class="active" aria-current="page">WebAssembly</a></li><li><a href="../runtimes/backends.html">Backends</a></li><li><a href="../runtimes/transpiler.html">The device compiler</a></li><li><a href="../runtimes/writing-a-runtime.html">Writing a QISA runtime</a></li></ul></div><div class="nav-section"><div class="nav-title">Reference</div><ul><li><a href="../reference/isa.html">QISA 1.4 reference</a></li><li><a href="../reference/c-api.html">C API</a></li><li><a href="../reference/cli.html">Command-line tools</a></li><li><a href="../reference/configuration.html">Configuration</a></li><li><a href="../reference/examples.html">Examples</a></li><li><a href="../reference/testing.html">Testing</a></li><li><a href="../reference/benchmarks.html">Benchmarks</a></li><li><a href="../reference/status.html">Status and limits</a></li><li><a href="../reference/releases.html">Releases</a></li><li><a href="../reference/prior-work.html">Prior work</a></li><li><a href="../reference/glossary.html">Glossary</a></li></ul></div></aside>
+  <main>
+    <article><h1 id="webassembly-browsers-and-nodejs">WebAssembly: browsers and Node.js</h1>
+<p>QNative for JavaScript puts quantum computing into web pages and Node.js programs. The module, <code>libqarm.wasm</code>, is
+libqarm compiled to WebAssembly, with the QNative functions of the <a href="excel.html">Excel add-in</a> and the
+<a href="postgres.html">PostgreSQL extension</a> built in. A call such as <code>q.QCOUNTS("h 0; cx 0 1", 1000)</code> runs a circuit in the
+browser and returns each outcome with its count. It is three files, about 290 KB in all, with no dependencies, no server
+and nothing to install.</p>
+<pre><code class="language-js">q.QRAND()                                              // a random number from 0 to 1
+q.QCOUNTS(&quot;h 0; cx 0 1&quot;, 1000)                         // a circuit run 1000 times: [[&quot;00&quot;, 507], [&quot;11&quot;, 493]]
+q.QENERGY(&quot;ZZ 0.5; XI 0.2&quot;, &quot;ry 0 p0; cx 0 1&quot;, [0.4])  // the energy of a Hamiltonian
+q.QVQE(&quot;ZZ 1; XI 0.5; IX 0.5&quot;, &quot;ry 0 p0; ry 1 p1; cx 0 1&quot;)  // the lowest energy (VQE) and its parameters
+q.QEVOLVE(&quot;X 1&quot;, &quot;Z&quot;, [0, 0.25, 0.5])                  // an observable at each time
+q.QAOA(&quot;0 1 2; 0 -1; 1 -1&quot;)                            // the bits that make a cost smallest (QAOA)
+q.QNATIVE()                                            // what is loaded
+</code></pre>
+<p>The functions are the same as in Excel and SQL, with the same names, arguments and results, because all three are
+adapters of one core (<code>bindings/core</code>). Under them is the whole libqarm API: circuits as gate lists, dynamic circuits
+with mid-circuit measurements, VQE with gradients, time evolution with error bounds, and the oracle instructions.</p>
+<p>Everything runs on the visitor's or the server's own processor, on the <strong>exact</strong> and <strong>simulator</strong> backends.
+Try it now on the <a href="../playground.html">Playground</a>, which is this module running in this site.</p>
+<p>It is for web pages that show or teach quantum computing, for interactive demos and notebooks, for Node.js services
+and tools, and for any place where a native library cannot go.</p>
+<h2 id="quick-start-in-a-web-page">Quick start in a web page</h2>
+<ol>
+<li><strong>Get the three files</strong> from <code>bindings/js</code> in the repository: <code>libqarm.js</code>, <code>wasi.js</code> and <code>libqarm.wasm</code>. Put
+   them in a folder of your site, such as <code>qnative/</code>.</li>
+<li><strong>Import the module</strong> in a page, as below.</li>
+<li><strong>Serve the folder</strong> over HTTP. A browser does not load modules from <code>file://</code>. For a quick test:
+   <code>python3 -m http.server</code>, then open <code>http://localhost:8000/</code>. Any static host works, GitHub Pages included; the
+   server should send <code>libqarm.wasm</code> as <code>application/wasm</code>, which they do.</li>
+</ol>
+<pre><code class="language-html">&lt;pre id=&quot;out&quot;&gt;&lt;/pre&gt;
+&lt;script type=&quot;module&quot;&gt;
+  import { Library } from &quot;./qnative/libqarm.js&quot;;
+  const q = await Library.load();                   // fetches libqarm.wasm beside libqarm.js
+  const counts = q.QCOUNTS(&quot;h 0; cx 0 1&quot;, 1000);
+  document.getElementById(&quot;out&quot;).textContent = counts.map(([o, n]) =&gt; `${o}: ${n}`).join(&quot;\n&quot;);
+&lt;/script&gt;
+</code></pre>
+<p>The page shows <code>00: 507</code> and <code>11: 493</code>, or numbers close to them: a Bell pair, measured 1000 times in the browser.</p>
+<h2 id="quick-start-in-nodejs">Quick start in Node.js</h2>
+<p>Node.js 18 or newer runs the same files, with nothing to install:</p>
+<pre><code class="language-bash">git clone https://github.com/quantag/cpu-qpu &amp;&amp; cd cpu-qpu
+node bindings/js/examples/demo.mjs
+</code></pre>
+<pre><code>libqarm 1.0.0 (QISA 1.4), backend exact
+Bell: 00 453, 11 547
+H2: E = -1.137306 Ha at theta = -2.9181 (exact ground state -1.137306 Ha)
+</code></pre>
+<p>In your own program, import <code>bindings/js/libqarm.js</code>, or copy the three files beside it. The folder is also an npm
+package (<code>bindings/js/package.json</code>), so <code>npm install path/to/cpu-qpu/bindings/js</code> adds it to a project as
+<code>libqarm</code>.</p>
+<pre><code class="language-js">import { Library } from &quot;libqarm&quot;;
+const q = await Library.load();
+console.log(q.QNATIVE());
+// QNative for JavaScript 1.1 (libqarm 1.0.0, QISA 1.4); backend exact: exact results on this computer; config: none
+</code></pre>
+<h2 id="the-functions">The functions</h2>
+<p>Each function has a page of its own, with its arguments, its defaults and its call on every platform:
+<a href="../functions/overview.html">QNative functions</a>.</p>
+<p>Arguments in brackets can be left out: pass <code>undefined</code> or <code>null</code>, or stop early.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>function</th>
+<th>returns</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>q.QRAND([rows], [columns], [backend])</code></td>
+<td>a number from 0 to 1, or rows of them</td>
+</tr>
+<tr>
+<td><code>q.QCOUNTS(circuit, [shots], [backend], [outcomes])</code></td>
+<td>rows <code>[outcome, count]</code>; with <code>outcomes</code> (such as <code>["00", "11"]</code>), the counts of those, in one row</td>
+</tr>
+<tr>
+<td><code>q.QENERGY(hamiltonian, ansatz, parameters, [shots], [backend])</code></td>
+<td>the energy; for several rows of parameters, a row for each</td>
+</tr>
+<tr>
+<td><code>q.QVQE(hamiltonian, ansatz, [start], [backend], [iterations])</code></td>
+<td>one row: the lowest energy found, then its parameters</td>
+</tr>
+<tr>
+<td><code>q.QEVOLVE(hamiltonian, observable, times, [initial], [accuracy], [backend])</code></td>
+<td>one row: the observable's value at each time</td>
+</tr>
+<tr>
+<td><code>q.QAOA(cost, [layers], [shots], [backend], [iterations])</code></td>
+<td>one row <code>[bits, cost, share, mean]</code>: the bits with the lowest cost found. The cost is rows <code>[i, j, w]</code>, or text; see <a href="excel.html#optimization-with-qaoa">Optimization with QAOA</a>. From v1.7.0 on</td>
+</tr>
+<tr>
+<td><code>q.QNATIVE([backend])</code></td>
+<td>the version, and what the backend is</td>
+</tr>
+<tr>
+<td><code>q.call(name, ...arguments)</code></td>
+<td>any of them by name</td>
+</tr>
+</tbody>
+</table></div>
+<p>What differs from Excel is only what a sheet has and JavaScript has not:</p>
+<ul>
+<li>A range of cells is text (<code>"h 0; cx 0 1"</code>), or an array of rows (<code>[["h", 0], ["cx", 0, 1]]</code>).</li>
+<li>A list of numbers is an array: <code>[0, 0.25, 0.5]</code> is one row, <code>[[0.4], [0.8]]</code> two rows of one parameter.</li>
+<li>A result of one cell is a value; a result that would fill cells is an array of rows.</li>
+<li>A call that cannot run throws a <code>QarmError</code> with the core's message, such as
+  <code>circuit: unknown gate "hh" (x y z h s sdg t tdg sx rx ry rz cx cz swap ccx)</code>.</li>
+</ul>
+<p>Circuits, Hamiltonians and ansätze are written as in Excel; see
+<a href="excel.html#writing-circuits-and-hamiltonians">Writing circuits and Hamiltonians</a>. The last character of a Pauli
+string, and of an outcome, is qubit 0.</p>
+<h2 id="the-library-underneath">The library underneath</h2>
+<p>For more than the six functions, the same <code>Library</code> has the libqarm API of the Python, C# and Rust bindings:</p>
+<pre><code class="language-js">import { Library, Hamiltonian, Ansatz } from &quot;./libqarm.js&quot;;
+const q = await Library.load();
+
+q.counts(3, [[&quot;h&quot;, 0], [&quot;cx&quot;, 0, 1], [&quot;cx&quot;, 1, 2]], { shots: 1000 });        // { '000': 492, '111': 508 }
+q.counts(2, [[&quot;h&quot;, 0], [&quot;measure&quot;, 0, 0], [&quot;x&quot;, 1, { if: [0, 1, 1] }], [&quot;measure&quot;, 1, 1]],
+         { shots: 400, clbits: 2 });                                         // a dynamic circuit: feed-forward
+
+const h2 = new Hamiltonian(2, [[&quot;II&quot;, -1.0524], [&quot;IZ&quot;, 0.3979], [&quot;ZI&quot;, -0.3979], [&quot;ZZ&quot;, -0.0113], [&quot;XX&quot;, 0.1809]], 0.72);
+const vqe = q.vqe(h2, new Ansatz(2, 1, [[&quot;ry&quot;, 0, 0], [&quot;x&quot;, 1], [&quot;cx&quot;, 0, 1]]));
+vqe.energies([[-2.9], [-2.8]]);           // [[E, standard error], ...]: one batch
+vqe.gradient([0.2]);                      // [E, [dE/dθ]]: adjoint differentiation
+vqe.sample([-2.918], { shots: 100 });     // bitstrings of the ansatz state
+vqe.close();
+
+q.evolve(new Hamiltonian(1, [[&quot;X&quot;, 1]]), new Hamiltonian(1, [[&quot;Z&quot;, 1]]), [0, 0.5, 1]);  // { values, bound, ... }
+q.oracle(text).search();                  // QSEARCH on an oracle from tools/qarm_oracle.py
+</code></pre>
+<div class="table"><table>
+<thead>
+<tr>
+<th>call</th>
+<th>returns</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>await Library.load([source], { env, onMessage })</code></td>
+<td>a runtime. <code>source</code>: another URL or path of <code>libqarm.wasm</code>, or its bytes. <code>env</code>: settings at start, such as <code>{ QARM_SEED: 7 }</code>. <code>onMessage(text)</code>: the runtime's reports (default: the console; <code>null</code>: none)</td>
+</tr>
+<tr>
+<td><code>q.circuit</code>, <code>q.dcircuit</code>, <code>q.counts</code></td>
+<td>a circuit's shots (QCIRC), with mid-circuit measurements, resets, conditions and parity (QDCIRC)</td>
+</tr>
+<tr>
+<td><code>q.vqe(h, ansatz)</code></td>
+<td><code>energies</code>, <code>energy</code>, <code>gradient</code>, <code>sample</code>, <code>close</code></td>
+</tr>
+<tr>
+<td><code>q.evolve(h, observable, times, { eps, ... })</code></td>
+<td>values at each time, with the error bound (QEVOLVE)</td>
+</tr>
+<tr>
+<td><code>q.oracle(text)</code></td>
+<td><code>search</code>, <code>min</code>, <code>count</code>, <code>period</code>, <code>simon</code>, <code>bv</code></td>
+</tr>
+<tr>
+<td><code>q.set(name, value)</code>, <code>q.get(name)</code></td>
+<td>settings: <code>QARM_BACKEND</code> (<code>exact</code>, <code>simulator</code>), <code>QARM_SEED</code>, <code>QARM_QUIET</code></td>
+</tr>
+<tr>
+<td><code>q.caps()</code>, <code>q.rand(n)</code>, <code>q.version</code>, <code>q.isa</code>, <code>q.backend</code></td>
+<td>the runtime</td>
+</tr>
+</tbody>
+</table></div>
+<p>Details: <code>bindings/js/README.md</code>.</p>
+<h2 id="backends">Backends</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>backend</th>
+<th>in WebAssembly</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>exact</code></td>
+<td>the default: exact results, a state vector of up to 24 qubits</td>
+</tr>
+<tr>
+<td><code>simulator</code></td>
+<td>the same state, measured: counts and energies with shot noise. <code>QARM_SEED</code> repeats a run</td>
+</tr>
+<tr>
+<td><code>ibm</code>, <code>qdmi</code></td>
+<td>not here: a call that names them throws <code>QarmError</code></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Why no quantum computer from the browser.</strong> Sending a job to IBM Quantum takes your API key, and a web page cannot
+keep a key secret: anyone who opens the page can read it. A QPU is therefore reached from a place that keeps the key: the <a href="excel.html">Excel add-in</a>, the
+<a href="postgres.html">PostgreSQL extension</a>, the native <a href="libqarm.html">libqarm</a> and its Python, C# and Rust bindings, or a
+service of your own that a page calls.</p>
+<h2 id="what-to-know">What to know</h2>
+<ul>
+<li><strong>A call blocks</strong> until its result is ready. The exact backend takes milliseconds for a few qubits and grows ×2
+  with each qubit. For 20 qubits and more in a page, run the module in a Web Worker, so the page stays responsive.</li>
+<li><strong>Memory.</strong> A browser gives a WebAssembly module up to 4 GB; 24 qubits need about 768 MB of state.</li>
+<li><strong>One <code>Library</code> is one runtime</strong>, with its own settings and memory. Create several for independent runtimes, one
+  in each worker.</li>
+<li><strong>Random numbers</strong> from <code>QRAND</code> here are pseudo-random: <code>q.rand(n).quantum</code> is <code>false</code>. Quantum random bytes come
+  from measured qubits on a device.</li>
+<li><strong>Browsers:</strong> current Chrome, Edge, Firefox and Safari. They need ES modules, WebAssembly and <code>BigInt</code>, which all
+  of them have had since 2021.</li>
+</ul>
+<h2 id="how-it-works">How it works</h2>
+<ol>
+<li><code>Library.load()</code> fetches <code>libqarm.wasm</code> (or reads it in Node.js) and instantiates it. The module is C compiled
+   with <a href="https://github.com/WebAssembly/wasi-sdk" target="_blank" rel="noopener">wasi-sdk</a>: libqarm, the QISA runtime, and the QNative core.</li>
+<li>The module expects a few system calls of WASI: the console, the clock, settings, random bytes. <code>wasi.js</code> gives it
+   those, about a hundred lines, so neither the browser nor Node.js needs a WASI library. It has no files and no
+   network.</li>
+<li>A call such as <code>q.QCOUNTS("h 0; cx 0 1", 1000)</code> writes its arguments into the module's memory as the core's cells,
+   and calls the core (<code>qnative_core.c</code>), as the Excel and PostgreSQL adapters do.</li>
+<li>The core reads the text as a circuit and calls libqarm, which runs it on its state vector and samples the shots.
+   The <a href="excel.html#how-it-works">Excel page</a> describes these steps.</li>
+<li>The adapter reads the result back from the module's memory: outcome and count in rows.</li>
+</ol>
+<h2 id="build-it">Build it</h2>
+<p><code>libqarm.wasm</code> is in the repository, so nothing needs building. After a change to <code>runtime/libqarm</code> or
+<code>bindings/core</code>, build it again:</p>
+<pre><code class="language-bash">bindings/js/build.sh                     # downloads wasi-sdk 25 into ~/.cache/qarm the first time
+python3 -m tests.test_js
+</code></pre>
+<p>The build is reproducible: the same sources give the same bytes. <code>tests/test_js.py</code> builds the module, checks that
+it equals the one in the repository, and runs the binding's checks in Node.js: those of the Python binding, and the
+QNative functions against exact values. CI runs it on every change.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>file in <code>bindings/js</code></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>libqarm.wasm</code></td>
+<td>libqarm and the QNative core, compiled to WebAssembly</td>
+</tr>
+<tr>
+<td><code>libqarm.js</code></td>
+<td>the module's JavaScript: <code>Library</code>, the functions, <code>Hamiltonian</code>, <code>Ansatz</code>, <code>Oracle</code></td>
+</tr>
+<tr>
+<td><code>wasi.js</code></td>
+<td>the system calls the module needs</td>
+</tr>
+<tr>
+<td><code>build.sh</code></td>
+<td>builds <code>libqarm.wasm</code> with wasi-sdk</td>
+</tr>
+<tr>
+<td><code>examples/demo.mjs</code>, <code>test.mjs</code></td>
+<td>the Node.js demo and the checks</td>
+</tr>
+<tr>
+<td><code>package.json</code></td>
+<td>the npm package <code>libqarm</code></td>
+</tr>
+</tbody>
+</table></div></article>
+    <nav class="pager"><a class="prev" href="../runtimes/postgres.html"><span class="lbl">Previous</span>PostgreSQL extension</a><a class="next" href="../runtimes/backends.html"><span class="lbl">Next</span>Backends</a></nav>
+    <footer>Copyright 2026 Quantag IT Solutions GmbH · Apache License 2.0 ·
+      <a href="https://github.com/quantag/cpu-qpu/blob/main/docs/site/runtimes/webassembly.md" target="_blank" rel="noopener">Source of this page</a></footer>
+  </main>
+  <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li><a href="#quick-start-in-a-web-page">Quick start in a web page</a></li><li><a href="#quick-start-in-nodejs">Quick start in Node.js</a></li><li><a href="#the-functions">The functions</a></li><li><a href="#the-library-underneath">The library underneath</a></li><li><a href="#backends">Backends</a></li><li><a href="#what-to-know">What to know</a></li><li><a href="#how-it-works">How it works</a></li><li><a href="#build-it">Build it</a></li></ul></nav>
+</div>
+<script>window.QDOCS_ROOT = "../";</script>
+<script src="../assets/search-index.js"></script>
+<script src="../assets/site.js"></script>
+</body>
+</html>

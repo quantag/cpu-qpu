@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Circuits and Hamiltonians · QNative documentation</title>
+<meta name="description" content="The functions take circuits, Hamiltonians and ansätze written in one small language. The core reads it, so it is the same in Excel, in SQL and in JavaScript.">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="top">
+  <button class="menu" aria-label="Menu" aria-expanded="false">&#9776;</button>
+  <a class="brand" href="../index.html">QNative <span>docs</span></a>
+  <div class="search"><input type="search" placeholder="Search the docs" aria-label="Search" autocomplete="off">
+    <div class="results" hidden></div></div>
+  <a class="gh" href="https://github.com/quantag/cpu-qpu" target="_blank" rel="noopener">GitHub</a>
+</header>
+<div class="layout">
+  <aside class="sidebar"><div class="nav-section"><div class="nav-title">Start</div><ul><li><a href="../index.html">Home</a></li><li><a href="../getting-started.html">Getting started</a></li><li><a href="../concepts.html">Concepts</a></li><li><a href="../playground.html">Playground</a></li></ul></div><div class="nav-section"><div class="nav-title">Quantum CPU</div><ul><li><a href="../quantum-cpu/running-binaries.html">Running binaries on the quantum CPU</a></li><li><a href="../quantum-cpu/machine.html">The machine</a></li><li><a href="../quantum-cpu/grover-shor.html">Grover and Shor with compiled C</a></li><li><a href="../quantum-cpu/qcpucc.html">__qcpu__ functions and qcpucc</a></li><li><a href="../quantum-cpu/export-and-search.html">Oracles for quantum programs</a></li><li><a href="../quantum-cpu/qcpu-run.html">On a real quantum computer</a></li><li><a href="../quantum-cpu/dll.html">QPU libraries</a></li></ul></div><div class="nav-section"><div class="nav-title">QISA</div><ul><li><a href="../qarm/overview.html">QISA overview</a></li><li><a href="../qarm/oracles.html">Oracle instructions</a></li><li><a href="../qarm/circuits.html">Circuits, random bytes and capabilities</a></li><li><a href="../qarm/dynamic-circuits.html">Dynamic circuits</a></li><li><a href="../qarm/vqe.html">VQE, QAOA and molecules</a></li><li><a href="../qarm/evolution.html">Time evolution</a></li><li><a href="../qarm/async.html">Asynchronous execution</a></li><li><a href="../qarm/auto.html">QArmAuto</a></li><li><a href="../qarm/patch.html">Patching built binaries</a></li><li><a href="../qarm/x86-64.html">QISA on x86-64</a></li><li><a href="../qarm/v1.html">QISA v1</a></li></ul></div><div class="nav-section"><div class="nav-title">Functions</div><ul><li><a href="../functions/overview.html">QNative functions</a></li><li><a href="../functions/language.html" class="active" aria-current="page">Circuits and Hamiltonians</a></li><li><a href="../functions/qrand.html">QRAND</a></li><li><a href="../functions/qcounts.html">QCOUNTS</a></li><li><a href="../functions/qenergy.html">QENERGY</a></li><li><a href="../functions/qvqe.html">QVQE</a></li><li><a href="../functions/qevolve.html">QEVOLVE</a></li><li><a href="../functions/qaoa.html">QAOA</a></li><li><a href="../functions/qnative.html">QNATIVE</a></li></ul></div><div class="nav-section"><div class="nav-title">Runtimes</div><ul><li><a href="../runtimes/overview.html">Runtimes</a></li><li><a href="../runtimes/qarm-run.html">qarm-run and qarm-cc</a></li><li><a href="../runtimes/qarm-exec.html">qarm_exec.py</a></li><li><a href="../runtimes/qemu.html">The QEMU plugin</a></li><li><a href="../runtimes/libqarm.html">libqarm</a></li><li><a href="../runtimes/excel.html">Excel add-in</a></li><li><a href="../runtimes/postgres.html">PostgreSQL extension</a></li><li><a href="../runtimes/webassembly.html">WebAssembly</a></li><li><a href="../runtimes/backends.html">Backends</a></li><li><a href="../runtimes/transpiler.html">The device compiler</a></li><li><a href="../runtimes/writing-a-runtime.html">Writing a QISA runtime</a></li></ul></div><div class="nav-section"><div class="nav-title">Reference</div><ul><li><a href="../reference/isa.html">QISA 1.4 reference</a></li><li><a href="../reference/c-api.html">C API</a></li><li><a href="../reference/cli.html">Command-line tools</a></li><li><a href="../reference/configuration.html">Configuration</a></li><li><a href="../reference/examples.html">Examples</a></li><li><a href="../reference/testing.html">Testing</a></li><li><a href="../reference/benchmarks.html">Benchmarks</a></li><li><a href="../reference/status.html">Status and limits</a></li><li><a href="../reference/releases.html">Releases</a></li><li><a href="../reference/prior-work.html">Prior work</a></li><li><a href="../reference/glossary.html">Glossary</a></li></ul></div></aside>
+  <main>
+    <article><h1 id="circuits-and-hamiltonians">Circuits and Hamiltonians</h1>
+<p>The functions take circuits, Hamiltonians and ansätze written in one small language. The core reads it, so it is
+the same in Excel, in SQL and in JavaScript.</p>
+<pre><code>h 0; cx 0 1; ry 1 pi/2                      a circuit: three gates
+ZZ -1; XI 0.5; IX 0.5                       a Hamiltonian: three terms
+ry 0 p0; ry 1 p1; cx 0 1                    an ansatz: a circuit with two parameters
+0 1 2; 0 -1; 1 -1                           a cost: 2 x0 x1 - x0 - x1
+</code></pre>
+<h2 id="statements">Statements</h2>
+<p>A circuit is a list of <strong>statements</strong>, one for each gate. A Hamiltonian has one statement for each term.</p>
+<ul>
+<li>A statement is words separated by blanks or commas: <code>cx 0 1</code> and <code>cx, 0, 1</code> are the same.</li>
+<li>A semicolon or a new line ends a statement.</li>
+<li>Upper and lower case are the same: <code>H 0; CX 0 1</code> is <code>h 0; cx 0 1</code>.</li>
+<li>A statement has up to 6 words.</li>
+</ul>
+<p>On every platform the statements can be one text. Excel and JavaScript also take them as rows, with one statement
+in each row and one word in each cell:</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>platform</th>
+<th>as text</th>
+<th>as rows</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Excel</td>
+<td><code>"h 0; cx 0 1; ry 1 pi/2"</code></td>
+<td>a range of cells, one gate in each row: <code>h</code> · <code>0</code> <br> <code>cx</code> · <code>0</code> · <code>1</code> <br> <code>ry</code> · <code>1</code> · <code>=PI()/2</code></td>
+</tr>
+<tr>
+<td>PostgreSQL</td>
+<td><code>'h 0; cx 0 1; ry 1 pi/2'</code></td>
+<td>the rows of a table, joined into text with <code>string_agg</code></td>
+</tr>
+<tr>
+<td>JavaScript</td>
+<td><code>"h 0; cx 0 1; ry 1 pi/2"</code></td>
+<td>an array of rows: <code>[["h", 0], ["cx", 0, 1], ["ry", 1, "pi/2"]]</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>In rows, a cell that is empty is skipped, and a cell of text can hold several words, or several statements with
+semicolons between them.</p>
+<p>In SQL, a circuit or a Hamiltonian that is kept in a table becomes text with <code>string_agg</code>:</p>
+<pre><code class="language-sql">CREATE TABLE bell (step int, gate text);
+INSERT INTO bell VALUES (1, 'h 0'), (2, 'cx 0 1');
+SELECT * FROM qcounts((SELECT string_agg(gate, '; ' ORDER BY step) FROM bell), 1000);
+</code></pre>
+<h2 id="numbers-qubits-and-parameters">Numbers, qubits and parameters</h2>
+<p><strong>A number</strong> is written as usual (<code>0.5</code>, <code>-2</code>, <code>1e-3</code>), or with pi: <code>pi</code>, <code>-pi/2</code>, <code>2*pi</code>, <code>3*pi/4</code>. A cell with a
+number in it, such as <code>=PI()/2</code> in Excel, is a number too.</p>
+<p><strong>A qubit</strong> is its number, from 0: <code>0</code>, <code>1</code>, <code>2</code>. It can have letters before it, so <code>q0</code> is qubit 0.</p>
+<p><strong>A parameter</strong> of an ansatz is its number with letters before it: <code>p0</code>, <code>p1</code>, or <code>theta0</code>, or <code>p[0]</code>. The bare
+number <code>0</code> also names parameter 0.</p>
+<h2 id="circuits">Circuits</h2>
+<p>A circuit is for <a href="qcounts.html"><code>QCOUNTS</code></a>. Each statement is a gate and its operands:</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>gates</th>
+<th>operands</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>x</code> <code>y</code> <code>z</code> <code>h</code> <code>s</code> <code>sdg</code> <code>t</code> <code>tdg</code> <code>sx</code></td>
+<td>a qubit</td>
+</tr>
+<tr>
+<td><code>rx</code> <code>ry</code> <code>rz</code></td>
+<td>a qubit and an angle, in radians</td>
+</tr>
+<tr>
+<td><code>cx</code> (or <code>cnot</code>), <code>cz</code>, <code>swap</code></td>
+<td>two qubits; for <code>cx</code> the control first</td>
+</tr>
+<tr>
+<td><code>ccx</code> (or <code>toffoli</code>)</td>
+<td>three qubits: two controls, then the target</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>The circuit has as many qubits as its highest qubit number needs: <code>x 0; x 2</code> is a circuit of 3 qubits.</li>
+<li>Every qubit starts at 0, and every qubit is measured at the end.</li>
+<li>A row that starts with <code>gate</code>, <code>op</code> or <code>operation</code> is a heading, and is skipped.</li>
+<li>On <code>exact</code> and <code>simulator</code> a circuit has up to 24 qubits.</li>
+</ul>
+<p><strong>An outcome</strong> is the measured bits with qubit 0 last, as Qiskit writes it. After <code>x 0; x 2</code> the outcome is <code>101</code>,
+and <code>011</code> would mean that qubits 0 and 1 gave 1 and qubit 2 gave 0.</p>
+<h2 id="hamiltonians-and-observables">Hamiltonians and observables</h2>
+<p>A Hamiltonian is for <a href="qenergy.html"><code>QENERGY</code></a>, <a href="qvqe.html"><code>QVQE</code></a> and <a href="qevolve.html"><code>QEVOLVE</code></a>. It is a sum of
+terms, and each statement is one term: a <strong>Pauli string</strong> and its <strong>coefficient</strong>.</p>
+<pre><code>ZZ -1; XI 0.5; IX 0.5            H = -Z1 Z0 + 0.5 X1 + 0.5 X0
+</code></pre>
+<ul>
+<li>A Pauli string has one letter for each qubit: <code>I</code>, <code>X</code>, <code>Y</code> or <code>Z</code>. Its <strong>last</strong> letter is qubit 0.</li>
+<li>Every string of a Hamiltonian has the same length, which is its number of qubits. A string has up to 64 letters.</li>
+<li>The string and the coefficient can come in either order: <code>ZZ -1</code> or <code>-1 ZZ</code>.</li>
+<li>A string alone has the coefficient 1.</li>
+<li>A term of only <code>I</code> is a constant, such as a nuclear repulsion energy. The same string can come more than once;
+  the terms add.</li>
+<li>A row with neither a Pauli string nor a number is a heading, and is skipped.</li>
+</ul>
+<p>As rows, a Hamiltonian is a table of two columns:</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ZZ</code></td>
+<td><code>-1</code></td>
+</tr>
+<tr>
+<td><code>XI</code></td>
+<td><code>0.5</code></td>
+</tr>
+<tr>
+<td><code>IX</code></td>
+<td><code>0.5</code></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>An observable</strong>, for <code>QEVOLVE</code>, is written as a Hamiltonian is. Often it is a single string, such as <code>ZIII</code>: the
+Z of qubit 3.</p>
+<h2 id="ansatz-circuits">Ansatz circuits</h2>
+<p>An ansatz is for <code>QENERGY</code> and <code>QVQE</code>. It is a circuit whose rotations name a <strong>parameter</strong> instead of an angle.
+The functions give the parameters their values: <code>QENERGY</code> from its <code>parameters</code> argument, and <code>QVQE</code> by searching
+for the ones with the lowest energy.</p>
+<pre><code>ry 0 p0; x 1; cx 0 1             one parameter, p0
+ry 0 p0; ry 1 p1; cx 0 1         two parameters
+</code></pre>
+<div class="table"><table>
+<thead>
+<tr>
+<th>operation</th>
+<th>what it is</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>x q</code></td>
+<td>X on qubit <code>q</code></td>
+</tr>
+<tr>
+<td><code>h q</code></td>
+<td>Hadamard on qubit <code>q</code></td>
+</tr>
+<tr>
+<td><code>cx a b</code> (or <code>cnot</code>)</td>
+<td>controlled X: control <code>a</code>, target <code>b</code></td>
+</tr>
+<tr>
+<td><code>cz a b</code></td>
+<td>controlled Z</td>
+</tr>
+<tr>
+<td><code>ry q p [scale]</code></td>
+<td>a rotation about Y by parameter <code>p</code> times <code>scale</code></td>
+</tr>
+<tr>
+<td><code>rz q p [scale]</code></td>
+<td>a rotation about Z by parameter <code>p</code> times <code>scale</code></td>
+</tr>
+<tr>
+<td><code>rot PAULI p [scale]</code></td>
+<td>a rotation about a Pauli string, such as <code>rot XY p0</code>, by parameter <code>p</code> times <code>scale</code></td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>The ansatz has the qubits of the Hamiltonian it is used with. The Pauli string of a <code>rot</code> has that many letters.</li>
+<li><code>scale</code> is 1 when it is left out. With it, several rotations can share one parameter at different rates:
+  <code>rot XY p0 0.5; rot YX p0 -0.5</code>.</li>
+<li>The ansatz has as many parameters as its highest parameter number needs: with <code>p0</code> and <code>p1</code> it has 2. It has up
+  to 256.</li>
+<li>A row that starts with <code>gate</code>, <code>op</code> or <code>operation</code> is a heading, and is skipped.</li>
+<li>An ansatz has fewer operations than a circuit has gates: only those in the table.</li>
+</ul>
+<h2 id="the-initial-state-of-qevolve">The initial state of QEVOLVE</h2>
+<p><code>QEVOLVE</code> starts from a basis state, written as its bits with qubit 0 last, like an outcome: <code>0101</code> is qubits 0
+and 2 at 1. When it is left out, every qubit starts at 0.</p>
+<h2 id="costs">Costs</h2>
+<p>A cost is for <a href="qaoa.html"><code>QAOA</code></a>. It is a function of bits x0, x1 and so on, written as a sum of terms, and <code>QAOA</code>
+looks for the bits that make it small. Each statement is one term, in one of two forms.</p>
+<p><strong>With the numbers of the variables</strong>, which is the form of a QUBO:</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>statement</th>
+<th>the term</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>i j w</code></td>
+<td>w·x_i·x_j: <code>0 1 2</code> is 2·x0·x1</td>
+</tr>
+<tr>
+<td><code>i w</code></td>
+<td>w·x_i: <code>0 -1</code> is −x0. <code>i i w</code> is the same term</td>
+</tr>
+</tbody>
+</table></div>
+<p>A variable is its number, from 0, and it can have letters before it: <code>3</code>, <code>x3</code> and <code>q3</code> are variable 3.</p>
+<p><strong>With a string of <code>I</code> and <code>Z</code></strong> and its coefficient, which is the form of an Ising model:</p>
+<pre><code>ZZI 0.5; IZZ 0.5                 0.5 z2 z1 + 0.5 z1 z0, where z = 1 - 2x
+</code></pre>
+<ul>
+<li>A <code>Z</code> stands for z = 1 − 2x: it is 1 when the bit is 0, and −1 when the bit is 1. The last letter of a string is
+  x0, as in a Pauli string.</li>
+<li>A string has only <code>I</code> and <code>Z</code>, every string of a cost has the same length, and each needs its coefficient.</li>
+<li>A string of only <code>I</code> is a constant.</li>
+</ul>
+<p>Terms on the same variables add up. Rows without a number above the first term are headings, and are skipped.</p>
+<p>There is no form of its own for the edges of a graph. For MaxCut, an edge between i and j with the weight w is
+three statements, <code>i j 2w; i -w; j -w</code>, or one string with <code>Z</code> at i and at j and the coefficient w/2. The two costs
+differ by a constant, so they have the same best x.</p>
+<pre><code>0 1 2; 0 -1; 1 -1                the edge 0-1, with the numbers of the variables
+ZZ 0.5                           the same edge, as a string
+</code></pre>
+<h2 id="when-something-is-wrong">When something is wrong</h2>
+<p>The error names the part and says what is expected:</p>
+<pre><code>circuit: unknown gate &quot;hh&quot; (x y z h s sdg t tdg sx rx ry rz cx cz swap ccx)
+circuit: rx takes 1 qubit and an angle
+circuit: 31 qubits; the exact backend takes up to 24
+hamiltonian: Pauli strings of 2 and 1 qubits
+ansatz, operation 1 (ry): x q | h q | cx a b | cz a b | ry q p [scale] | rz q p [scale] | rot PAULI p [scale], on 2 qubits
+</code></pre>
+<p><a href="overview.html#errors">QNative functions</a> shows how each platform reports an error.</p></article>
+    <nav class="pager"><a class="prev" href="../functions/overview.html"><span class="lbl">Previous</span>QNative functions</a><a class="next" href="../functions/qrand.html"><span class="lbl">Next</span>QRAND: random numbers</a></nav>
+    <footer>Copyright 2026 Quantag IT Solutions GmbH · Apache License 2.0 ·
+      <a href="https://github.com/quantag/cpu-qpu/blob/main/docs/site/functions/language.md" target="_blank" rel="noopener">Source of this page</a></footer>
+  </main>
+  <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li><a href="#statements">Statements</a></li><li><a href="#numbers-qubits-and-parameters">Numbers, qubits and parameters</a></li><li><a href="#circuits">Circuits</a></li><li><a href="#hamiltonians-and-observables">Hamiltonians and observables</a></li><li><a href="#ansatz-circuits">Ansatz circuits</a></li><li><a href="#the-initial-state-of-qevolve">The initial state of QEVOLVE</a></li><li><a href="#costs">Costs</a></li><li><a href="#when-something-is-wrong">When something is wrong</a></li></ul></nav>
+</div>
+<script>window.QDOCS_ROOT = "../";</script>
+<script src="../assets/search-index.js"></script>
+<script src="../assets/site.js"></script>
+</body>
+</html>

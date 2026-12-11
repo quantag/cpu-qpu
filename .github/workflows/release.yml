@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Quantag IT Solutions GmbH
-# A release, on pushing a tag v<version> (e.g. v1.1.0): the Linux tarballs for x86-64 and ARM64 with their
-# checksums and QEMU's source, on a GitHub release (its notes: the ISA version from include/qarm_isa.h, then
+# A release, on pushing a tag v<version> (e.g. v1.1.0): the Linux tarballs for x86-64 and ARM64 and the Windows zip
+# with their checksums and QEMU's source, the Excel add-in, and the PostgreSQL extension for each major version of
+# PostgreSQL and each system (postgres-binaries.yml), on a GitHub release (its notes: the ISA version from include/qarm_isa.h, then
 # docs/releases/<tag>.md when there is one); the image ghcr.io/quantag/qarm:<version> and :latest.
 name: release
 on:
@@ -16,8 +17,12 @@ jobs:
     with:
       version: ${{ github.ref_name }}
       publish: true
+  postgres:
+    uses: ./.github/workflows/postgres-binaries.yml
+    with:
+      version: ${{ github.ref_name }}
   release:
-    needs: package
+    needs: [package, postgres]
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
@@ -37,11 +42,31 @@ jobs:
           cat > notes.md <<EOT
           Q-ARM $v: run AArch64 and x86-64 programs with quantum instructions (Q-ARM ISA $isa).
 
+          **Excel** (64-bit, Windows): download \`qnative-excel.zip\` below (the same as \`qnative-excel-$v.zip\`), unzip it, unblock \`qnative.xll\`
+          (right-click, Properties, Unblock) and add it in Excel (File > Options > Add-ins > Go > Browse). Quantum
+          functions in cells, also on IBM Quantum hardware: \`=QCOUNTS("h 0; cx 0 1", 1000, "ibm")\`. See
+          https://quantag.github.io/cpu-qpu/runtimes/excel.html
+
+          **PostgreSQL** (15 to 19; Linux x86-64 and ARM64, Windows x64): quantum functions in SQL,
+          \`SELECT * FROM qcounts('h 0; cx 0 1', 1000)\`, also on IBM Quantum hardware. Download the package for your
+          PostgreSQL's version and system below (\`qnative-postgres-pg17-windows-x64.zip\`,
+          \`qnative-postgres-pg16-linux-x86_64.tar.gz\`, ...), run its installer, then \`CREATE EXTENSION qnative\`. See
+          https://quantag.github.io/cpu-qpu/runtimes/postgres.html
+
           **Linux** (Ubuntu 22.04+, Debian 12+; needs libglib2.0-0, libcurl4, libgomp1):
           \`\`\`
           curl -fsSL https://github.com/quantag/cpu-qpu/releases/download/$v/qarm-$v-linux-\$(uname -m).tar.gz | tar xz
           qarm-$v-linux-\$(uname -m)/bin/qarm-run --info
           \`\`\`
+          **Windows** (x86-64; needs Python 3.10+, and for qarm-cc the Arm GNU Toolchain for AArch64 GNU/Linux):
+          \`\`\`
+          curl.exe -fsSLO https://github.com/quantag/cpu-qpu/releases/download/$v/qarm-$v-windows-x86_64.zip
+          tar -xf qarm-$v-windows-x86_64.zip
+          qarm-$v-windows-x86_64\\bin\\qarm-run --info
+          \`\`\`
+          It runs AArch64 programs under qarm_exec.py, and \`qarm-cc --native\` builds Windows programs with libqarm;
+          x86-64 programs and QEMU need Linux (WSL2) or Docker.
+
           **Anywhere with Docker** (macOS, Windows, Linux):
           \`\`\`
           docker run --rm -v "\$PWD:/work" ghcr.io/quantag/qarm:$v qarm-cc hello.c -o hello
@@ -51,5 +76,16 @@ jobs:
           \`qemu-10.2.4.tar.xz\` below. The specification: docs/qarm_isa.md.
           EOT
           if [ -f "src/docs/releases/$v.md" ]; then printf '\n' >> notes.md; cat "src/docs/releases/$v.md" >> notes.md; fi
-          gh release create "$v" --repo "${{ github.repository }}" --title "Q-ARM $v" --notes-file notes.md \
-            dist/qarm-* dist/qemu-10.2.4.tar.xz
+          # the add-in also under a name without the version: .../releases/latest/download/qnative-excel.zip
+          cp "dist/qnative-excel-$v.zip" dist/qnative-excel.zip
+          # the PostgreSQL packages have names without the version (.../releases/latest/download/<name>): one list of checksums
+          ls dist/qnative-postgres-pg*-linux-x86_64.tar.gz dist/qnative-postgres-pg*-linux-aarch64.tar.gz dist/qnative-postgres-pg*-windows-x64.zip
+          (cd dist && sha256sum qnative-postgres-pg* > qnative-postgres-SHA256SUMS.txt && cat qnative-postgres-SHA256SUMS.txt)
+          assets="dist/qarm-* dist/qnative-excel-* dist/qnative-excel.zip dist/qnative-postgres-* dist/qemu-10.2.4.tar.xz"
+          if gh release view "$v" --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            # made on GitHub's page (Draft a new release): its notes and files are filled in
+            gh release edit "$v" --repo "${{ github.repository }}" --title "Q-ARM $v" --notes-file notes.md
+            gh release upload "$v" --repo "${{ github.repository }}" --clobber $assets
+          else
+            gh release create "$v" --repo "${{ github.repository }}" --title "Q-ARM $v" --notes-file notes.md $assets
+          fi

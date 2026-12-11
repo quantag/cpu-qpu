@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The device compiler · QNative documentation</title>
+<meta name="description" content="IBM&#x27;s service runs only ISA circuits: the device&#x27;s own gates, on connected qubits. QDMI devices have their own gate sets and couplings. libqarm therefore has its own compiler, in C (qarm_target.c, qar">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="top">
+  <button class="menu" aria-label="Menu" aria-expanded="false">&#9776;</button>
+  <a class="brand" href="../index.html">QNative <span>docs</span></a>
+  <div class="search"><input type="search" placeholder="Search the docs" aria-label="Search" autocomplete="off">
+    <div class="results" hidden></div></div>
+  <a class="gh" href="https://github.com/quantag/cpu-qpu" target="_blank" rel="noopener">GitHub</a>
+</header>
+<div class="layout">
+  <aside class="sidebar"><div class="nav-section"><div class="nav-title">Start</div><ul><li><a href="../index.html">Home</a></li><li><a href="../getting-started.html">Getting started</a></li><li><a href="../concepts.html">Concepts</a></li><li><a href="../playground.html">Playground</a></li></ul></div><div class="nav-section"><div class="nav-title">Quantum CPU</div><ul><li><a href="../quantum-cpu/running-binaries.html">Running binaries on the quantum CPU</a></li><li><a href="../quantum-cpu/machine.html">The machine</a></li><li><a href="../quantum-cpu/grover-shor.html">Grover and Shor with compiled C</a></li><li><a href="../quantum-cpu/qcpucc.html">__qcpu__ functions and qcpucc</a></li><li><a href="../quantum-cpu/export-and-search.html">Oracles for quantum programs</a></li><li><a href="../quantum-cpu/qcpu-run.html">On a real quantum computer</a></li><li><a href="../quantum-cpu/dll.html">QPU libraries</a></li></ul></div><div class="nav-section"><div class="nav-title">QISA</div><ul><li><a href="../qarm/overview.html">QISA overview</a></li><li><a href="../qarm/oracles.html">Oracle instructions</a></li><li><a href="../qarm/circuits.html">Circuits, random bytes and capabilities</a></li><li><a href="../qarm/dynamic-circuits.html">Dynamic circuits</a></li><li><a href="../qarm/vqe.html">VQE, QAOA and molecules</a></li><li><a href="../qarm/evolution.html">Time evolution</a></li><li><a href="../qarm/async.html">Asynchronous execution</a></li><li><a href="../qarm/auto.html">QArmAuto</a></li><li><a href="../qarm/patch.html">Patching built binaries</a></li><li><a href="../qarm/x86-64.html">QISA on x86-64</a></li><li><a href="../qarm/v1.html">QISA v1</a></li></ul></div><div class="nav-section"><div class="nav-title">Functions</div><ul><li><a href="../functions/overview.html">QNative functions</a></li><li><a href="../functions/language.html">Circuits and Hamiltonians</a></li><li><a href="../functions/qrand.html">QRAND</a></li><li><a href="../functions/qcounts.html">QCOUNTS</a></li><li><a href="../functions/qenergy.html">QENERGY</a></li><li><a href="../functions/qvqe.html">QVQE</a></li><li><a href="../functions/qevolve.html">QEVOLVE</a></li><li><a href="../functions/qaoa.html">QAOA</a></li><li><a href="../functions/qnative.html">QNATIVE</a></li></ul></div><div class="nav-section"><div class="nav-title">Runtimes</div><ul><li><a href="../runtimes/overview.html">Runtimes</a></li><li><a href="../runtimes/qarm-run.html">qarm-run and qarm-cc</a></li><li><a href="../runtimes/qarm-exec.html">qarm_exec.py</a></li><li><a href="../runtimes/qemu.html">The QEMU plugin</a></li><li><a href="../runtimes/libqarm.html">libqarm</a></li><li><a href="../runtimes/excel.html">Excel add-in</a></li><li><a href="../runtimes/postgres.html">PostgreSQL extension</a></li><li><a href="../runtimes/webassembly.html">WebAssembly</a></li><li><a href="../runtimes/backends.html">Backends</a></li><li><a href="../runtimes/transpiler.html" class="active" aria-current="page">The device compiler</a></li><li><a href="../runtimes/writing-a-runtime.html">Writing a QISA runtime</a></li></ul></div><div class="nav-section"><div class="nav-title">Reference</div><ul><li><a href="../reference/isa.html">QISA 1.4 reference</a></li><li><a href="../reference/c-api.html">C API</a></li><li><a href="../reference/cli.html">Command-line tools</a></li><li><a href="../reference/configuration.html">Configuration</a></li><li><a href="../reference/examples.html">Examples</a></li><li><a href="../reference/testing.html">Testing</a></li><li><a href="../reference/benchmarks.html">Benchmarks</a></li><li><a href="../reference/status.html">Status and limits</a></li><li><a href="../reference/releases.html">Releases</a></li><li><a href="../reference/prior-work.html">Prior work</a></li><li><a href="../reference/glossary.html">Glossary</a></li></ul></div></aside>
+  <main>
+    <article><h1 id="the-device-compiler">The device compiler</h1>
+<p>IBM's service runs only ISA circuits: the device's own gates, on connected qubits. QDMI devices have their own gate
+sets and couplings. libqarm therefore has its own compiler, in C (<code>qarm_target.c</code>, <code>qarm_resynth.c</code>), so that a
+native program needs no Qiskit to reach a device.</p>
+<h2 id="the-steps">The steps</h2>
+<ol>
+<li><strong>Read the device.</strong> The coupling graph, and the errors of each coupler and each qubit's readout. Couplers and
+   qubits with an error of 0.5 or more are left out.</li>
+<li><strong>Place</strong> the circuit's qubits so that qubits which interact are neighbours. Two kinds of placement are tried,
+   and the one with the fewest two-qubit gates after routing wins (then the lowest sum of CZ and readout errors):
+   - <strong>On a chain</strong> of n connected qubits with the lowest errors: every order for up to 6 qubits, else orders grown
+     from the circuit's interactions.
+   - <strong>Anywhere on the lattice:</strong> grown from the 16 best qubits (each next qubit on the free qubit nearest its
+     partners), each refined by routing forwards and back three times (SABRE's placement: where the reversed
+     circuit ends suits the circuit's start).
+   - The best is then improved by exchanging two qubits or moving one to a free neighbour.</li>
+</ol>
+<p>The placement is kept for the next circuit with the same two-qubit gates (a batch's circuits differ only in
+   one-qubit gates). A circuit without two-qubit gates stays on the chain.
+3. <strong>Route.</strong> When a two-qubit gate's qubits are not neighbours, SWAPs move qubits along couplers, choosing each
+   step by the cost of the next 12 two-qubit gates. A step into a qubit no circuit qubit is on (still |0⟩) is a
+   move: two CX instead of three.
+4. <strong>Cancel</strong> pairs of equal two-qubit gates with nothing between them on their qubits.
+5. <strong>Resynthesize two-qubit blocks</strong> (<code>qarm_resynth.c</code>). Each run of gates on one pair of qubits is rewritten with
+   the fewest CZ its 4×4 unitary needs. The count, 0 to 3, comes from the invariants of Shende, Bullock and Markov
+   (2004). One-qubit rotations between that many CZ are fitted to the unitary (Levenberg–Marquardt with exact
+   derivatives), and the run is replaced only when the fit matches it to 1e-9. A SWAP next to a gate on the same
+   pair costs at most 3 CZ together. Placements are scored after this step.
+6. <strong>Native gates.</strong> CX becomes H CZ H (or stays CX on a CX device); the one-qubit gates between two-qubit gates are
+   fused into <code>rz sx rz sx rz</code> (or the device's rz with ry or rx).
+7. <strong>Dynamic circuits.</strong> Routing SWAPs are placed before an <code>if</code>, so they run in every shot. Measurements, resets,
+   conditions and parities become OpenQASM 3.</p>
+<h2 id="results">Results</h2>
+<p>CZ gates on the IBM mock of Fez (<code>tests/test_libqarm.py</code>), against Qiskit's transpiler (<code>transpile</code>, seed 1) on
+the same device:</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Circuit</th>
+<th>CX/CZ in the circuit</th>
+<th>Line, qubits in order (first version)</th>
+<th>Line, placed</th>
+<th>Lattice</th>
+<th>+ blocks resynthesized (now)</th>
+<th>Qiskit, level 1</th>
+<th>Qiskit, level 3</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ghz_dynamic.c</code>, 5 qubits (9 with ancillas)</td>
+<td>8</td>
+<td>95</td>
+<td>8</td>
+<td>8</td>
+<td>8</td>
+<td>8</td>
+<td>8</td>
+</tr>
+<tr>
+<td><code>feedforward.c</code>, repetition code</td>
+<td>4</td>
+<td>28</td>
+<td>4</td>
+<td>4</td>
+<td>4</td>
+<td>4</td>
+<td>4</td>
+</tr>
+<tr>
+<td>Toffoli (<code>ghz.c</code>)</td>
+<td>6</td>
+<td>15</td>
+<td>9</td>
+<td>9</td>
+<td>7</td>
+<td>9</td>
+<td>7</td>
+</tr>
+<tr>
+<td>random U then U⁻¹, 7 qubits, any pairs</td>
+<td>44</td>
+<td>215</td>
+<td>114</td>
+<td>100</td>
+<td>86</td>
+<td>102</td>
+<td>82</td>
+</tr>
+<tr>
+<td><code>maxcut_qaoa.c</code>, Wagner graph, 3 layers</td>
+<td>72</td>
+<td>297</td>
+<td>199</td>
+<td>186</td>
+<td>180</td>
+<td>138–210</td>
+<td>171</td>
+</tr>
+<tr>
+<td><code>spin_chain.c</code>, 4 Trotter steps</td>
+<td>106</td>
+<td>106</td>
+<td>106</td>
+<td>106</td>
+<td>98</td>
+<td>106</td>
+<td>98</td>
+</tr>
+</tbody>
+</table></div>
+<p>libqarm matches Qiskit's level 3 on four of the six circuits and is within 6% on the other two; level 3 also
+optimizes across more than two qubits and tries more routings. Resynthesis takes about 0.1 ms per circuit of this
+size.</p>
+<h2 id="not-yet">Not yet</h2>
+<ul>
+<li>Multi-controlled gates and Toffoli decomposition for oracles: the oracle instructions reach IBM through
+  <code>qarm_exec.py --qpu</code> (Qiskit), not through libqarm.</li>
+<li>Optimization across more than two qubits.</li>
+</ul></article>
+    <nav class="pager"><a class="prev" href="../runtimes/backends.html"><span class="lbl">Previous</span>Backends</a><a class="next" href="../runtimes/writing-a-runtime.html"><span class="lbl">Next</span>Writing a QISA runtime</a></nav>
+    <footer>Copyright 2026 Quantag IT Solutions GmbH · Apache License 2.0 ·
+      <a href="https://github.com/quantag/cpu-qpu/blob/main/docs/site/runtimes/transpiler.md" target="_blank" rel="noopener">Source of this page</a></footer>
+  </main>
+  <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li><a href="#the-steps">The steps</a></li><li><a href="#results">Results</a></li><li><a href="#not-yet">Not yet</a></li></ul></nav>
+</div>
+<script>window.QDOCS_ROOT = "../";</script>
+<script src="../assets/search-index.js"></script>
+<script src="../assets/site.js"></script>
+</body>
+</html>

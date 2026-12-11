@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Testing · QNative documentation</title>
+<meta name="description" content="Every feature has a test. CI (.github/workflows/qcpucc.yml) runs on Linux x86-64 and ARM64, macOS and Windows; the packaging workflow builds and tests the release tarballs. python3 tools/test_report.p">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="top">
+  <button class="menu" aria-label="Menu" aria-expanded="false">&#9776;</button>
+  <a class="brand" href="../index.html">QNative <span>docs</span></a>
+  <div class="search"><input type="search" placeholder="Search the docs" aria-label="Search" autocomplete="off">
+    <div class="results" hidden></div></div>
+  <a class="gh" href="https://github.com/quantag/cpu-qpu" target="_blank" rel="noopener">GitHub</a>
+</header>
+<div class="layout">
+  <aside class="sidebar"><div class="nav-section"><div class="nav-title">Start</div><ul><li><a href="../index.html">Home</a></li><li><a href="../getting-started.html">Getting started</a></li><li><a href="../concepts.html">Concepts</a></li><li><a href="../playground.html">Playground</a></li></ul></div><div class="nav-section"><div class="nav-title">Quantum CPU</div><ul><li><a href="../quantum-cpu/running-binaries.html">Running binaries on the quantum CPU</a></li><li><a href="../quantum-cpu/machine.html">The machine</a></li><li><a href="../quantum-cpu/grover-shor.html">Grover and Shor with compiled C</a></li><li><a href="../quantum-cpu/qcpucc.html">__qcpu__ functions and qcpucc</a></li><li><a href="../quantum-cpu/export-and-search.html">Oracles for quantum programs</a></li><li><a href="../quantum-cpu/qcpu-run.html">On a real quantum computer</a></li><li><a href="../quantum-cpu/dll.html">QPU libraries</a></li></ul></div><div class="nav-section"><div class="nav-title">QISA</div><ul><li><a href="../qarm/overview.html">QISA overview</a></li><li><a href="../qarm/oracles.html">Oracle instructions</a></li><li><a href="../qarm/circuits.html">Circuits, random bytes and capabilities</a></li><li><a href="../qarm/dynamic-circuits.html">Dynamic circuits</a></li><li><a href="../qarm/vqe.html">VQE, QAOA and molecules</a></li><li><a href="../qarm/evolution.html">Time evolution</a></li><li><a href="../qarm/async.html">Asynchronous execution</a></li><li><a href="../qarm/auto.html">QArmAuto</a></li><li><a href="../qarm/patch.html">Patching built binaries</a></li><li><a href="../qarm/x86-64.html">QISA on x86-64</a></li><li><a href="../qarm/v1.html">QISA v1</a></li></ul></div><div class="nav-section"><div class="nav-title">Functions</div><ul><li><a href="../functions/overview.html">QNative functions</a></li><li><a href="../functions/language.html">Circuits and Hamiltonians</a></li><li><a href="../functions/qrand.html">QRAND</a></li><li><a href="../functions/qcounts.html">QCOUNTS</a></li><li><a href="../functions/qenergy.html">QENERGY</a></li><li><a href="../functions/qvqe.html">QVQE</a></li><li><a href="../functions/qevolve.html">QEVOLVE</a></li><li><a href="../functions/qaoa.html">QAOA</a></li><li><a href="../functions/qnative.html">QNATIVE</a></li></ul></div><div class="nav-section"><div class="nav-title">Runtimes</div><ul><li><a href="../runtimes/overview.html">Runtimes</a></li><li><a href="../runtimes/qarm-run.html">qarm-run and qarm-cc</a></li><li><a href="../runtimes/qarm-exec.html">qarm_exec.py</a></li><li><a href="../runtimes/qemu.html">The QEMU plugin</a></li><li><a href="../runtimes/libqarm.html">libqarm</a></li><li><a href="../runtimes/excel.html">Excel add-in</a></li><li><a href="../runtimes/postgres.html">PostgreSQL extension</a></li><li><a href="../runtimes/webassembly.html">WebAssembly</a></li><li><a href="../runtimes/backends.html">Backends</a></li><li><a href="../runtimes/transpiler.html">The device compiler</a></li><li><a href="../runtimes/writing-a-runtime.html">Writing a QISA runtime</a></li></ul></div><div class="nav-section"><div class="nav-title">Reference</div><ul><li><a href="../reference/isa.html">QISA 1.4 reference</a></li><li><a href="../reference/c-api.html">C API</a></li><li><a href="../reference/cli.html">Command-line tools</a></li><li><a href="../reference/configuration.html">Configuration</a></li><li><a href="../reference/examples.html">Examples</a></li><li><a href="../reference/testing.html" class="active" aria-current="page">Testing</a></li><li><a href="../reference/benchmarks.html">Benchmarks</a></li><li><a href="../reference/status.html">Status and limits</a></li><li><a href="../reference/releases.html">Releases</a></li><li><a href="../reference/prior-work.html">Prior work</a></li><li><a href="../reference/glossary.html">Glossary</a></li></ul></div></aside>
+  <main>
+    <article><h1 id="testing">Testing</h1>
+<p>Every feature has a test. CI (<code>.github/workflows/qcpucc.yml</code>) runs on Linux x86-64 and ARM64, macOS and Windows;
+the packaging workflow builds and tests the release tarballs.
+<code>python3 tools/test_report.py</code> runs everything and writes <code>docs/test_results.md</code> (seeds, tool versions, commit,
+counts per outcome); it takes about an hour (<code>--quick</code> for less).</p>
+<h2 id="quantum-cpu">Quantum CPU</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Command</th>
+<th>Covers</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>python3 -m tests.test_c_programs clang</code></td>
+<td>C cases at -O0/-O1/-O2 and whole programs with <code>printf</code>, AArch64 (<code>gcc</code> for aarch64-linux-gnu-gcc)</td>
+</tr>
+<tr>
+<td><code>python3 -m tests.test_c_programs clang riscv64</code></td>
+<td>the same C cases for RV64IM (<code>riscv32</code>: RV32IM)</td>
+</tr>
+<tr>
+<td><code>python3 -m tests.test_c_programs clang x86_64</code></td>
+<td>the same for x86-64 (also <code>gcc x86_64</code>)</td>
+</tr>
+<tr>
+<td><code>python3 -m tests.test_riscv 150 7 8,12,16</code></td>
+<td>RISC-V: decoder, traps, boundary cases, random programs</td>
+</tr>
+<tr>
+<td><code>python3 -m tests.test_x86 150 7 8,12,16</code></td>
+<td>x86-64: decoder, circuit vs instruction model, traps, boundary cases, random programs</td>
+</tr>
+<tr>
+<td><code>python3 -m tests.test_macos</code></td>
+<td>linked macOS arm64 executables (Mach-O), dyld info and chained fixups</td>
+</tr>
+<tr>
+<td><code>python3 -m tests.test_fingerprint</code></td>
+<td>no circuit changed by accident</td>
+</tr>
+<tr>
+<td><code>python3 -m tests.test_fuzz 300 7 8,12,16</code></td>
+<td>random A64 programs at three register widths</td>
+</tr>
+<tr>
+<td><code>python3 -m tests.test_edges 8,12,16</code></td>
+<td>boundary cases: extensions, flags, shifts, W/X forms, memory, mul/div</td>
+</tr>
+<tr>
+<td><code>python3 -m tests.test_simulators</code></td>
+<td>fast replay = fully materialised circuit = Qiskit Aer</td>
+</tr>
+<tr>
+<td><code>python3 -m tests.test_coherence</code></td>
+<td>a superposition of two ARM programs, and interference</td>
+</tr>
+<tr>
+<td><code>python3 -m tests.test_branching</code></td>
+<td>a superposed input taking two paths of different length</td>
+</tr>
+<tr>
+<td><code>python3 -m tests.test_grover</code></td>
+<td>Grover's search with compiled C predicates</td>
+</tr>
+<tr>
+<td><code>python3 -m tests.test_shor</code></td>
+<td>Shor's algorithm with modexp compiled from C</td>
+</tr>
+<tr>
+<td><code>python3 -m tests.test_dll</code></td>
+<td>QPU libraries: host program + generated <code>.so</code>/<code>.dll</code>; C engine = Python simulator</td>
+</tr>
+<tr>
+<td><code>python3 -m tests.test_qcpucc</code></td>
+<td><code>__qcpu__</code> programs: Code Breaker, pruning, several files, exactness, data models</td>
+</tr>
+<tr>
+<td><code>python3 -m tests.test_qcpu_export</code></td>
+<td>qoracle circuits as OpenQASM 3 and CUDA-Q kernels; Grover</td>
+</tr>
+<tr>
+<td><code>python3 -m tests.test_qcpu_search</code></td>
+<td><code>qcpu_search()</code> from C</td>
+</tr>
+<tr>
+<td><code>python3 -m tests.test_qcpu_run</code></td>
+<td><code>qcpu_run.py</code>: Bernstein–Vazirani and Grover on simulators and device models</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="qisa">QISA</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Command</th>
+<th>Covers</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>python3 -m pytest -q tests/test_qarm.py</code></td>
+<td>QISA v1: OpenQASM packets in AArch64 binaries</td>
+</tr>
+<tr>
+<td><code>python3 -m tests.test_qarm_isa</code></td>
+<td>the specification, <code>qarm_isa.h</code> and the implementations agree; the conformance program on the runtimes</td>
+</tr>
+<tr>
+<td><code>python3 -m tests.test_qarm_exec</code></td>
+<td>one arm64 binary on a CPU and under <code>qarm_exec.py</code> (and QPU backends)</td>
+</tr>
+<tr>
+<td><code>python3 -m tests.test_qarm_vqe</code></td>
+<td>VQE: H₂ on a CPU, the runtime, Aer, IBM noise models</td>
+</tr>
+<tr>
+<td><code>python3 -m tests.test_qarm_molecule</code></td>
+<td>the molecule generator (PySCF), <code>QGRAD</code>, L-BFGS to LiH's exact energy</td>
+</tr>
+<tr>
+<td><code>python3 -m tests.test_qarm_sv</code></td>
+<td><code>qarm_sv.h</code> against dense matrices in NumPy</td>
+</tr>
+<tr>
+<td><code>python3 -m tests.test_qarm_evolve</code></td>
+<td><code>QEVOLVE</code> bounds against the exact evolution (540 plans)</td>
+</tr>
+<tr>
+<td><code>python3 -m tests.test_qarm_lindblad</code></td>
+<td><code>QLINDBLAD</code> against the full Liouvillian (30 random equations)</td>
+</tr>
+<tr>
+<td><code>python3 -m tests.test_libqarm</code></td>
+<td>libqarm native: exact, simulator, ibm against <code>tests/ibm_mock.py</code></td>
+</tr>
+<tr>
+<td><code>python3 -m tests.test_qdmi</code></td>
+<td>the qdmi backend through QDMI's example driver (<code>QDMI_SRC</code>: a checkout)</td>
+</tr>
+<tr>
+<td><code>QARM_QEMU=~/qemu/bin/qemu-aarch64 python3 -m tests.test_qarm_qemu</code></td>
+<td>the QEMU plugin (QEMU 10.1+)</td>
+</tr>
+<tr>
+<td><code>python3 -m tests.test_qarm_x86</code></td>
+<td>QISA on x86-64: packets, plugin, patching</td>
+</tr>
+<tr>
+<td><code>python3 -m tests.test_qarm_patch</code></td>
+<td><code>tools/qarm_patch.py</code> on ELF and Mach-O</td>
+</tr>
+<tr>
+<td><code>python3 -m tests.test_qarm_auto</code></td>
+<td>QArmAuto: every loop kind; byte-for-byte equal output without a coprocessor</td>
+</tr>
+<tr>
+<td><code>python3 -m tests.test_qarm_oracle_bench</code></td>
+<td>the oracle study's benchmark harness</td>
+</tr>
+<tr>
+<td><code>python3 -m tests.test_packaging</code></td>
+<td>the release tarball: <code>qarm-run</code>, <code>qarm-cc</code>, the ISA version</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="the-conformance-program">The conformance program</h2>
+<p><code>tests/conformance/qarm_conformance.c</code> emits raw packets, without the library's fallbacks, so it tests a runtime
+alone:</p>
+<pre><code>$ aarch64-linux-gnu-gcc -O1 -iquote include tests/conformance/qarm_conformance.c -o conformance -lm
+$ python3 qarm_exec.py -q conformance
+Q-ARM ISA 1.4 conformance (docs/qarm_isa.md, section 9)
+PASS QAVAIL
+PASS unassigned opcode
+...
+profiles: Core passed; Oracle passed; Variational passed; Circuit passed; Async passed; Dynamics passed; Open passed; Dynamic passed; Parity passed
+conformance: 19 passed, 0 failed, 0 skipped (features 0x3ffff)
+</code></pre>
+<p>For each test it checks the status protocol, the refusal cases, side effects (sentinel registers and guard bytes
+around every output buffer), the answers (exact where defined, otherwise within the stated bounds, with up to three
+tries), and that <code>QAVAIL</code> and <code>QCAPS</code> agree. The exit status is the number of failures. Each profile is reported as
+passed, not claimed, or FAILED. A plain CPU reports "no runtime".</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Runtime</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>qarm_exec.py</code></td>
+<td>19 passed, all nine profiles</td>
+</tr>
+<tr>
+<td>QEMU plugin with the helper, AArch64 and x86-64</td>
+<td>all nine profiles</td>
+</tr>
+<tr>
+<td>QEMU plugin without the helper</td>
+<td>all but Oracle</td>
+</tr>
+<tr>
+<td><code>runtime/minimal</code></td>
+<td>5 passed, 14 skipped: Core and Circuit</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="without-hardware">Without hardware</h2>
+<ul>
+<li><strong><code>tests/ibm_mock.py</code></strong> is a local stand-in for IBM's REST API: the same paths, headers and JSON; the real
+  configuration and properties of <code>ibm_fez</code>; jobs that go Queued, Running, Completed. It rejects any circuit that is
+  not ISA for the device, and runs the rest on Aer, ideal or with Fez's calibrated errors.</li>
+<li><strong><code>tests/qdmi_test_device.c</code></strong> is an ideal simulator behind the QDMI device interface. Like a real device it
+  refuses operations it lacks, gates on uncoupled sites and a broken coupler; its site indices start at 100 in steps
+  of 3, so confusing positions with indices fails.</li>
+</ul>
+<p>Neither proves that a real service accepts the same requests: that takes a run on a real device.</p></article>
+    <nav class="pager"><a class="prev" href="../reference/examples.html"><span class="lbl">Previous</span>Examples</a><a class="next" href="../reference/benchmarks.html"><span class="lbl">Next</span>Benchmarks</a></nav>
+    <footer>Copyright 2026 Quantag IT Solutions GmbH · Apache License 2.0 ·
+      <a href="https://github.com/quantag/cpu-qpu/blob/main/docs/site/reference/testing.md" target="_blank" rel="noopener">Source of this page</a></footer>
+  </main>
+  <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li><a href="#quantum-cpu">Quantum CPU</a></li><li><a href="#qisa">QISA</a></li><li><a href="#the-conformance-program">The conformance program</a></li><li><a href="#without-hardware">Without hardware</a></li></ul></nav>
+</div>
+<script>window.QDOCS_ROOT = "../";</script>
+<script src="../assets/search-index.js"></script>
+<script src="../assets/site.js"></script>
+</body>
+</html>

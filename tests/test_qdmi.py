@@ -19,6 +19,7 @@ the qdmi backend needs nothing at build time.
      readout calibration circuits measure the qubits the batch ends on.
   5. Errors: no driver, a library that is not a driver, an unknown device (the message lists the devices), no
      token (the driver's permission denied): QCIRC refuses (W0 = 2) with the reason.
+  On Windows the driver, the device and the programs are .dll and .exe files built with clang (or $CC/$CXX).
   6. (Linux, with QARM_QEMU) the same AArch64 binary of ghz.c under qemu-aarch64 with libqarm-qemu.so, on the
      QDMI device.
 Run: python3 -m tests.test_qdmi"""
@@ -29,13 +30,23 @@ from tests.test_libqarm import (ROOT, INC, LIB, GHZ, H2, FEEDFORWARD, GHZ_DYNAMI
 
 QDMI_COMMIT = "3d8c6681730bbb4d71d6cba4d8491bb5b1623402"   # as in runtime/libqarm/qdmi/README.md
 QDMI_REPO = "https://github.com/Munich-Quantum-Software-Stack/QDMI.git"
-SO = ".dylib" if sys.platform == "darwin" else ".so"
+WIN = os.name == "nt"
+SO = ".dll" if WIN else ".dylib" if sys.platform == "darwin" else ".so"
+EXE = ".exe" if WIN else ""
+# shared libraries: position-independent and hidden by default on Unix; on Windows the export macros decide
+SHARED = ["-shared"] if WIN else ["-shared", "-fPIC", "-fvisibility=hidden"]
+LDL = [] if WIN or sys.platform == "darwin" else ["-ldl"]
+LM = [] if WIN else ["-lm"]
 
 
 def cxx():
     for c in (os.environ.get("CXX"), "c++", "g++", "clang++"):
         if c and shutil.which(c):
             return c
+    if WIN:
+        cand = os.path.join(os.environ.get("ProgramFiles", r"C:\Program Files"), "LLVM", "bin", "clang++.exe")
+        if os.path.exists(cand):
+            return cand
     return None
 
 
@@ -58,43 +69,38 @@ def driver(d):
         except (subprocess.SubprocessError, OSError) as e:
             return None, f"cannot fetch QDMI ({e})"
     out = os.path.join(d, "libqdmi_example_driver" + SO)
-    p = subprocess.run([cpp, "-std=c++20", "-O1", "-shared", "-fPIC", "-fvisibility=hidden", "-DQDMI_driver_EXPORTS",
+    p = subprocess.run([cpp, "-std=c++20", "-O1"] + SHARED + ["-DQDMI_driver_EXPORTS",
                         "-I", os.path.join(src, "include"), os.path.join(src, "examples", "driver",
                                                                          "qdmi_example_driver.cpp"), "-o", out]
-                       + ([] if sys.platform == "darwin" else ["-ldl"]), capture_output=True, text=True)
+                       + LDL, capture_output=True, text=True)
     if p.returncode:
         return None, "QDMI's example driver does not build here: " + p.stderr[-300:]
     return out, None
 
 
 def main():
-    if os.name == "nt":
-        print("skipped: the test builds shared libraries with a Unix toolchain (libqarm's qdmi backend itself builds "
-              "on Windows)")
-        return
     cc = compiler()
     if not cc:
         print("skipped: no C compiler")
         return
-    with tempfile.TemporaryDirectory() as d:
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=WIN) as d:
         drv, why = driver(d)
         if not drv:
             print("skipped: " + why)
             return
         dev = os.path.join(d, "libqarmtest_device" + SO)
-        sh(cc + ["-std=c99", "-O2", "-shared", "-fPIC", "-iquote", os.path.join(ROOT, "runtime", "libqarm", "qdmi"),
-                 os.path.join(ROOT, "tests", "qdmi_test_device.c"), "-o", dev, "-lm"])
+        sh(cc + ["-std=c99", "-O2"] + SHARED + ["-iquote", os.path.join(ROOT, "runtime", "libqarm", "qdmi"),
+                 os.path.join(ROOT, "tests", "qdmi_test_device.c"), "-o", dev] + LM)
         # the example driver reads its devices from QDMI_CONF, a file it accepts only under the working directory
         open(os.path.join(d, "qdmi.conf"), "w").write(f"{dev} QARMTEST qarmtest\n")
-        ldl = [] if sys.platform == "darwin" else ["-ldl"]
 
         def build(name, src):
             if src.startswith("#") or "\n" in src:
                 path = os.path.join(d, name + ".c")
                 open(path, "w").write(src)
                 src = path
-            exe = os.path.join(d, name)
-            sh(cc + ["-O2", "-DQARM_RUNTIME", "-DQARM_NO_CURL", "-iquote", INC, src] + LIB + ["-o", exe, "-lm"] + ldl)
+            exe = os.path.join(d, name + EXE)
+            sh(cc + ["-O2", "-DQARM_RUNTIME", "-DQARM_NO_CURL", "-iquote", INC, src] + LIB + ["-o", exe] + LM + LDL)
             return exe
 
         def config(name="qarm.json", **opts):

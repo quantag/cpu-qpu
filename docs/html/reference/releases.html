@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Releases · QNative documentation</title>
+<meta name="description" content="Releases are tagged v* on github.com/quantag/cpu-qpu. Each has a tarball for Linux on x86-64 and ARM64 (qarm-vX.Y.Z-linux-&lt;arch&gt;.tar.gz), a zip for Windows (qarm-vX.Y.Z-windows-x86_64.zip, from v1.5.0">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="top">
+  <button class="menu" aria-label="Menu" aria-expanded="false">&#9776;</button>
+  <a class="brand" href="../index.html">QNative <span>docs</span></a>
+  <div class="search"><input type="search" placeholder="Search the docs" aria-label="Search" autocomplete="off">
+    <div class="results" hidden></div></div>
+  <a class="gh" href="https://github.com/quantag/cpu-qpu" target="_blank" rel="noopener">GitHub</a>
+</header>
+<div class="layout">
+  <aside class="sidebar"><div class="nav-section"><div class="nav-title">Start</div><ul><li><a href="../index.html">Home</a></li><li><a href="../getting-started.html">Getting started</a></li><li><a href="../concepts.html">Concepts</a></li><li><a href="../playground.html">Playground</a></li></ul></div><div class="nav-section"><div class="nav-title">Quantum CPU</div><ul><li><a href="../quantum-cpu/running-binaries.html">Running binaries on the quantum CPU</a></li><li><a href="../quantum-cpu/machine.html">The machine</a></li><li><a href="../quantum-cpu/grover-shor.html">Grover and Shor with compiled C</a></li><li><a href="../quantum-cpu/qcpucc.html">__qcpu__ functions and qcpucc</a></li><li><a href="../quantum-cpu/export-and-search.html">Oracles for quantum programs</a></li><li><a href="../quantum-cpu/qcpu-run.html">On a real quantum computer</a></li><li><a href="../quantum-cpu/dll.html">QPU libraries</a></li></ul></div><div class="nav-section"><div class="nav-title">QISA</div><ul><li><a href="../qarm/overview.html">QISA overview</a></li><li><a href="../qarm/oracles.html">Oracle instructions</a></li><li><a href="../qarm/circuits.html">Circuits, random bytes and capabilities</a></li><li><a href="../qarm/dynamic-circuits.html">Dynamic circuits</a></li><li><a href="../qarm/vqe.html">VQE, QAOA and molecules</a></li><li><a href="../qarm/evolution.html">Time evolution</a></li><li><a href="../qarm/async.html">Asynchronous execution</a></li><li><a href="../qarm/auto.html">QArmAuto</a></li><li><a href="../qarm/patch.html">Patching built binaries</a></li><li><a href="../qarm/x86-64.html">QISA on x86-64</a></li><li><a href="../qarm/v1.html">QISA v1</a></li></ul></div><div class="nav-section"><div class="nav-title">Functions</div><ul><li><a href="../functions/overview.html">QNative functions</a></li><li><a href="../functions/language.html">Circuits and Hamiltonians</a></li><li><a href="../functions/qrand.html">QRAND</a></li><li><a href="../functions/qcounts.html">QCOUNTS</a></li><li><a href="../functions/qenergy.html">QENERGY</a></li><li><a href="../functions/qvqe.html">QVQE</a></li><li><a href="../functions/qevolve.html">QEVOLVE</a></li><li><a href="../functions/qaoa.html">QAOA</a></li><li><a href="../functions/qnative.html">QNATIVE</a></li></ul></div><div class="nav-section"><div class="nav-title">Runtimes</div><ul><li><a href="../runtimes/overview.html">Runtimes</a></li><li><a href="../runtimes/qarm-run.html">qarm-run and qarm-cc</a></li><li><a href="../runtimes/qarm-exec.html">qarm_exec.py</a></li><li><a href="../runtimes/qemu.html">The QEMU plugin</a></li><li><a href="../runtimes/libqarm.html">libqarm</a></li><li><a href="../runtimes/excel.html">Excel add-in</a></li><li><a href="../runtimes/postgres.html">PostgreSQL extension</a></li><li><a href="../runtimes/webassembly.html">WebAssembly</a></li><li><a href="../runtimes/backends.html">Backends</a></li><li><a href="../runtimes/transpiler.html">The device compiler</a></li><li><a href="../runtimes/writing-a-runtime.html">Writing a QISA runtime</a></li></ul></div><div class="nav-section"><div class="nav-title">Reference</div><ul><li><a href="../reference/isa.html">QISA 1.4 reference</a></li><li><a href="../reference/c-api.html">C API</a></li><li><a href="../reference/cli.html">Command-line tools</a></li><li><a href="../reference/configuration.html">Configuration</a></li><li><a href="../reference/examples.html">Examples</a></li><li><a href="../reference/testing.html">Testing</a></li><li><a href="../reference/benchmarks.html">Benchmarks</a></li><li><a href="../reference/status.html">Status and limits</a></li><li><a href="../reference/releases.html" class="active" aria-current="page">Releases</a></li><li><a href="../reference/prior-work.html">Prior work</a></li><li><a href="../reference/glossary.html">Glossary</a></li></ul></div></aside>
+  <main>
+    <article><h1 id="releases">Releases</h1>
+<p>Releases are tagged <code>v*</code> on github.com/quantag/cpu-qpu. Each has a tarball for Linux on x86-64 and ARM64
+(<code>qarm-vX.Y.Z-linux-&lt;arch&gt;.tar.gz</code>), a zip for Windows (<code>qarm-vX.Y.Z-windows-x86_64.zip</code>, from v1.5.0), the Excel
+add-in alone (<code>qnative-excel-vX.Y.Z.zip</code>, and as <code>qnative-excel.zip</code> for a link that always gives the latest, from
+v1.5.0), the PostgreSQL extension for each major version of PostgreSQL and each system
+(<code>qnative-postgres-pgNN-linux-&lt;arch&gt;.tar.gz</code>, <code>qnative-postgres-pgNN-windows-x64.zip</code>, from v1.6.0), the container image <code>ghcr.io/quantag/qarm</code>, and QEMU's
+source (<code>qemu-10.2.4.tar.xz</code>, for the GPL). Published ISA versions are tagged <code>isa-v*</code>. Install instructions:
+<a href="../runtimes/qarm-run.html">qarm-run and qarm-cc</a>.</p>
+<h2 id="v160-2026-12-10">v1.6.0 (2026-12-10)</h2>
+<ul>
+<li><strong>QNative for PostgreSQL:</strong> the extension <code>qnative</code>, with the functions of the Excel add-in in SQL
+  (<code>SELECT * FROM qcounts('h 0; cx 0 1', 1000)</code>), also on IBM Quantum hardware. Ready-made packages for PostgreSQL
+  15 to 19 on Linux (x86-64, ARM64) and Windows. See <a href="../runtimes/postgres.html">PostgreSQL extension</a>.</li>
+<li><strong>One core for every host:</strong> the QNative functions are in <code>bindings/core</code>, and Excel, PostgreSQL and JavaScript
+  are adapters of it, so a function is the same everywhere.</li>
+<li><strong>QNative for JavaScript:</strong> libqarm in WebAssembly for browsers and Node.js, and a playground. See
+  <a href="../runtimes/webassembly.html">WebAssembly</a>.</li>
+</ul>
+<p>The ISA is unchanged (1.4).</p>
+<h2 id="v150-2026-12-10">v1.5.0 (2026-12-10)</h2>
+<ul>
+<li><strong>QNative for Excel:</strong> an add-in for 64-bit Excel on Windows (<code>qnative-excel-v1.5.0.zip</code>) with the worksheet
+  functions <code>QRAND</code>, <code>QCOUNTS</code>, <code>QENERGY</code>, <code>QVQE</code> and <code>QEVOLVE</code>, which also run on IBM Quantum hardware from a cell.
+  See <a href="../runtimes/excel.html">Excel add-in</a>.</li>
+<li><strong>Windows:</strong> a release zip with <code>qarm-cc</code>, <code>qarm-run</code>, libqarm and the bindings. libqarm's IBM backend uses WinHTTP,
+  MSVC builds use OpenMP, and the test suite runs on Windows in CI.</li>
+<li><strong>libqarm as a shared library</strong> with bindings for Python, C# and Rust. See <a href="../runtimes/libqarm.html">libqarm</a>.</li>
+</ul>
+<p>The ISA is unchanged (1.4).</p>
+<h2 id="v141-2026-12-02">v1.4.1 (2026-12-02)</h2>
+<p>A fix to the launcher only: <code>qarm-run --info</code> and <code>--version</code> reported "QISA 1.1" in every release since 1.2,
+because the version was written into the script by hand. <code>install.sh</code> now fills it in from <code>include/qarm_isa.h</code>,
+and the packaging test checks it. Programs, runtimes and the ISA (1.4) are as in v1.4.0.</p>
+<h2 id="v140-2026-12-02-qisa-14">v1.4.0 (2026-12-02), QISA 1.4</h2>
+<ul>
+<li><strong><code>PARITY</code> in dynamic circuits.</strong> A <code>QDCIRC</code> table can set a classical bit to the XOR of other measured bits,
+  inside the shot (gate kind 19, <code>QARM_F_PARITY</code>, <code>QARM_PARITY()</code>); no new opcode. It runs on every runtime, and on
+  IBM devices as OpenQASM 3. <code>ghz_dynamic.c</code> prepares a 5-qubit GHZ state at constant depth: 4 <code>PARITY</code> and 4 X,
+  against 15 slice-conditioned X. Conformance: 19 tests.</li>
+<li><strong>libqarm's IBM compiler, rewritten:</strong> placement on the heavy-hex lattice, routing with lookahead along any
+  coupler, two-qubit block resynthesis with the fewest CZ. Readout calibration measures the physical qubits each
+  batch ends on.</li>
+</ul>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Circuit</th>
+<th>v1.3.0</th>
+<th>v1.4.0</th>
+<th>Qiskit level 1</th>
+<th>Qiskit level 3</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ghz_dynamic.c</code>, 5 qubits</td>
+<td>95</td>
+<td>8</td>
+<td>8</td>
+<td>8</td>
+</tr>
+<tr>
+<td>repetition code (<code>feedforward.c</code>)</td>
+<td>28</td>
+<td>4</td>
+<td>4</td>
+<td>4</td>
+</tr>
+<tr>
+<td>Toffoli</td>
+<td>15</td>
+<td>7</td>
+<td>9</td>
+<td>7</td>
+</tr>
+<tr>
+<td>spin chain, 4 Trotter steps</td>
+<td>106</td>
+<td>98</td>
+<td>106</td>
+<td>98</td>
+</tr>
+<tr>
+<td>random 7-qubit U then U⁻¹</td>
+<td>215</td>
+<td>86</td>
+<td>102</td>
+<td>82</td>
+</tr>
+<tr>
+<td>MaxCut QAOA, 8 qubits</td>
+<td>297</td>
+<td>180</td>
+<td>138–210</td>
+<td>171</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>Oracles.</strong></li>
+<li>qoracle 0.3.0 works out loop bounds from the code: a 12-bit build goes from 805 ms to 149 ms, and
+    <code>qcpucc --qcpu-mode qoracle</code> accepts such loops above 16 input bits.</li>
+<li>Qubit reuse: 36–41% fewer qubits on the oracle study's family; <code>qarm_exec.py --qpu</code> builds oracles this way.</li>
+<li>Oracles are cached in the process, and across processes with <code>QARM_ORACLE_CACHE</code>.</li>
+<li>An oracle that cannot be built, or a backend that fails, is a decline (<code>W0 = 0</code>, the classical path answers)
+    rather than a stopped program; <code>--strict</code> keeps the old behaviour.</li>
+<li>The oracle study (<code>docs/qarm_oracle_study.md</code>, <code>bench/qarm_oracles/</code>).</li>
+<li><strong>Benchmarks against CUDA-Q on a CPU</strong> (<code>bench/</code>): five workloads, cross-checked; see
+  <a href="benchmarks.html">Benchmarks</a>.</li>
+</ul>
+<h2 id="v130-2026-11-29-qisa-13">v1.3.0 (2026-11-29), QISA 1.3</h2>
+<ul>
+<li><strong><code>QDCIRC</code></strong>: dynamic circuits with mid-circuit <code>MEASURE</code>, <code>RESET</code> and gates conditioned on up to 8 classical bits
+  (<code>QARM_IF</code>); the Dynamic profile. On IBM as OpenQASM 3 dynamic circuits; on simulators as trajectories.</li>
+<li><code>examples/qarm/feedforward.c</code>: teleportation and a repetition code.</li>
+</ul>
+<h2 id="the-isa-versions">The ISA versions</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Tag</th>
+<th>Date</th>
+<th>Added</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>isa-v1.0</code></td>
+<td>2026-11-28</td>
+<td>22 instructions in five profiles (Core, Oracle, Variational, Circuit, Async); AArch64 and x86-64 packets; <code>qarm_isa.h</code>; conformance</td>
+</tr>
+<tr>
+<td><code>isa-v1.1</code></td>
+<td>2026-11-28</td>
+<td><code>QEVOLVE</code>, the Dynamics profile</td>
+</tr>
+<tr>
+<td><code>isa-v1.2</code></td>
+<td>2026-11-28</td>
+<td><code>QLINDBLAD</code>, the Open profile; qDRIFT on QPUs</td>
+</tr>
+<tr>
+<td><code>isa-v1.3</code></td>
+<td>2026-11-29</td>
+<td><code>QDCIRC</code>, the Dynamic profile</td>
+</tr>
+<tr>
+<td><code>isa-v1.4</code></td>
+<td>2026-12-02</td>
+<td><code>PARITY</code>, the Parity profile</td>
+</tr>
+</tbody>
+</table></div>
+<p>The tag <code>arm-baseline</code> (2026-11-20) marks the quantum CPU before the ISA layer: Grover with compiled C predicates and
+the exact sparse simulator.</p></article>
+    <nav class="pager"><a class="prev" href="../reference/status.html"><span class="lbl">Previous</span>Status and limits</a><a class="next" href="../reference/prior-work.html"><span class="lbl">Next</span>Prior work</a></nav>
+    <footer>Copyright 2026 Quantag IT Solutions GmbH · Apache License 2.0 ·
+      <a href="https://github.com/quantag/cpu-qpu/blob/main/docs/site/reference/releases.md" target="_blank" rel="noopener">Source of this page</a></footer>
+  </main>
+  <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li><a href="#v160-2026-12-10">v1.6.0 (2026-12-10)</a></li><li><a href="#v150-2026-12-10">v1.5.0 (2026-12-10)</a></li><li><a href="#v141-2026-12-02">v1.4.1 (2026-12-02)</a></li><li><a href="#v140-2026-12-02-qisa-14">v1.4.0 (2026-12-02), QISA 1.4</a></li><li><a href="#v130-2026-11-29-qisa-13">v1.3.0 (2026-11-29), QISA 1.3</a></li><li><a href="#the-isa-versions">The ISA versions</a></li></ul></nav>
+</div>
+<script>window.QDOCS_ROOT = "../";</script>
+<script src="../assets/search-index.js"></script>
+<script src="../assets/site.js"></script>
+</body>
+</html>

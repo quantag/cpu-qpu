@@ -1309,7 +1309,7 @@ def phase_oracle(rt, fn, name, bits, kind="QSEARCH"):
         return cache[key]
     if path and os.path.exists(path):
         try:
-            c = json.load(open(path))
+            c = json.load(open(path, encoding="utf-8"))
             c["list"] = [tuple(g) for g in c["list"]]
             cache[key] = c
             return c
@@ -1322,7 +1322,7 @@ def phase_oracle(rt, fn, name, bits, kind="QSEARCH"):
         try:
             os.makedirs(disk, exist_ok=True)
             tmp = path + f".{os.getpid()}.tmp"
-            json.dump(c, open(tmp, "w"))
+            json.dump(c, open(tmp, "w", encoding="utf-8"))
             os.replace(tmp, path)                         # never a half-written entry
         except OSError:
             pass
@@ -1924,7 +1924,7 @@ def main(argv=None):
         if a.qpu or a.config or a.backend:
             sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
             import qcpu_run
-            user = json.load(open(a.config)) if a.config and os.path.exists(a.config) else {}
+            user = json.load(open(a.config, encoding="utf-8")) if a.config and os.path.exists(a.config) else {}
             if (a.backend or user.get("backend")) == "cudaq":       # CUDA-Q: VQE, QCIRC, QRAND; oracles stay exact
                 qpu = {"backend": "cudaq", "shots": int(user.get("shots", 0)),
                        "cudaq": {"target": a.cudaq_target or user.get("options", {}).get("target")}}

@@ -35,6 +35,23 @@
 #include <stdlib.h>
 #include <string.h>
 
+#ifdef __wasi__                                  /* WebAssembly (bindings/js): no library to load, so no qrmi backend */
+qqrmi *qqrmi_open(const qj *opts, int qubits, char *err, size_t errlen)
+{
+    (void)opts; (void)qubits;
+    snprintf(err, errlen, "libqarm in WebAssembly has no qrmi backend");
+    return NULL;
+}
+void qqrmi_close(qqrmi *b) { (void)b; }
+const char *qqrmi_device(const qqrmi *b) { (void)b; return "none"; }
+char *qqrmi_qasm(qqrmi *b, const qcirc *c, int *final, int *twoq) { (void)b; (void)c; (void)final; *twoq = 0; return NULL; }
+char *qqrmi_cal_qasm(const qqrmi *b, const int *phys, int count, int ones) { (void)b; (void)phys; (void)count; (void)ones; return NULL; }
+int qqrmi_submit(qqrmi *b, char **q, int n, int s, char *id, size_t il, char *e, size_t el) { (void)b; (void)q; (void)n; (void)s; (void)id; (void)il; snprintf(e, el, "no qrmi backend"); return -1; }
+int qqrmi_status(qqrmi *b, const char *id, char *e, size_t el) { (void)b; (void)id; snprintf(e, el, "no qrmi backend"); return -1; }
+int qqrmi_results(qqrmi *b, const char *id, int n, uint64_t **s, char *e, size_t el) { (void)b; (void)id; (void)n; (void)s; snprintf(e, el, "no qrmi backend"); return -1; }
+int qqrmi_session(qqrmi *b, int open, char *e, size_t el) { (void)b; (void)open; snprintf(e, el, "no qrmi backend"); return 0; }
+#else
+
 #ifdef _WIN32
 #include <windows.h>
 #define DL_OPEN(p) ((void *)LoadLibraryA(p))
@@ -367,3 +384,4 @@ int qqrmi_session(qqrmi *b, int open, char *err, size_t errlen)
     snprintf(err, errlen, "%s held (%s)%s", b->q->name, b->q->token, b->q->acquired ? "" : " by the job");
     return 1;
 }
+#endif                                           /* not __wasi__ */

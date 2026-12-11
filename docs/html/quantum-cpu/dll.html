@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QPU libraries: calling quantum-CPU functions like a DLL · QNative documentation</title>
+<meta name="description" content="A host program can call functions that run on the quantum machine as ordinary C functions, through a shared library (Linux .so, Windows .dll). qpu_dll.py compiles the library for the quantum CPU, buil">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="top">
+  <button class="menu" aria-label="Menu" aria-expanded="false">&#9776;</button>
+  <a class="brand" href="../index.html">QNative <span>docs</span></a>
+  <div class="search"><input type="search" placeholder="Search the docs" aria-label="Search" autocomplete="off">
+    <div class="results" hidden></div></div>
+  <a class="gh" href="https://github.com/quantag/cpu-qpu" target="_blank" rel="noopener">GitHub</a>
+</header>
+<div class="layout">
+  <aside class="sidebar"><div class="nav-section"><div class="nav-title">Start</div><ul><li><a href="../index.html">Home</a></li><li><a href="../getting-started.html">Getting started</a></li><li><a href="../concepts.html">Concepts</a></li><li><a href="../playground.html">Playground</a></li></ul></div><div class="nav-section"><div class="nav-title">Quantum CPU</div><ul><li><a href="../quantum-cpu/running-binaries.html">Running binaries on the quantum CPU</a></li><li><a href="../quantum-cpu/machine.html">The machine</a></li><li><a href="../quantum-cpu/grover-shor.html">Grover and Shor with compiled C</a></li><li><a href="../quantum-cpu/qcpucc.html">__qcpu__ functions and qcpucc</a></li><li><a href="../quantum-cpu/export-and-search.html">Oracles for quantum programs</a></li><li><a href="../quantum-cpu/qcpu-run.html">On a real quantum computer</a></li><li><a href="../quantum-cpu/dll.html" class="active" aria-current="page">QPU libraries</a></li></ul></div><div class="nav-section"><div class="nav-title">QISA</div><ul><li><a href="../qarm/overview.html">QISA overview</a></li><li><a href="../qarm/oracles.html">Oracle instructions</a></li><li><a href="../qarm/circuits.html">Circuits, random bytes and capabilities</a></li><li><a href="../qarm/dynamic-circuits.html">Dynamic circuits</a></li><li><a href="../qarm/vqe.html">VQE, QAOA and molecules</a></li><li><a href="../qarm/evolution.html">Time evolution</a></li><li><a href="../qarm/async.html">Asynchronous execution</a></li><li><a href="../qarm/auto.html">QArmAuto</a></li><li><a href="../qarm/patch.html">Patching built binaries</a></li><li><a href="../qarm/x86-64.html">QISA on x86-64</a></li><li><a href="../qarm/v1.html">QISA v1</a></li></ul></div><div class="nav-section"><div class="nav-title">Functions</div><ul><li><a href="../functions/overview.html">QNative functions</a></li><li><a href="../functions/language.html">Circuits and Hamiltonians</a></li><li><a href="../functions/qrand.html">QRAND</a></li><li><a href="../functions/qcounts.html">QCOUNTS</a></li><li><a href="../functions/qenergy.html">QENERGY</a></li><li><a href="../functions/qvqe.html">QVQE</a></li><li><a href="../functions/qevolve.html">QEVOLVE</a></li><li><a href="../functions/qaoa.html">QAOA</a></li><li><a href="../functions/qnative.html">QNATIVE</a></li></ul></div><div class="nav-section"><div class="nav-title">Runtimes</div><ul><li><a href="../runtimes/overview.html">Runtimes</a></li><li><a href="../runtimes/qarm-run.html">qarm-run and qarm-cc</a></li><li><a href="../runtimes/qarm-exec.html">qarm_exec.py</a></li><li><a href="../runtimes/qemu.html">The QEMU plugin</a></li><li><a href="../runtimes/libqarm.html">libqarm</a></li><li><a href="../runtimes/excel.html">Excel add-in</a></li><li><a href="../runtimes/postgres.html">PostgreSQL extension</a></li><li><a href="../runtimes/webassembly.html">WebAssembly</a></li><li><a href="../runtimes/backends.html">Backends</a></li><li><a href="../runtimes/transpiler.html">The device compiler</a></li><li><a href="../runtimes/writing-a-runtime.html">Writing a QISA runtime</a></li></ul></div><div class="nav-section"><div class="nav-title">Reference</div><ul><li><a href="../reference/isa.html">QISA 1.4 reference</a></li><li><a href="../reference/c-api.html">C API</a></li><li><a href="../reference/cli.html">Command-line tools</a></li><li><a href="../reference/configuration.html">Configuration</a></li><li><a href="../reference/examples.html">Examples</a></li><li><a href="../reference/testing.html">Testing</a></li><li><a href="../reference/benchmarks.html">Benchmarks</a></li><li><a href="../reference/status.html">Status and limits</a></li><li><a href="../reference/releases.html">Releases</a></li><li><a href="../reference/prior-work.html">Prior work</a></li><li><a href="../reference/glossary.html">Glossary</a></li></ul></div></aside>
+  <main>
+    <article><h1 id="qpu-libraries-calling-quantum-cpu-functions-like-a-dll">QPU libraries: calling quantum-CPU functions like a DLL</h1>
+<p>A host program can call functions that run on the quantum machine as ordinary C functions, through a shared
+library (Linux <code>.so</code>, Windows <code>.dll</code>). <code>qpu_dll.py</code> compiles the library for the quantum CPU, builds the machine's
+circuit for that code, and puts the circuit into the library as data, with a small C engine that runs it. At run
+time there is only the program and the library: no Python, no server, no network.</p>
+<pre><code>main.c (host program)                 libmathlib_qpu.so / mathlib_qpu.dll
+---------------------                 ------------------------------------
+printf(&quot;%d&quot;, gcd(84, 36));   ──&gt;      gcd(a, b):
+                                        set the machine's qubits: program, X0 = 84, X1 = 36, PC = gcd
+                                        run the cycle's gates until the machine halts
+                                        read the result qubits: X0 = 12
+                                        check: the host build of gcd also gives 12
+                             &lt;──      return 12
+</code></pre>
+<blockquote>
+<p>For a program whose own functions should run on the quantum CPU, <a href="qcpucc.html"><code>__qcpu__</code> and qcpucc</a> is the
+newer, more complete tool. <code>qpu_dll.py</code> is for building a separate library behind an ordinary header.</p>
+</blockquote>
+<h2 id="example">Example</h2>
+<pre><code class="language-c">// mathlib.h                                 // main.c, the host program: plain C
+#include &quot;qpu_dll.h&quot;                         #include &lt;stdio.h&gt;
+int gcd(int a, int b);                       #include &quot;mathlib.h&quot;
+int sum(const int *QPU_IN(n) v, int n);      int main(void) {
+void sort(int *QPU_INOUT(n) v, int n);           int v[] = {9, -3, 7, 1, 0, 4};
+                                                 printf(&quot;%d\n&quot;, gcd(84, 36));   // runs on the QPU
+                                                 sort(v, 6);                    // so does this
+                                             }
+</code></pre>
+<p><strong>Linux</strong></p>
+<pre><code class="language-bash">cd examples/dll
+make run                           # QPU code for AArch64
+make clean; make ARCH=x86_64 run   # or riscv64, riscv32
+
+# by hand:
+python3 ../../qpu_dll.py mathlib.c --header mathlib.h -o libmathlib_qpu.so
+cc -I ../../runtime main.c -L. -lmathlib_qpu -Wl,-rpath,'$ORIGIN' -o main_qpu
+./main_qpu
+cc -I ../../runtime main.c mathlib.c -o main_cpu       # the same program, mathlib on the CPU
+</code></pre>
+<p>Both print the same:</p>
+<pre><code>gcd(84, 36)       = 12
+modexp(7, 4, 15)  = 1
+primes below 30  : 2 3 5 7 11 13 17 19 23 29
+sum               = 18
+sorted            = -3 0 1 4 7 9
+squares           = 0 1 4 9 16 25 36 49
+</code></pre>
+<p><code>main_qpu</code> makes 35 calls to the quantum machine in about 0.2 seconds. The library is about 1.8 MB: for AArch64
+code, 148,000 gates per cycle on 25,504 qubits.</p>
+<p><strong>Windows</strong> (tested natively in CI: <code>tests/test_dll.py</code>)</p>
+<pre><code class="language-powershell">.\build.ps1 -Run                   # mathlib_qpu.dll, main_qpu.exe, main_cpu.exe, and run (-Arch x86_64, -Clean)
+python ..\..\qpu_dll.py mathlib.c --header mathlib.h -o mathlib_qpu.dll    # also writes mathlib_qpu.lib
+clang -I ..\..\runtime main.c mathlib_qpu.lib -o main.exe                   # or gcc ... mathlib_qpu.dll, or cl
+.\main.exe
+</code></pre>
+<p>From Linux, MinGW builds the Windows files:</p>
+<pre><code class="language-bash">python3 ../../qpu_dll.py mathlib.c --header mathlib.h --target windows -o mathlib_qpu.dll
+x86_64-w64-mingw32-gcc -I ../../runtime main.c mathlib_qpu.lib -o main.exe
+</code></pre>
+<p>The DLL depends only on <code>KERNEL32.dll</code> and the C runtime.</p>
+<h2 id="how-the-library-is-made">How the library is made</h2>
+<p><code>qpu_dll.py</code> runs at build time only, like a compiler:</p>
+<ol>
+<li>compiles the library for the quantum CPU (AArch64, RISC-V or x86-64);</li>
+<li>builds the machine's circuit: the gate list of one machine cycle, the initial state (program, data, entry
+   state), and the qubits that hold the arguments, the result, data memory and the PC;</li>
+<li>writes all of it into a C file as data, with the engine (<code>runtime/qpu_engine.c</code>) and a wrapper per exported
+   function;</li>
+<li>compiles that file, and the library source once more for the host (to check each call), into a shared
+   library.</li>
+</ol>
+<p>The engine runs the same gates in the same order as the Python simulator; <code>tests/test_dll.py</code> compares the two
+on every qubit.</p>
+<h2 id="writing-the-header">Writing the header</h2>
+<pre><code class="language-c">#include &quot;qpu_dll.h&quot;
+
+int gcd(int a, int b);                       // integers in, integer out
+int sum(const int *QPU_IN(n) v, int n);      // buffer copied into the machine's data memory
+void squares(int *QPU_OUT(n) v, int n);      // buffer copied back to the host
+void sort(int *QPU_INOUT(n) v, int n);       // both
+</code></pre>
+<ul>
+<li>Parameters and return values: integer types (<code>char</code> to <code>long long</code>, <code>intN_t</code>) or <code>void</code>.</li>
+<li>Pointers: only to <code>int</code> buffers with <code>QPU_IN</code>, <code>QPU_OUT</code> or <code>QPU_INOUT</code>. The count is a C expression over the
+  other parameters (<code>n</code>, <code>2*n</code>, <code>16</code>). The machine cannot read host memory, so buffers are copied. The macros
+  expand to nothing, so the header compiles unchanged on both sides.</li>
+<li>The library cannot print: building stops with an error.</li>
+<li>No structs, floating point or callbacks. Nothing is kept between calls.</li>
+</ul>
+<h2 id="values-checks-and-errors">Values, checks and errors</h2>
+<ul>
+<li>Registers are W bits (<code>--width</code>, default 16). Data memory holds 512 ints by default (<code>--memory</code>); buffers,
+  data and stack share it, and buffers that do not fit stop the call.</li>
+<li>Each call is checked against the host build: the return value and output buffers must be equal, and arguments
+  must fit W bits. Otherwise the call prints a warning and returns the machine's value. With <code>QPU_STRICT=1</code> it
+  stops instead (exit status 70).</li>
+<li>A call that reaches an unimplemented instruction, or does not return within <code>QPU_MAX_STEPS</code> cycles, prints a
+  message and exits with status 70. <code>qpu_dll.py</code> warns at build time about unimplemented instructions.</li>
+<li><code>int qpu_last_status(void)</code> (0 exact, 1 not exact) and <code>const char *qpu_last_message(void)</code> give the details.</li>
+<li>A library built from an object file has no host build, so its calls are not checked.</li>
+</ul>
+<h2 id="options">Options</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>source</code></td>
+<td>the library's C file (an object file also works, without the host check)</td>
+</tr>
+<tr>
+<td><code>--header</code></td>
+<td>the header that declares the exported functions (required)</td>
+</tr>
+<tr>
+<td><code>-o</code></td>
+<td>the library (default <code>libNAME_qpu.so</code> / <code>NAME_qpu.dll</code>)</td>
+</tr>
+<tr>
+<td><code>--arch</code></td>
+<td><code>arm64</code> (default), <code>riscv64</code>, <code>riscv32</code>, <code>x86_64</code></td>
+</tr>
+<tr>
+<td><code>--cc</code>, <code>-O</code></td>
+<td>the compiler and level for the QPU code (default <code>-O1</code>)</td>
+</tr>
+<tr>
+<td><code>--width</code></td>
+<td>8..16 (default 16)</td>
+</tr>
+<tr>
+<td><code>--memory</code></td>
+<td>data memory in ints, a power of two (default 512)</td>
+</tr>
+<tr>
+<td><code>--max-steps</code></td>
+<td>cycles before a call is stopped (default 1,000,000)</td>
+</tr>
+<tr>
+<td><code>--target linux|windows</code>, <code>--host-cc</code></td>
+<td>the system and compiler of the library (MinGW cross-builds Windows from Linux)</td>
+</tr>
+<tr>
+<td><code>--keep</code></td>
+<td>keep the generated C file</td>
+</tr>
+</tbody>
+</table></div>
+<p>Known limit: on RV64 at <code>-O1</code>, clang turns an <code>int</code> array index into <code>slli 32 / srli 32</code>, which the W-bit model
+cannot hold. <code>mathlib.c</code> writes <code>sort</code> with pointers for that reason.</p></article>
+    <nav class="pager"><a class="prev" href="../quantum-cpu/qcpu-run.html"><span class="lbl">Previous</span>On a real quantum computer: qcpu_run.py</a><a class="next" href="../qarm/overview.html"><span class="lbl">Next</span>QISA overview</a></nav>
+    <footer>Copyright 2026 Quantag IT Solutions GmbH · Apache License 2.0 ·
+      <a href="https://github.com/quantag/cpu-qpu/blob/main/docs/site/quantum-cpu/dll.md" target="_blank" rel="noopener">Source of this page</a></footer>
+  </main>
+  <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li><a href="#example">Example</a></li><li><a href="#how-the-library-is-made">How the library is made</a></li><li><a href="#writing-the-header">Writing the header</a></li><li><a href="#values-checks-and-errors">Values, checks and errors</a></li><li><a href="#options">Options</a></li></ul></nav>
+</div>
+<script>window.QDOCS_ROOT = "../";</script>
+<script src="../assets/search-index.js"></script>
+<script src="../assets/site.js"></script>
+</body>
+</html>

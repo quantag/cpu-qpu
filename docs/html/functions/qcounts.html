@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QCOUNTS: run a circuit · QNative documentation</title>
+<meta name="description" content="Runs a quantum circuit many times and measures every qubit: a table of the outcomes and how often each came.">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="top">
+  <button class="menu" aria-label="Menu" aria-expanded="false">&#9776;</button>
+  <a class="brand" href="../index.html">QNative <span>docs</span></a>
+  <div class="search"><input type="search" placeholder="Search the docs" aria-label="Search" autocomplete="off">
+    <div class="results" hidden></div></div>
+  <a class="gh" href="https://github.com/quantag/cpu-qpu" target="_blank" rel="noopener">GitHub</a>
+</header>
+<div class="layout">
+  <aside class="sidebar"><div class="nav-section"><div class="nav-title">Start</div><ul><li><a href="../index.html">Home</a></li><li><a href="../getting-started.html">Getting started</a></li><li><a href="../concepts.html">Concepts</a></li><li><a href="../playground.html">Playground</a></li></ul></div><div class="nav-section"><div class="nav-title">Quantum CPU</div><ul><li><a href="../quantum-cpu/running-binaries.html">Running binaries on the quantum CPU</a></li><li><a href="../quantum-cpu/machine.html">The machine</a></li><li><a href="../quantum-cpu/grover-shor.html">Grover and Shor with compiled C</a></li><li><a href="../quantum-cpu/qcpucc.html">__qcpu__ functions and qcpucc</a></li><li><a href="../quantum-cpu/export-and-search.html">Oracles for quantum programs</a></li><li><a href="../quantum-cpu/qcpu-run.html">On a real quantum computer</a></li><li><a href="../quantum-cpu/dll.html">QPU libraries</a></li></ul></div><div class="nav-section"><div class="nav-title">QISA</div><ul><li><a href="../qarm/overview.html">QISA overview</a></li><li><a href="../qarm/oracles.html">Oracle instructions</a></li><li><a href="../qarm/circuits.html">Circuits, random bytes and capabilities</a></li><li><a href="../qarm/dynamic-circuits.html">Dynamic circuits</a></li><li><a href="../qarm/vqe.html">VQE, QAOA and molecules</a></li><li><a href="../qarm/evolution.html">Time evolution</a></li><li><a href="../qarm/async.html">Asynchronous execution</a></li><li><a href="../qarm/auto.html">QArmAuto</a></li><li><a href="../qarm/patch.html">Patching built binaries</a></li><li><a href="../qarm/x86-64.html">QISA on x86-64</a></li><li><a href="../qarm/v1.html">QISA v1</a></li></ul></div><div class="nav-section"><div class="nav-title">Functions</div><ul><li><a href="../functions/overview.html">QNative functions</a></li><li><a href="../functions/language.html">Circuits and Hamiltonians</a></li><li><a href="../functions/qrand.html">QRAND</a></li><li><a href="../functions/qcounts.html" class="active" aria-current="page">QCOUNTS</a></li><li><a href="../functions/qenergy.html">QENERGY</a></li><li><a href="../functions/qvqe.html">QVQE</a></li><li><a href="../functions/qevolve.html">QEVOLVE</a></li><li><a href="../functions/qaoa.html">QAOA</a></li><li><a href="../functions/qnative.html">QNATIVE</a></li></ul></div><div class="nav-section"><div class="nav-title">Runtimes</div><ul><li><a href="../runtimes/overview.html">Runtimes</a></li><li><a href="../runtimes/qarm-run.html">qarm-run and qarm-cc</a></li><li><a href="../runtimes/qarm-exec.html">qarm_exec.py</a></li><li><a href="../runtimes/qemu.html">The QEMU plugin</a></li><li><a href="../runtimes/libqarm.html">libqarm</a></li><li><a href="../runtimes/excel.html">Excel add-in</a></li><li><a href="../runtimes/postgres.html">PostgreSQL extension</a></li><li><a href="../runtimes/webassembly.html">WebAssembly</a></li><li><a href="../runtimes/backends.html">Backends</a></li><li><a href="../runtimes/transpiler.html">The device compiler</a></li><li><a href="../runtimes/writing-a-runtime.html">Writing a QISA runtime</a></li></ul></div><div class="nav-section"><div class="nav-title">Reference</div><ul><li><a href="../reference/isa.html">QISA 1.4 reference</a></li><li><a href="../reference/c-api.html">C API</a></li><li><a href="../reference/cli.html">Command-line tools</a></li><li><a href="../reference/configuration.html">Configuration</a></li><li><a href="../reference/examples.html">Examples</a></li><li><a href="../reference/testing.html">Testing</a></li><li><a href="../reference/benchmarks.html">Benchmarks</a></li><li><a href="../reference/status.html">Status and limits</a></li><li><a href="../reference/releases.html">Releases</a></li><li><a href="../reference/prior-work.html">Prior work</a></li><li><a href="../reference/glossary.html">Glossary</a></li></ul></div></aside>
+  <main>
+    <article><h1 id="qcounts-run-a-circuit">QCOUNTS: run a circuit</h1>
+<p>Runs a quantum circuit many times and measures every qubit: a table of the outcomes and how often each came.</p>
+<pre><code>QCOUNTS(circuit, [shots], [backend], [outcomes])
+</code></pre>
+<h2 id="arguments">Arguments</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>argument</th>
+<th>what it is</th>
+<th>when left out</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>circuit</code></td>
+<td>the gates, such as <code>h 0; cx 0 1</code>: see <a href="language.html#circuits">Circuits</a></td>
+<td>it is needed</td>
+</tr>
+<tr>
+<td><code>shots</code></td>
+<td>how many times the circuit is run: 1 to 1,000,000</td>
+<td>1000</td>
+</tr>
+<tr>
+<td><code>backend</code></td>
+<td>where it runs: <code>exact</code>, <code>simulator</code>, <code>ibm</code> or <code>qdmi</code></td>
+<td><code>exact</code></td>
+</tr>
+<tr>
+<td><code>outcomes</code></td>
+<td>outcomes such as <code>00</code> and <code>11</code>: the result is then the counts of these</td>
+<td>every outcome that came</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="result">Result</h2>
+<p>Each run starts with every qubit at 0, applies the gates, and measures every qubit. A run gives one <strong>outcome</strong>:
+its bits, with qubit 0 last.</p>
+<ul>
+<li><strong>Without <code>outcomes</code></strong>, the result is a table with a row for each outcome that came at least once: the outcome,
+  then its count. The rows are in the order of the outcomes (<code>00</code>, <code>01</code>, <code>10</code>, <code>11</code>), and the counts add up to
+  <code>shots</code>.</li>
+<li><strong>With <code>outcomes</code></strong>, the result is the count of each outcome you asked for, with 0 for one that did not come.
+  The result then has the same size whatever was measured, which suits a chart or a fixed layout.</li>
+</ul>
+<p>The counts are samples, so they change from call to call: a Bell pair gives about half <code>00</code> and half <code>11</code>, not
+exactly 500 each. On <code>exact</code> and <code>simulator</code> the circuit has up to 24 qubits. On <code>ibm</code> and <code>qdmi</code> the circuit is
+compiled for the device and run there as one job, and a few other outcomes appear: the device's noise.</p>
+<h2 id="on-each-platform">On each platform</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>platform</th>
+<th>the call</th>
+<th>the result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Excel</td>
+<td><code>=QCOUNTS(circuit, shots, backend, outcomes)</code></td>
+<td>two columns of cells: outcome, count. With <code>outcomes</code>: the counts, in the shape of those cells</td>
+</tr>
+<tr>
+<td>PostgreSQL</td>
+<td><code>SELECT * FROM qcounts(circuit, shots, backend, outcomes)</code></td>
+<td>rows <code>(outcome text, count bigint)</code>. With <code>outcomes</code>: a row for each outcome asked for</td>
+</tr>
+<tr>
+<td>JavaScript</td>
+<td><code>q.QCOUNTS(circuit, shots, backend, outcomes)</code></td>
+<td>an array of <code>[outcome, count]</code>. With <code>outcomes</code>: the counts, in the shape of that array</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="excel">Excel</h3>
+<pre><code>=QCOUNTS(&quot;h 0; cx 0 1&quot;, 1000)                   the circuit as text
+=QCOUNTS(A2:C4, 1000)                           the circuit in cells: one gate in each row
+=QCOUNTS(A2:C4, 1000, &quot;simulator&quot;)
+=QCOUNTS(A2:C4, 1000, , E2:E5)                  the counts of the outcomes in E2:E5
+</code></pre>
+<p>The first formula fills two columns:</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>00</code></td>
+<td>545</td>
+</tr>
+<tr>
+<td><code>11</code></td>
+<td>455</td>
+</tr>
+</tbody>
+</table></div>
+<p>With <code>outcomes</code>, the result has the shape of those cells: for outcomes in a column, put the formula in the cell
+beside the first one, and the counts fill the column beside them.</p>
+<p>Excel turns <code>011</code> typed into a cell into the number 11. <code>QCOUNTS</code> reads such a number as the outcome it was, with
+its zeros in front. An empty cell gives an empty cell, and a cell that is not an outcome of this circuit gives
+<code>#VALUE!</code>.</p>
+<h3 id="postgresql">PostgreSQL</h3>
+<pre><code class="language-sql">SELECT * FROM qcounts('h 0; cx 0 1', 1000);
+--  outcome | count
+-- ---------+-------
+--  00      |   542
+--  11      |   458
+
+SELECT * FROM qcounts('h 0; cx 0 1', 1000, 'simulator');
+SELECT * FROM qcounts('h 0; cx 0 1', backend =&gt; 'simulator');     -- arguments by name; shots is 1000
+SELECT * FROM qcounts('h 0; cx 0 1', 1000, outcomes =&gt; ARRAY['00', '01', '10', '11']);
+--  00 | 542,  01 | 0,  10 | 0,  11 | 458: a row for each outcome asked for
+</code></pre>
+<p>The result is rows, so it joins, filters and aggregates like a table:</p>
+<pre><code class="language-sql">SELECT outcome, count, round(100.0 * count / sum(count) OVER (), 1) AS percent
+FROM qcounts('h 0; cx 0 1', 1000);
+</code></pre>
+<h3 id="javascript">JavaScript</h3>
+<pre><code class="language-js">q.QCOUNTS(&quot;h 0; cx 0 1&quot;, 1000)                  // such as [[&quot;00&quot;, 545], [&quot;11&quot;, 455]]
+q.QCOUNTS([[&quot;h&quot;, 0], [&quot;cx&quot;, 0, 1]], 1000)       // the circuit as an array of rows
+q.QCOUNTS(&quot;h 0; cx 0 1&quot;, 1000, &quot;simulator&quot;)
+q.QCOUNTS(&quot;h 0; cx 0 1&quot;, 1000, null, [&quot;00&quot;, &quot;01&quot;, &quot;10&quot;, &quot;11&quot;])    // the counts, in one row: such as [[526, 0, 0, 474]]
+</code></pre>
+<p>With <code>outcomes</code>, the result has the shape of that array: <code>["00", "11"]</code> is one row and gives one row of counts,
+and <code>[["00"], ["11"]]</code> is two rows and gives two.</p>
+<h2 id="what-can-go-wrong">What can go wrong</h2>
+<pre><code>circuit: unknown gate &quot;hh&quot; (x y z h s sdg t tdg sx rx ry rz cx cz swap ccx)
+circuit: rx takes 1 qubit and an angle
+circuit: 31 qubits; the exact backend takes up to 24
+QCOUNTS: shots, 1 to 1000000
+</code></pre></article>
+    <nav class="pager"><a class="prev" href="../functions/qrand.html"><span class="lbl">Previous</span>QRAND: random numbers</a><a class="next" href="../functions/qenergy.html"><span class="lbl">Next</span>QENERGY: the energy of a state</a></nav>
+    <footer>Copyright 2026 Quantag IT Solutions GmbH · Apache License 2.0 ·
+      <a href="https://github.com/quantag/cpu-qpu/blob/main/docs/site/functions/qcounts.md" target="_blank" rel="noopener">Source of this page</a></footer>
+  </main>
+  <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li><a href="#arguments">Arguments</a></li><li><a href="#result">Result</a></li><li><a href="#on-each-platform">On each platform</a></li><li class="h3"><a href="#excel">Excel</a></li><li class="h3"><a href="#postgresql">PostgreSQL</a></li><li class="h3"><a href="#javascript">JavaScript</a></li><li><a href="#what-can-go-wrong">What can go wrong</a></li></ul></nav>
+</div>
+<script>window.QDOCS_ROOT = "../";</script>
+<script src="../assets/search-index.js"></script>
+<script src="../assets/site.js"></script>
+</body>
+</html>

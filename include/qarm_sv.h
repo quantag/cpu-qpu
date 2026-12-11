@@ -37,6 +37,12 @@ static int qarm_sv_odd(uint64_t v) { v ^= v >> 32; v ^= v >> 16; v ^= v >> 8; v 
 static int qarm_sv_popcount(uint64_t v) { int n = 0; while (v) { v &= v - 1; n++; } return n; }
 static int qarm_sv_top(uint64_t v) { int t = 63; while (!(v >> t & 1)) t--; return t; }   /* v != 0 */
 
+#ifndef QARM_SV_GETENV
+#define QARM_SV_GETENV getenv                    /* libqarm: its settings (qarm_lib_set), then the environment */
+#endif
+
+/* The loop variable of each parallel loop is declared before its pragma, in a block of its own: MSVC's OpenMP
+ * (/openmp:llvm) takes no declaration in the for. */
 #ifdef _OPENMP
 #define QARM_SV_PAR(N) QARM_SV_STR(omp parallel for schedule(static) if((N) >= QARM_SV_PAR_MIN))
 #define QARM_SV_PAR_SUM(N, v) QARM_SV_STR(omp parallel for schedule(static) reduction(+:v) if((N) >= QARM_SV_PAR_MIN))
@@ -63,17 +69,20 @@ static void qarm_sv_pauli_rot(const qarm_sv *s, double *re, double *im, uint64_t
     /* -i sin * i^k = sin * (-i)^(1 - k): as a complex factor (fr, fi) on s(b) psi[b^x] */
     double fr = (k == 1) ? sn : (k == 3) ? -sn : 0, fi = (k == 0) ? -sn : (k == 2) ? sn : 0;
     if (!x) {                                       /* diagonal: exp(-i ang s(b)), P = +-Z..Z (k = 0) */
+        {   long b;
         QARM_SV_PAR(N)
-        for (long b = 0; b < N; b++) {
+        for (b = 0; b < N; b++) {
             double g = qarm_sv_odd((uint64_t)b & z) ? -sn : sn, r = re[b], i = im[b];
             re[b] = c * r + g * i;
             im[b] = c * i - g * r;
         }
+        }
         return;
     }
     long m = qarm_sv_low(x), half = N >> 1;
+    {   long j;
     QARM_SV_PAR(half)
-    for (long j = 0; j < half; j++) {
+    for (j = 0; j < half; j++) {
         long b = qarm_sv_ins(j, m), u = b ^ (long)x;
         double sb = qarm_sv_odd((uint64_t)b & z) ? -1 : 1, su = qarm_sv_odd((uint64_t)u & z) ? -1 : 1;
         double br = re[b], bi = im[b], ur = re[u], ui = im[u];
@@ -82,6 +91,7 @@ static void qarm_sv_pauli_rot(const qarm_sv *s, double *re, double *im, uint64_t
         im[b] = c * bi + su * (fr * ui + fi * ur);
         re[u] = c * ur + sb * (fr * br - fi * bi);
         im[u] = c * ui + sb * (fr * bi + fi * br);
+    }
     }
 }
 
@@ -96,49 +106,61 @@ static void qarm_sv_apply(qarm_sv *s, double *re, double *im, const qarm_op *op,
         qarm_sv_pauli_rot(s, re, im, op->x, op->z, ang);
         return;
     case QARM_X:
+        {   long j;
         QARM_SV_PAR(half)
-        for (long j = 0; j < half; j++) {
+        for (j = 0; j < half; j++) {
             long b = qarm_sv_ins(j, m0), u = b | m0;
             double t = re[b]; re[b] = re[u]; re[u] = t;
             t = im[b]; im[b] = im[u]; im[u] = t;
         }
+        }
         return;
     case QARM_H:
+        {   long j;
         QARM_SV_PAR(half)
-        for (long j = 0; j < half; j++) {
+        for (j = 0; j < half; j++) {
             long b = qarm_sv_ins(j, m0), u = b | m0;
             double t = re[b]; re[b] = h * (t + re[u]); re[u] = h * (t - re[u]);
             t = im[b]; im[b] = h * (t + im[u]); im[u] = h * (t - im[u]);
         }
+        }
         return;
     case QARM_RY:
+        {   long j;
         QARM_SV_PAR(half)
-        for (long j = 0; j < half; j++) {
+        for (j = 0; j < half; j++) {
             long b = qarm_sv_ins(j, m0), u = b | m0;
             double t = re[b]; re[b] = c * t - sn * re[u]; re[u] = sn * t + c * re[u];
             t = im[b]; im[b] = c * t - sn * im[u]; im[u] = sn * t + c * im[u];
         }
+        }
         return;
     case QARM_RZ:
+        {   long b;
         QARM_SV_PAR(N)
-        for (long b = 0; b < N; b++) {
+        for (b = 0; b < N; b++) {
             double s2 = (b & m0) ? sn : -sn, t = re[b];
             re[b] = c * t - s2 * im[b]; im[b] = s2 * t + c * im[b];
         }
+        }
         return;
     case QARM_CX:                                   /* control q0, target q1: the pairs with q0 set */
+        {   long j;
         QARM_SV_PAR(half)
-        for (long j = 0; j < half; j++) {
+        for (j = 0; j < half; j++) {
             long b = qarm_sv_ins(j, m1), u = b | m1;
             if (!(b & m0)) continue;
             double t = re[b]; re[b] = re[u]; re[u] = t;
             t = im[b]; im[b] = im[u]; im[u] = t;
         }
+        }
         return;
     case QARM_CZ:
+        {   long b;
         QARM_SV_PAR(N)
-        for (long b = 0; b < N; b++)
+        for (b = 0; b < N; b++)
             if ((b & m0) && (b & m1)) { re[b] = -re[b]; im[b] = -im[b]; }
+        }
         return;
     }
 }
@@ -218,8 +240,9 @@ static void qarm_sv_block_rot(const qarm_sv *s, const qarm_ansatz *a, uint32_t o
     qarm_sv_blk_make(&k, a, o, e, t);
     uint64_t x = k.x;
     long half = (1L << s->n) >> 1, m = qarm_sv_low(x);
+    {   long j;
     QARM_SV_PAR(half)
-    for (long j = 0; j < half; j++) {
+    for (j = 0; j < half; j++) {
         long b = qarm_sv_ins(j, m), u = b ^ (long)x;
         unsigned ib = qarm_sv_blk_idx(&k, b), iu = ib ^ k.flip;
         double c = k.c[ib], sn = k.sn[ib];           /* |f(b)| = |f(u)| (A is Hermitian) */
@@ -231,6 +254,7 @@ static void qarm_sv_block_rot(const qarm_sv *s, const qarm_ansatz *a, uint32_t o
         re[b] = c * br + sn * ai; im[b] = c * bi - sn * ar;
         re[u] = c * ur + sn * ci; im[u] = c * ui - sn * cr;
     }
+    }
 }
 
 /* 2 Re <l| -i A |p> of the block */
@@ -241,13 +265,15 @@ static double qarm_sv_block_d(const qarm_sv *s, const qarm_ansatz *a, uint32_t o
     uint64_t x = k.x;
     long N = 1L << s->n;
     double d = 0;
+    {   long b;
     QARM_SV_PAR_SUM(N, d)
-    for (long b = 0; b < N; b++) {
+    for (b = 0; b < N; b++) {
         unsigned ib = qarm_sv_blk_idx(&k, b);
         double fr = k.fr[ib], fi = k.fi[ib];
         long u = b ^ (long)x;
         double pr = fr * s->re[b] - fi * s->im[b], pi = fr * s->im[b] + fi * s->re[b];   /* (A p)[u] */
         d += s->lr[u] * pi - s->li[u] * pr;                       /* Re conj(l) (-i) (A p) */
+    }
     }
     return 2 * d;
 }
@@ -255,8 +281,10 @@ static double qarm_sv_block_d(const qarm_sv *s, const qarm_ansatz *a, uint32_t o
 static void qarm_sv_prepare(qarm_sv *s, const qarm_ansatz *a, const double *theta)
 {
     long N = 1L << s->n;
+    {   long b;
     QARM_SV_PAR(N)
-    for (long b = 0; b < N; b++) s->re[b] = s->im[b] = 0;
+    for (b = 0; b < N; b++) s->re[b] = s->im[b] = 0;
+    }
     s->re[a->init] = 1;
     for (uint32_t o = 0, e; o < a->ops; o = e) {
         e = qarm_sv_block(a, o);
@@ -397,7 +425,7 @@ static qarm_sv_cache *qarm_sv_cached(const qarm_sv *s, const qarm_hamiltonian *h
         order[k] = v;
     }
     double budget = (double)QARM_SV_CACHE_MB * 1048576, used = 0;
-    const char *env = getenv("QARM_SV_CACHE_MB");
+    const char *env = QARM_SV_GETENV("QARM_SV_CACHE_MB");
     if (env) budget = atof(env) * 1048576;
     for (uint32_t a = 0; a < c->g.groups; a++) {
         uint32_t gi = order[a];
@@ -411,12 +439,14 @@ static qarm_sv_cache *qarm_sv_cached(const qarm_sv *s, const qarm_hamiltonian *h
         used += bytes;
         double *fr = real ? (double *)malloc(sizeof(double) * N) : NULL;
         double *fi = imag ? (double *)malloc(sizeof(double) * N) : NULL;
+        {   long b;
         QARM_SV_PAR(N)
-        for (long b = 0; b < N; b++) {
+        for (b = 0; b < N; b++) {
             double r, i;
             qarm_sv_factor(h, &c->g, gi, b, &r, &i);
             if (fr) fr[b] = r;
             if (fi) fi[b] = i;
+        }
         }
         c->fr[gi] = fr ? fr : NULL;
         c->fi[gi] = fi;
@@ -435,8 +465,10 @@ static double qarm_sv_hamiltonian(const qarm_sv *s, const qarm_hamiltonian *h, d
     const double *re = s->re, *im = s->im;
     double e = h->constant;
     if (hr) {
+        {   long b;
         QARM_SV_PAR(N)
-        for (long b = 0; b < N; b++) hr[b] = hi[b] = 0;
+        for (b = 0; b < N; b++) hr[b] = hi[b] = 0;
+        }
     }
     qarm_sv_cache *c = qarm_sv_cached(s, h);
     const qarm_sv_groups *g = &c->g;
@@ -446,8 +478,9 @@ static double qarm_sv_hamiltonian(const qarm_sv *s, const qarm_hamiltonian *h, d
         const qarm_sv_rank_t *rk = &c->rk[gi];
         int cached = Fr || Fi;
         double v = 0;
+        {   long b;
         QARM_SV_PAR_SUM(N, v)
-        for (long b = 0; b < N; b++) {
+        for (b = 0; b < N; b++) {
             double fr, fi;
             if (rk->tr) {
                 unsigned pat = 0;
@@ -459,6 +492,7 @@ static double qarm_sv_hamiltonian(const qarm_sv *s, const qarm_hamiltonian *h, d
             double pr = fr * re[b] - fi * im[b], pi = fr * im[b] + fi * re[b];
             v += re[u] * pr + im[u] * pi;           /* Re <psi[u] | (P psi)[u]> */
             if (hr) { hr[u] += pr; hi[u] += pi; }   /* b -> u is a bijection: no two b write one u */
+        }
         }
         e += v;
     }
@@ -477,11 +511,13 @@ static double qarm_sv_dpauli(const qarm_sv *s, uint64_t x, uint64_t z)
     int k = qarm_sv_popcount(x & z) & 3;
     double fr = (k == 1) ? 1 : (k == 3) ? -1 : 0, fi = (k == 0) ? -1 : (k == 2) ? 1 : 0;   /* -i * i^k */
     double d = 0;
+    {   long b;
     QARM_SV_PAR_SUM(N, d)
-    for (long b = 0; b < N; b++) {
+    for (b = 0; b < N; b++) {
         double sg = qarm_sv_odd((uint64_t)b & z) ? -1 : 1, pr = s->re[b], pi = s->im[b];
         long u = b ^ (long)x;                       /* (-iP p)[u] = sg (fr + i fi) p[b] */
         d += sg * (s->lr[u] * (fr * pr - fi * pi) + s->li[u] * (fr * pi + fi * pr));
+    }
     }
     return 2 * d;
 }
@@ -515,17 +551,21 @@ static double qarm_sv_grad(qarm_sv *s, const qarm_hamiltonian *h, const qarm_ans
                 d = qarm_sv_dpauli(s, op->x, op->z);
             } else if (op->kind == QARM_RY) {            /* -iY: |0> -> |1>, |1> -> -|0> */
                 long m0 = 1L << op->q0, half = N >> 1;
+                {   long j;
                 QARM_SV_PAR_SUM(half, d)
-                for (long j = 0; j < half; j++) {
+                for (j = 0; j < half; j++) {
                     long b = qarm_sv_ins(j, m0), u = b | m0;
                     d += s->lr[b] * -s->re[u] + s->li[b] * -s->im[u] + s->lr[u] * s->re[b] + s->li[u] * s->im[b];
                 }
+                }
             } else {                                      /* -iZ: (r + i m) -> (m - i r) on |0>, (-m + i r) on |1> */
                 long m0 = 1L << op->q0;
+                {   long b;
                 QARM_SV_PAR_SUM(N, d)
-                for (long b = 0; b < N; b++) {
+                for (b = 0; b < N; b++) {
                     double sg = (b & m0) ? -1 : 1;
                     d += sg * (s->lr[b] * s->im[b] - s->li[b] * s->re[b]);
+                }
                 }
             }
             grad[op->param] += op->scale * d;
@@ -1080,12 +1120,14 @@ static void qarm_ev_taylor(qarm_sv *s, const qarm_hamiltonian *h, double lam, do
         for (int n = 1; n <= QARM_EV_TAYLOR; n++) {
             qarm_sv_hpsi(s, h);                    /* (lr, li) = (H - c) term */
             double f = dt / n;
+            {   long b;
             QARM_SV_PAR(N)
-            for (long b = 0; b < N; b++) {         /* term = -i f (lr + i li) */
+            for (b = 0; b < N; b++) {         /* term = -i f (lr + i li) */
                 s->re[b] = f * s->li[b];
                 s->im[b] = -f * s->lr[b];
                 s->tr[b] += s->re[b];
                 s->ti[b] += s->im[b];
+            }
             }
         }
         for (long b = 0; b < N; b++) { s->re[b] = s->tr[b]; s->im[b] = s->ti[b]; }
@@ -1322,8 +1364,9 @@ static void qarm_dm_gen(qarm_dm *m, const double *tr, const double *ti, double *
     long N = 1L << m->n;
     int k = qarm_sv_popcount(x & z) & 3;
     double kr = qarm_lb_ik_re(k), ki = qarm_lb_ik_im(k), pp = (k & 1) ? -1 : 1;    /* i^k, (i^k)^2 */
+    {   long u;
     QARM_SV_PAR(N * N)
-    for (long u = 0; u < N; u++) {
+    for (u = 0; u < N; u++) {
         double su = qarm_sv_odd((uint64_t)(u ^ x) & z) ? -1 : 1;
         for (long v = 0; v < N; v++) {
             double sv = qarm_sv_odd((uint64_t)v & z) ? -1 : 1;
@@ -1341,6 +1384,7 @@ static void qarm_dm_gen(qarm_dm *m, const double *tr, const double *ti, double *
                 bi[uv] += g * (w * ti[ab] - ti[uv]);
             }
         }
+    }
     }
 }
 

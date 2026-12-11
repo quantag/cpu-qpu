@@ -145,7 +145,7 @@ def main():
         if a != bases[-1]:
             print("trying the next base\n")
     if A.json:
-        json.dump(dict(N=N, bits=t, status=status, runs=runs), open(A.json, "w"), indent=1)
+        json.dump(dict(N=N, bits=t, status=status, runs=runs), open(A.json, "w", encoding="utf-8"), indent=1)
     sys.exit({"factored": 0, "control": 0, "unlucky": 2}.get(status, 1))
 
 

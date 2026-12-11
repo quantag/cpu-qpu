@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QVQE: the lowest energy · QNative documentation</title>
+<meta name="description" content="Finds the parameters with the lowest energy (VQE, the variational quantum eigensolver): the energy, then the parameters, in a row.">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="top">
+  <button class="menu" aria-label="Menu" aria-expanded="false">&#9776;</button>
+  <a class="brand" href="../index.html">QNative <span>docs</span></a>
+  <div class="search"><input type="search" placeholder="Search the docs" aria-label="Search" autocomplete="off">
+    <div class="results" hidden></div></div>
+  <a class="gh" href="https://github.com/quantag/cpu-qpu" target="_blank" rel="noopener">GitHub</a>
+</header>
+<div class="layout">
+  <aside class="sidebar"><div class="nav-section"><div class="nav-title">Start</div><ul><li><a href="../index.html">Home</a></li><li><a href="../getting-started.html">Getting started</a></li><li><a href="../concepts.html">Concepts</a></li><li><a href="../playground.html">Playground</a></li></ul></div><div class="nav-section"><div class="nav-title">Quantum CPU</div><ul><li><a href="../quantum-cpu/running-binaries.html">Running binaries on the quantum CPU</a></li><li><a href="../quantum-cpu/machine.html">The machine</a></li><li><a href="../quantum-cpu/grover-shor.html">Grover and Shor with compiled C</a></li><li><a href="../quantum-cpu/qcpucc.html">__qcpu__ functions and qcpucc</a></li><li><a href="../quantum-cpu/export-and-search.html">Oracles for quantum programs</a></li><li><a href="../quantum-cpu/qcpu-run.html">On a real quantum computer</a></li><li><a href="../quantum-cpu/dll.html">QPU libraries</a></li></ul></div><div class="nav-section"><div class="nav-title">QISA</div><ul><li><a href="../qarm/overview.html">QISA overview</a></li><li><a href="../qarm/oracles.html">Oracle instructions</a></li><li><a href="../qarm/circuits.html">Circuits, random bytes and capabilities</a></li><li><a href="../qarm/dynamic-circuits.html">Dynamic circuits</a></li><li><a href="../qarm/vqe.html">VQE, QAOA and molecules</a></li><li><a href="../qarm/evolution.html">Time evolution</a></li><li><a href="../qarm/async.html">Asynchronous execution</a></li><li><a href="../qarm/auto.html">QArmAuto</a></li><li><a href="../qarm/patch.html">Patching built binaries</a></li><li><a href="../qarm/x86-64.html">QISA on x86-64</a></li><li><a href="../qarm/v1.html">QISA v1</a></li></ul></div><div class="nav-section"><div class="nav-title">Functions</div><ul><li><a href="../functions/overview.html">QNative functions</a></li><li><a href="../functions/language.html">Circuits and Hamiltonians</a></li><li><a href="../functions/qrand.html">QRAND</a></li><li><a href="../functions/qcounts.html">QCOUNTS</a></li><li><a href="../functions/qenergy.html">QENERGY</a></li><li><a href="../functions/qvqe.html" class="active" aria-current="page">QVQE</a></li><li><a href="../functions/qevolve.html">QEVOLVE</a></li><li><a href="../functions/qaoa.html">QAOA</a></li><li><a href="../functions/qnative.html">QNATIVE</a></li></ul></div><div class="nav-section"><div class="nav-title">Runtimes</div><ul><li><a href="../runtimes/overview.html">Runtimes</a></li><li><a href="../runtimes/qarm-run.html">qarm-run and qarm-cc</a></li><li><a href="../runtimes/qarm-exec.html">qarm_exec.py</a></li><li><a href="../runtimes/qemu.html">The QEMU plugin</a></li><li><a href="../runtimes/libqarm.html">libqarm</a></li><li><a href="../runtimes/excel.html">Excel add-in</a></li><li><a href="../runtimes/postgres.html">PostgreSQL extension</a></li><li><a href="../runtimes/webassembly.html">WebAssembly</a></li><li><a href="../runtimes/backends.html">Backends</a></li><li><a href="../runtimes/transpiler.html">The device compiler</a></li><li><a href="../runtimes/writing-a-runtime.html">Writing a QISA runtime</a></li></ul></div><div class="nav-section"><div class="nav-title">Reference</div><ul><li><a href="../reference/isa.html">QISA 1.4 reference</a></li><li><a href="../reference/c-api.html">C API</a></li><li><a href="../reference/cli.html">Command-line tools</a></li><li><a href="../reference/configuration.html">Configuration</a></li><li><a href="../reference/examples.html">Examples</a></li><li><a href="../reference/testing.html">Testing</a></li><li><a href="../reference/benchmarks.html">Benchmarks</a></li><li><a href="../reference/status.html">Status and limits</a></li><li><a href="../reference/releases.html">Releases</a></li><li><a href="../reference/prior-work.html">Prior work</a></li><li><a href="../reference/glossary.html">Glossary</a></li></ul></div></aside>
+  <main>
+    <article><h1 id="qvqe-the-lowest-energy">QVQE: the lowest energy</h1>
+<p>Finds the parameters with the lowest energy (VQE, the variational quantum eigensolver): the energy, then the
+parameters, in a row.</p>
+<pre><code>QVQE(hamiltonian, ansatz, [start], [backend], [iterations])
+</code></pre>
+<p>It is the whole variational loop in one call. An optimizer changes the parameters of the ansatz step by step, each
+time asking for the energy as <a href="qenergy.html"><code>QENERGY</code></a> computes it, until the energy stops going down.</p>
+<h2 id="arguments">Arguments</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>argument</th>
+<th>what it is</th>
+<th>when left out</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>hamiltonian</code></td>
+<td>rows of a Pauli string and its coefficient: see <a href="language.html#hamiltonians-and-observables">Hamiltonians</a></td>
+<td>it is needed</td>
+</tr>
+<tr>
+<td><code>ansatz</code></td>
+<td>the circuit, its rotations naming a parameter: see <a href="language.html#ansatz-circuits">Ansatz circuits</a></td>
+<td>it is needed</td>
+</tr>
+<tr>
+<td><code>start</code></td>
+<td>where the optimizer starts: one number for each parameter</td>
+<td>zeros</td>
+</tr>
+<tr>
+<td><code>backend</code></td>
+<td>where it runs: <code>exact</code>, <code>simulator</code>, <code>ibm</code> or <code>qdmi</code></td>
+<td><code>exact</code></td>
+</tr>
+<tr>
+<td><code>iterations</code></td>
+<td>the steps of the optimizer, up to 100,000</td>
+<td>300 on <code>exact</code>, 200 on <code>simulator</code>; it is needed on <code>ibm</code> and <code>qdmi</code></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="result">Result</h2>
+<p>One row: the lowest energy found, then the value of each parameter, <code>p0</code> first. The ansatz has up to 256
+parameters.</p>
+<p>The optimizer depends on the backend:</p>
+<ul>
+<li>On <strong><code>exact</code></strong> it is L-BFGS with exact gradients. It stops when the energy has converged, or after <code>iterations</code>
+  steps. When <code>start</code> is left out and the energy is flat at zeros, where a gradient method cannot begin, it starts
+  a little away from them.</li>
+<li>On <strong><code>simulator</code></strong>, <strong><code>ibm</code></strong> and <strong><code>qdmi</code></strong> the energies are measured, and it is SPSA, a method that tolerates
+  shot noise. It takes all its <code>iterations</code>, and the result is near the minimum, not at it.</li>
+</ul>
+<p><strong>On a device, each iteration is a job.</strong> That is why <code>iterations</code> must be given on <code>ibm</code> and <code>qdmi</code>: the call
+does not choose for you how much device time to spend.</p>
+<p>A VQE finds a minimum near where it starts. With another <code>start</code> it can find another one, and the lowest energy
+of an ansatz is at best the lowest energy of the Hamiltonian.</p>
+<h2 id="on-each-platform">On each platform</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>platform</th>
+<th>the call</th>
+<th>the result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Excel</td>
+<td><code>=QVQE(hamiltonian, ansatz, start, backend, iterations)</code></td>
+<td>one row of cells: the energy, then a cell for each parameter</td>
+</tr>
+<tr>
+<td>PostgreSQL</td>
+<td><code>SELECT * FROM qvqe(hamiltonian, ansatz, start, backend, iterations)</code></td>
+<td>one row <code>(energy double precision, parameters double precision[])</code></td>
+</tr>
+<tr>
+<td>JavaScript</td>
+<td><code>q.QVQE(hamiltonian, ansatz, start, backend, iterations)</code></td>
+<td>one row in an array: <code>[[energy, p0, p1, ...]]</code></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="excel">Excel</h3>
+<pre><code>=QVQE(&quot;ZZ 1; XI 0.5; IX 0.5&quot;, &quot;ry 0 p0; ry 1 p1; cx 0 1&quot;)                  fills three cells: -1.414214, 1.570796, -2.356194
+=QVQE(A2:B7, D2:F4)                                                        Hamiltonian and ansatz in cells
+=QVQE(A2:B7, D2:F4, H2:I2)                                                 starting from the two numbers in H2:I2
+=QVQE(A2:B7, D2:F4, , &quot;simulator&quot;, 100)                                    measured, 100 steps of SPSA
+=QVQE(A2:B7, D2:F4, , &quot;ibm&quot;, 30)                                           on IBM hardware: 30 jobs
+</code></pre>
+<h3 id="postgresql">PostgreSQL</h3>
+<pre><code class="language-sql">SELECT * FROM qvqe('ZZ 1; XI 0.5; IX 0.5', 'ry 0 p0; ry 1 p1; cx 0 1');
+--        energy       |               parameters
+-- --------------------+-----------------------------------------
+--  -1.414213562373095 | {1.5707963240794478,-2.3561944932503835}
+
+SELECT energy, parameters[1] AS p0 FROM qvqe('ZZ 1; XI 0.5; IX 0.5', 'ry 0 p0; ry 1 p1; cx 0 1');
+
+SELECT * FROM qvqe('ZZ 1; XI 0.5; IX 0.5', 'ry 0 p0; ry 1 p1; cx 0 1', start =&gt; ARRAY[1, -2]);
+SELECT * FROM qvqe('ZZ 1; XI 0.5; IX 0.5', 'ry 0 p0; ry 1 p1; cx 0 1', backend =&gt; 'simulator', iterations =&gt; 100);
+</code></pre>
+<p>The parameters are one array, whose first element, <code>parameters[1]</code>, is <code>p0</code>. A Hamiltonian that is a table
+becomes its text with <code>string_agg</code>, as on the <a href="../runtimes/postgres.html#circuits-and-hamiltonians-from-text-and-from-tables">PostgreSQL page</a>.</p>
+<h3 id="javascript">JavaScript</h3>
+<pre><code class="language-js">q.QVQE(&quot;ZZ 1; XI 0.5; IX 0.5&quot;, &quot;ry 0 p0; ry 1 p1; cx 0 1&quot;)
+// [[-1.414213562373095, 1.5707963240794478, -2.3561944932503835]]
+
+const [[energy, ...parameters]] = q.QVQE(&quot;ZZ 1; XI 0.5; IX 0.5&quot;, &quot;ry 0 p0; ry 1 p1; cx 0 1&quot;);
+
+q.QVQE(&quot;ZZ 1; XI 0.5; IX 0.5&quot;, &quot;ry 0 p0; ry 1 p1; cx 0 1&quot;, [1, -2])                    // from another start
+q.QVQE(&quot;ZZ 1; XI 0.5; IX 0.5&quot;, &quot;ry 0 p0; ry 1 p1; cx 0 1&quot;, null, &quot;simulator&quot;, 100)     // measured: near -1.41
+</code></pre>
+<h2 id="what-can-go-wrong">What can go wrong</h2>
+<pre><code>QVQE on ibm sends one job for each iteration: give the iterations (the 5th argument)
+QVQE: start: 2 numbers, one for each parameter
+QVQE: iterations, a whole number
+</code></pre></article>
+    <nav class="pager"><a class="prev" href="../functions/qenergy.html"><span class="lbl">Previous</span>QENERGY: the energy of a state</a><a class="next" href="../functions/qevolve.html"><span class="lbl">Next</span>QEVOLVE: time evolution</a></nav>
+    <footer>Copyright 2026 Quantag IT Solutions GmbH · Apache License 2.0 ·
+      <a href="https://github.com/quantag/cpu-qpu/blob/main/docs/site/functions/qvqe.md" target="_blank" rel="noopener">Source of this page</a></footer>
+  </main>
+  <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li><a href="#arguments">Arguments</a></li><li><a href="#result">Result</a></li><li><a href="#on-each-platform">On each platform</a></li><li class="h3"><a href="#excel">Excel</a></li><li class="h3"><a href="#postgresql">PostgreSQL</a></li><li class="h3"><a href="#javascript">JavaScript</a></li><li><a href="#what-can-go-wrong">What can go wrong</a></li></ul></nav>
+</div>
+<script>window.QDOCS_ROOT = "../";</script>
+<script src="../assets/search-index.js"></script>
+<script src="../assets/site.js"></script>
+</body>
+</html>

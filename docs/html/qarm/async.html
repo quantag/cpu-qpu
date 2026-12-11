@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Asynchronous execution: QSUBMIT, QPOLL, QWAIT · QNative documentation</title>
+<meta name="description" content="A QPU job waits in a queue, from seconds to hours. A program that should keep working meanwhile needs the asynchrony in the instruction set, not hidden in the runtime. The Async profile (opcodes 0x12–">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="top">
+  <button class="menu" aria-label="Menu" aria-expanded="false">&#9776;</button>
+  <a class="brand" href="../index.html">QNative <span>docs</span></a>
+  <div class="search"><input type="search" placeholder="Search the docs" aria-label="Search" autocomplete="off">
+    <div class="results" hidden></div></div>
+  <a class="gh" href="https://github.com/quantag/cpu-qpu" target="_blank" rel="noopener">GitHub</a>
+</header>
+<div class="layout">
+  <aside class="sidebar"><div class="nav-section"><div class="nav-title">Start</div><ul><li><a href="../index.html">Home</a></li><li><a href="../getting-started.html">Getting started</a></li><li><a href="../concepts.html">Concepts</a></li><li><a href="../playground.html">Playground</a></li></ul></div><div class="nav-section"><div class="nav-title">Quantum CPU</div><ul><li><a href="../quantum-cpu/running-binaries.html">Running binaries on the quantum CPU</a></li><li><a href="../quantum-cpu/machine.html">The machine</a></li><li><a href="../quantum-cpu/grover-shor.html">Grover and Shor with compiled C</a></li><li><a href="../quantum-cpu/qcpucc.html">__qcpu__ functions and qcpucc</a></li><li><a href="../quantum-cpu/export-and-search.html">Oracles for quantum programs</a></li><li><a href="../quantum-cpu/qcpu-run.html">On a real quantum computer</a></li><li><a href="../quantum-cpu/dll.html">QPU libraries</a></li></ul></div><div class="nav-section"><div class="nav-title">QISA</div><ul><li><a href="../qarm/overview.html">QISA overview</a></li><li><a href="../qarm/oracles.html">Oracle instructions</a></li><li><a href="../qarm/circuits.html">Circuits, random bytes and capabilities</a></li><li><a href="../qarm/dynamic-circuits.html">Dynamic circuits</a></li><li><a href="../qarm/vqe.html">VQE, QAOA and molecules</a></li><li><a href="../qarm/evolution.html">Time evolution</a></li><li><a href="../qarm/async.html" class="active" aria-current="page">Asynchronous execution</a></li><li><a href="../qarm/auto.html">QArmAuto</a></li><li><a href="../qarm/patch.html">Patching built binaries</a></li><li><a href="../qarm/x86-64.html">QISA on x86-64</a></li><li><a href="../qarm/v1.html">QISA v1</a></li></ul></div><div class="nav-section"><div class="nav-title">Functions</div><ul><li><a href="../functions/overview.html">QNative functions</a></li><li><a href="../functions/language.html">Circuits and Hamiltonians</a></li><li><a href="../functions/qrand.html">QRAND</a></li><li><a href="../functions/qcounts.html">QCOUNTS</a></li><li><a href="../functions/qenergy.html">QENERGY</a></li><li><a href="../functions/qvqe.html">QVQE</a></li><li><a href="../functions/qevolve.html">QEVOLVE</a></li><li><a href="../functions/qaoa.html">QAOA</a></li><li><a href="../functions/qnative.html">QNATIVE</a></li></ul></div><div class="nav-section"><div class="nav-title">Runtimes</div><ul><li><a href="../runtimes/overview.html">Runtimes</a></li><li><a href="../runtimes/qarm-run.html">qarm-run and qarm-cc</a></li><li><a href="../runtimes/qarm-exec.html">qarm_exec.py</a></li><li><a href="../runtimes/qemu.html">The QEMU plugin</a></li><li><a href="../runtimes/libqarm.html">libqarm</a></li><li><a href="../runtimes/excel.html">Excel add-in</a></li><li><a href="../runtimes/postgres.html">PostgreSQL extension</a></li><li><a href="../runtimes/webassembly.html">WebAssembly</a></li><li><a href="../runtimes/backends.html">Backends</a></li><li><a href="../runtimes/transpiler.html">The device compiler</a></li><li><a href="../runtimes/writing-a-runtime.html">Writing a QISA runtime</a></li></ul></div><div class="nav-section"><div class="nav-title">Reference</div><ul><li><a href="../reference/isa.html">QISA 1.4 reference</a></li><li><a href="../reference/c-api.html">C API</a></li><li><a href="../reference/cli.html">Command-line tools</a></li><li><a href="../reference/configuration.html">Configuration</a></li><li><a href="../reference/examples.html">Examples</a></li><li><a href="../reference/testing.html">Testing</a></li><li><a href="../reference/benchmarks.html">Benchmarks</a></li><li><a href="../reference/status.html">Status and limits</a></li><li><a href="../reference/releases.html">Releases</a></li><li><a href="../reference/prior-work.html">Prior work</a></li><li><a href="../reference/glossary.html">Glossary</a></li></ul></div></aside>
+  <main>
+    <article><h1 id="asynchronous-execution-qsubmit-qpoll-qwait">Asynchronous execution: <code>QSUBMIT</code>, <code>QPOLL</code>, <code>QWAIT</code></h1>
+<p>A QPU job waits in a queue, from seconds to hours. A program that should keep working meanwhile needs the
+asynchrony in the instruction set, not hidden in the runtime. The Async profile (opcodes 0x12–0x14) gives any
+instruction an asynchronous form, as CUDA-Q's <code>sample_async</code> and Qiskit's <code>job.result()</code> do, but at the
+instruction level.</p>
+<h2 id="the-request">The request</h2>
+<pre><code class="language-c">typedef struct { uint32_t opcode, state; uint64_t x[6]; double d[2]; uint64_t ticket; } qarm_request;  /* 80 bytes */
+</code></pre>
+<p>A request holds one instruction (its opcode) and its input registers (<code>x[1..5]</code> for X1–X5, <code>d[0..1]</code> for D0–D1).</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Opcode</th>
+<th>Name</th>
+<th>In</th>
+<th>Out</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0x12</td>
+<td><code>QSUBMIT</code></td>
+<td><code>X1</code> = <code>qarm_request *</code></td>
+<td><code>W0 = 1</code>: taken (<code>state</code> 0 running, or already 1); <code>W0 = 2</code>: refused</td>
+</tr>
+<tr>
+<td>0x13</td>
+<td><code>QPOLL</code></td>
+<td><code>X1</code> = the request</td>
+<td><code>W0 = 1</code>, <code>W1</code> = <code>state</code> (1: done); never waits</td>
+</tr>
+<tr>
+<td>0x14</td>
+<td><code>QWAIT</code></td>
+<td><code>X1</code> = the request</td>
+<td><code>W0 = 1</code> once <code>state</code> is 1</td>
+</tr>
+</tbody>
+</table></div>
+<p>The rules:</p>
+<ul>
+<li>The runtime reads all of the instruction's inputs, registers and memory, at <code>QSUBMIT</code>.</li>
+<li>When <code>state</code> becomes 1, <code>x[0]</code> holds the instruction's <code>W0</code>, <code>x[1..5]</code> and <code>d[0..1]</code> hold its output registers,
+  and its memory outputs are written.</li>
+<li>Until then the program must not read the outputs or modify the request. <code>ticket</code> belongs to the runtime.</li>
+<li><code>QSUBMIT</code> of <code>QSUBMIT</code>, <code>QPOLL</code> or <code>QWAIT</code> is refused.</li>
+<li>A runtime may complete any request at <code>QSUBMIT</code>. It should run QPU jobs (<code>QEXPECTN</code> at least) asynchronously.</li>
+</ul>
+<h2 id="the-c-api">The C API</h2>
+<pre><code class="language-c">int  qarm_submit(qarm_request *r);   /* 1: taken; 0: not executed (no runtime, or not async) */
+int  qarm_poll(qarm_request *r);     /* 1 done, 0 running; never waits */
+void qarm_wait(qarm_request *r);
+</code></pre>
+<p>For the common case, an energy batch, <code>qarm.h</code> has a helper that works in every build:</p>
+<pre><code class="language-c">qarm_job *j = qarm_expect_n_async(&amp;v, thetas, k);   /* sent; on a QPU it is now in the queue */
+while (qarm_job_ready(j) == 0)
+    do_other_work();                                 /* the CPU keeps working */
+qarm_job_wait(j, energies, errors);                  /* the results; frees the job */
+</code></pre>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Build</th>
+<th>What happens</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>arm64 packets under QEMU with libqarm on <code>ibm</code></td>
+<td>the batch goes out with <code>QSUBMIT</code> and is polled with <code>QPOLL</code>: the job really runs while the program does</td>
+</tr>
+<tr>
+<td>libqarm, native (<code>-DQARM_RUNTIME</code>) on <code>ibm</code></td>
+<td><code>qarm_job_ready</code> polls IBM once and never waits</td>
+</tr>
+<tr>
+<td><code>qarm_exec.py</code>, other backends, other instructions</td>
+<td>the request completes at <code>QSUBMIT</code>, so the job is ready at once</td>
+</tr>
+<tr>
+<td>plain CPU</td>
+<td><code>W0 = 0</code>; <code>qarm.h</code> computes the batch itself</td>
+</tr>
+</tbody>
+</table></div>
+<p>If the runtime does not execute a submitted request, <code>qarm_job_wait</code> computes the batch on the CPU, so the program
+always gets its energies.</p>
+<h2 id="synchronous-instructions-on-a-qpu">Synchronous instructions on a QPU</h2>
+<p>Without <code>QSUBMIT</code>, an instruction waits at its packet until the job is done, as a CPU waits on a slow device. The
+runtimes make this cheap:</p>
+<ul>
+<li><strong>One job per instruction.</strong> On a QPU <code>QSEARCH</code> sends one job with Grover's circuit for every iteration count,
+  rather than one per adaptive round. <code>QEXPECTN</code>, <code>QGRAD</code>'s parameter shifts and <code>QEVOLVE</code>'s times are each one job.</li>
+<li><strong>The job id is reported as soon as it is sent</strong>, so it can be followed on the IBM Quantum dashboard.</li>
+<li><strong><code>QSESSION</code></strong> keeps the queue away between the jobs of an optimizer loop where the plan allows sessions.</li>
+</ul>
+<p><code>tests/test_libqarm.py</code> checks the async program against a mock of IBM's REST API (<code>tests/ibm_mock.py</code>): it polls
+the job while the job is queued and running.</p></article>
+    <nav class="pager"><a class="prev" href="../qarm/evolution.html"><span class="lbl">Previous</span>Time evolution: QEVOLVE and QLINDBLAD</a><a class="next" href="../qarm/auto.html"><span class="lbl">Next</span>QArmAuto: quantum speedups for loops you already wrote</a></nav>
+    <footer>Copyright 2026 Quantag IT Solutions GmbH · Apache License 2.0 ·
+      <a href="https://github.com/quantag/cpu-qpu/blob/main/docs/site/qarm/async.md" target="_blank" rel="noopener">Source of this page</a></footer>
+  </main>
+  <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li><a href="#the-request">The request</a></li><li><a href="#the-c-api">The C API</a></li><li><a href="#synchronous-instructions-on-a-qpu">Synchronous instructions on a QPU</a></li></ul></nav>
+</div>
+<script>window.QDOCS_ROOT = "../";</script>
+<script src="../assets/search-index.js"></script>
+<script src="../assets/site.js"></script>
+</body>
+</html>

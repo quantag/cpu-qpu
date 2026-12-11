@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QISA v1: gate packets inside the quantum CPU · QNative documentation</title>
+<meta name="description" content="QISA v1 is the older, experimental packet format (format 1). It is not the coprocessor instruction set of the rest of this section. A v1 packet is a single gate (U, CX or PHASE) that the quantum CPU e">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="top">
+  <button class="menu" aria-label="Menu" aria-expanded="false">&#9776;</button>
+  <a class="brand" href="../index.html">QNative <span>docs</span></a>
+  <div class="search"><input type="search" placeholder="Search the docs" aria-label="Search" autocomplete="off">
+    <div class="results" hidden></div></div>
+  <a class="gh" href="https://github.com/quantag/cpu-qpu" target="_blank" rel="noopener">GitHub</a>
+</header>
+<div class="layout">
+  <aside class="sidebar"><div class="nav-section"><div class="nav-title">Start</div><ul><li><a href="../index.html">Home</a></li><li><a href="../getting-started.html">Getting started</a></li><li><a href="../concepts.html">Concepts</a></li><li><a href="../playground.html">Playground</a></li></ul></div><div class="nav-section"><div class="nav-title">Quantum CPU</div><ul><li><a href="../quantum-cpu/running-binaries.html">Running binaries on the quantum CPU</a></li><li><a href="../quantum-cpu/machine.html">The machine</a></li><li><a href="../quantum-cpu/grover-shor.html">Grover and Shor with compiled C</a></li><li><a href="../quantum-cpu/qcpucc.html">__qcpu__ functions and qcpucc</a></li><li><a href="../quantum-cpu/export-and-search.html">Oracles for quantum programs</a></li><li><a href="../quantum-cpu/qcpu-run.html">On a real quantum computer</a></li><li><a href="../quantum-cpu/dll.html">QPU libraries</a></li></ul></div><div class="nav-section"><div class="nav-title">QISA</div><ul><li><a href="../qarm/overview.html">QISA overview</a></li><li><a href="../qarm/oracles.html">Oracle instructions</a></li><li><a href="../qarm/circuits.html">Circuits, random bytes and capabilities</a></li><li><a href="../qarm/dynamic-circuits.html">Dynamic circuits</a></li><li><a href="../qarm/vqe.html">VQE, QAOA and molecules</a></li><li><a href="../qarm/evolution.html">Time evolution</a></li><li><a href="../qarm/async.html">Asynchronous execution</a></li><li><a href="../qarm/auto.html">QArmAuto</a></li><li><a href="../qarm/patch.html">Patching built binaries</a></li><li><a href="../qarm/x86-64.html">QISA on x86-64</a></li><li><a href="../qarm/v1.html" class="active" aria-current="page">QISA v1</a></li></ul></div><div class="nav-section"><div class="nav-title">Functions</div><ul><li><a href="../functions/overview.html">QNative functions</a></li><li><a href="../functions/language.html">Circuits and Hamiltonians</a></li><li><a href="../functions/qrand.html">QRAND</a></li><li><a href="../functions/qcounts.html">QCOUNTS</a></li><li><a href="../functions/qenergy.html">QENERGY</a></li><li><a href="../functions/qvqe.html">QVQE</a></li><li><a href="../functions/qevolve.html">QEVOLVE</a></li><li><a href="../functions/qaoa.html">QAOA</a></li><li><a href="../functions/qnative.html">QNATIVE</a></li></ul></div><div class="nav-section"><div class="nav-title">Runtimes</div><ul><li><a href="../runtimes/overview.html">Runtimes</a></li><li><a href="../runtimes/qarm-run.html">qarm-run and qarm-cc</a></li><li><a href="../runtimes/qarm-exec.html">qarm_exec.py</a></li><li><a href="../runtimes/qemu.html">The QEMU plugin</a></li><li><a href="../runtimes/libqarm.html">libqarm</a></li><li><a href="../runtimes/excel.html">Excel add-in</a></li><li><a href="../runtimes/postgres.html">PostgreSQL extension</a></li><li><a href="../runtimes/webassembly.html">WebAssembly</a></li><li><a href="../runtimes/backends.html">Backends</a></li><li><a href="../runtimes/transpiler.html">The device compiler</a></li><li><a href="../runtimes/writing-a-runtime.html">Writing a QISA runtime</a></li></ul></div><div class="nav-section"><div class="nav-title">Reference</div><ul><li><a href="../reference/isa.html">QISA 1.4 reference</a></li><li><a href="../reference/c-api.html">C API</a></li><li><a href="../reference/cli.html">Command-line tools</a></li><li><a href="../reference/configuration.html">Configuration</a></li><li><a href="../reference/examples.html">Examples</a></li><li><a href="../reference/testing.html">Testing</a></li><li><a href="../reference/benchmarks.html">Benchmarks</a></li><li><a href="../reference/status.html">Status and limits</a></li><li><a href="../reference/releases.html">Releases</a></li><li><a href="../reference/prior-work.html">Prior work</a></li><li><a href="../reference/glossary.html">Glossary</a></li></ul></div></aside>
+  <main>
+    <article><h1 id="qisa-v1-gate-packets-inside-the-quantum-cpu">QISA v1: gate packets inside the quantum CPU</h1>
+<p>QISA v1 is the older, experimental packet format (format 1). It is not the coprocessor instruction set of the
+rest of this section. A v1 packet is a single gate (U, CX or PHASE) that the <strong>quantum CPU</strong> executes coherently,
+inside the same machine cycle in which a plain CPU branches over it. A conforming ISA 1.x runtime leaves format-1
+packets unexecuted.</p>
+<p>Use it to study a program image that mixes ARM arithmetic and quantum gates, all inside one reversible machine.
+For programs that call a quantum computer, use the <a href="overview.html">ISA 1.4 instructions</a>.</p>
+<h2 id="quick-start">Quick start</h2>
+<pre><code class="language-sh">python -m pip install -r requirements.txt
+python qarm.py compile examples/qarm/bell.qasm -o bell
+python qarm.py run bell.bin --shots 1024 --seed 2026
+</code></pre>
+<p>Compilation creates:</p>
+<ul>
+<li><code>bell.bin</code>: little-endian AArch64 instruction words with QISA packets, ending in <code>RET</code>. A callable function
+  image, not an OS executable.</li>
+<li><code>bell.s</code>: the same as assembly, exporting <code>qarm_kernel</code> by default.</li>
+<li><code>bell.json</code>: the quantum bank size and the terminal measurement mapping. Keep it next to the binary.</li>
+</ul>
+<p>The Bell example produces only <code>00</code> and <code>11</code>, about equally often. The simulator is sparse and exact up to
+floating-point arithmetic and pruning below 1e-12: it is meant for small superpositions.</p>
+<h2 id="what-a-plain-cpu-does">What a plain CPU does</h2>
+<p>Each packet starts with <code>B .+32</code>. A normal CPU jumps over the seven payload words. QISA performs the quantum
+operation coherently during that cycle and continues at the same next instruction. The branch changes neither NZCV
+nor LR. This is control-flow compatibility, not equivalence of results: a program that needs quantum answers needs
+its own classical fallback.</p>
+<pre><code class="language-sh">clang --target=aarch64-linux-gnu -c bell.s -o bell.o      # link into an ordinary AArch64 program
+</code></pre>
+<h2 id="mixing-arm-arithmetic-and-gates">Mixing ARM arithmetic and gates</h2>
+<p><code>include/qarm.inc</code> has assembler macros: <code>QARM_U target,theta,phi,lambda</code>, <code>QARM_CX control,target</code>,
+<code>QARM_PHASE theta</code>, and <code>QARM_H</code>, <code>QARM_X</code>, <code>QARM_T</code>. Angles are integer words: <code>0x20000000</code> is π.
+<code>examples/qarm/mixed.s</code> contains MOV, H, CX, ADD, RET: both a CPU and QISA return 8 in W0, and QISA also
+prepares a Bell pair.</p>
+<pre><code class="language-sh">clang --target=aarch64-linux-gnu -c examples/qarm/mixed.s -o mixed.o
+llvm-objcopy -O binary --only-section=.text mixed.o mixed.bin
+python qarm.py run mixed.bin --qubits 2
+</code></pre>
+<p>The CLI takes flat <code>.bin</code> images. For loops, pass <code>--steps</code>. The W-bit value model of the quantum CPU applies.</p>
+<h2 id="openqasm-2-input">OpenQASM 2 input</h2>
+<p>Qiskit's strict OpenQASM 2 parser handles U, CX, the bundled <code>qelib1.inc</code>, custom gate definitions, constant
+expressions and register broadcasting. Gates are lowered to U/CX; a global phase from lowering is kept as PHASE.
+Terminal measurements are kept as readout metadata. Mid-circuit measurement, classical feedback, reset and opaque
+gates are rejected (in ISA 1.3 and later, <a href="dynamic-circuits.html"><code>QDCIRC</code></a> covers dynamic circuits).</p>
+<h2 id="the-packet-format-1">The packet (format 1)</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Word</th>
+<th>Contents</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td><code>0x14000008</code>: <code>B .+32</code></td>
+</tr>
+<tr>
+<td>1</td>
+<td><code>0x4d524151</code>: "QARM"</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>[31:24]</code> version = 1, <code>[23:16]</code> opcode, <code>[15:8]</code> b, <code>[7:0]</code> a</td>
+</tr>
+<tr>
+<td>3, 4, 5</td>
+<td>signed angle words θ, φ, λ</td>
+</tr>
+<tr>
+<td>6, 7</td>
+<td>0, reserved</td>
+</tr>
+</tbody>
+</table></div>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Opcode</th>
+<th>Meaning</th>
+<th>Restrictions</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>U(θ, φ, λ) on quantum qubit a</td>
+<td>b = 0</td>
+</tr>
+<tr>
+<td>2</td>
+<td>CX, control a, target b</td>
+<td>distinct valid indices; all angles 0</td>
+</tr>
+<tr>
+<td>3</td>
+<td>PHASE(θ) on the selected execution branch</td>
+<td>a = b = φ = λ = 0</td>
+</tr>
+</tbody>
+</table></div>
+<p>Angles are signed 32-bit integers times π / 2²⁹ (largest rounding error about 2.9·10⁻⁹ rad), periodic over 8π: θ is
+not reduced modulo 2π, so a controlled U with θ = 2π keeps its minus sign. Qubit indices go from 0 to 255.</p>
+<h2 id="coherent-execution-and-reversal">Coherent execution and reversal</h2>
+<p><code>QuantumQARM</code> subclasses the quantum CPU (<code>QuantumARM</code>). It adds a separate quantum bank, fetches a packet using the
+quantum PC, decodes it reversibly, applies the gate to the bank, and uncomputes only the decoder. The bank never
+goes through the result-copy mechanism, so quantum operations are not undone with the ARM cycle.</p>
+<pre><code class="language-python">from qcpu.qarm import compile_qasm, make_machine
+from qcpu.sparsesim import SparseState
+
+program = compile_qasm(open(&quot;examples/qarm/bell.qasm&quot;).read())
+machine, ones = make_machine(program.words, program.qubits)
+state = SparseState(machine.n, ones)
+state.apply(machine.g)
+print(state.probabilities(machine.Q))
+state.apply(machine.g, inverse=True)            # restores the input, workspace included
+circuit = machine.to_qiskit(ones, measure=[&quot;quantum&quot;])   # the whole interpreter circuit
+</code></pre>
+<p>The inverse must negate rotation angles as well as reverse the gate order. Even the Bell example uses over a
+thousand qubits once processor state and history are counted. No physical-QPU execution or speedup is claimed.</p>
+<p>Tests: <code>python -m pytest -q tests/test_qarm.py</code>. Source: <code>docs/qarm.md</code>.</p></article>
+    <nav class="pager"><a class="prev" href="../qarm/x86-64.html"><span class="lbl">Previous</span>QISA on x86-64</a><a class="next" href="../functions/overview.html"><span class="lbl">Next</span>QNative functions</a></nav>
+    <footer>Copyright 2026 Quantag IT Solutions GmbH · Apache License 2.0 ·
+      <a href="https://github.com/quantag/cpu-qpu/blob/main/docs/site/qarm/v1.md" target="_blank" rel="noopener">Source of this page</a></footer>
+  </main>
+  <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li><a href="#quick-start">Quick start</a></li><li><a href="#what-a-plain-cpu-does">What a plain CPU does</a></li><li><a href="#mixing-arm-arithmetic-and-gates">Mixing ARM arithmetic and gates</a></li><li><a href="#openqasm-2-input">OpenQASM 2 input</a></li><li><a href="#the-packet-format-1">The packet (format 1)</a></li><li><a href="#coherent-execution-and-reversal">Coherent execution and reversal</a></li></ul></nav>
+</div>
+<script>window.QDOCS_ROOT = "../";</script>
+<script src="../assets/search-index.js"></script>
+<script src="../assets/site.js"></script>
+</body>
+</html>

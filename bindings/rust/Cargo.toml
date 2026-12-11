@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Quantag IT Solutions GmbH
+# libqarm from Rust: the QISA runtime's shared library. QARM_LIB_DIR: the directory of libqarm.so / libqarm.dylib /
+# qarm.dll with qarm_imp.lib (at run time the library is found as any shared library: PATH, LD_LIBRARY_PATH, rpath).
+[package]
+name = "qarm"
+version = "1.0.0"
+edition = "2021"
+license = "Apache-2.0"
+description = "Bindings to libqarm, the QISA runtime (Quantag IT Solutions GmbH)"
+links = "qarm"
+build = "build.rs"
+
+[dependencies]

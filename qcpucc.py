@@ -487,7 +487,7 @@ def export_oracles(outdir, oracles, sources):
             stem = name if mode == "compute" else f"{name}_phase"
             path = os.path.join(outdir, stem + ".qasm")
             regs = "; ".join(f"{r['name']}: {r['bits']} qubits" for r in info["registers"])
-            open(path, "w").write(c.qasm3(f"{name}, {mode} oracle: {info['action']}. {head} Registers: {regs}; "
+            open(path, "w", encoding="utf-8").write(c.qasm3(f"{name}, {mode} oracle: {info['action']}. {head} Registers: {regs}; "
                                           f"anc: {info['work']['count']} work qubits, {info['work']['note']}."))
             files.append(path)
             py += [f"{kernel.upper()}_QUBITS = {c.nqubits}"] + cudaq_python(kernel, c, info) + ["", ""]
@@ -495,7 +495,7 @@ def export_oracles(outdir, oracles, sources):
         for path, text in ((os.path.join(outdir, f"{name}_cudaq.py"), "\n".join(py).rstrip() + "\n"),
                            (os.path.join(outdir, f"{name}.cudaq.h"), "\n".join(cpp)),
                            (os.path.join(outdir, f"{name}.json"), json.dumps(infos, indent=2) + "\n")):
-            open(path, "w").write(text)
+            open(path, "w", encoding="utf-8").write(text)
             files.append(path)
     return files
 
@@ -540,7 +540,7 @@ def build(a, cflags, ldflags, sources):
     with tempfile.TemporaryDirectory(prefix="qcpucc_") as d:
         hdr = os.path.join(d, "qcpu_functions.h")
         protos = "".join(f"{d_['proto']};\n" for d_ in all_defs)
-        open(hdr, "w").write("#include <stddef.h>\n#include <stdint.h>\n#include <qcpu.h>\n" + protos)
+        open(hdr, "w", encoding="utf-8").write("#include <stddef.h>\n#include <stdint.h>\n#include <qcpu.h>\n" + protos)
         objs = []
         user_inc = [x for i, f in enumerate(cflags) for x in ([f] if f.startswith(("-I", "-D", "-U")) else [])]
         # pair-wise options (-I dir) were kept together by split_args
@@ -557,7 +557,7 @@ def build(a, cflags, ldflags, sources):
         if all_defs:
             # 1. quantum-CPU side: one translation unit, pruned to the __qcpu__ functions
             unity = os.path.join(d, "qcpu_side.c")
-            open(unity, "w").write("".join(f'#include "{cpath(s)}"\n' for s in sources))
+            open(unity, "w", encoding="utf-8").write("".join(f'#include "{cpath(s)}"\n' for s in sources))
             qobj = os.path.join(d, "qcpu_side.o")
             run(qcpu_cc + [f"-O{a.qcpu_opt}", "-fno-stack-protector", "-ffunction-sections", "-fdata-sections",
                            "-fno-asynchronous-unwind-tables", "-nostdlibinc", "-isystem", QINC, "-I", RT,
@@ -585,7 +585,7 @@ def build(a, cflags, ldflags, sources):
                           "a call that reaches one fails with QCPU_TRAP: " + "; ".join(e["asm"] for e in B["unsupported"][:5]),
                           file=sys.stderr)
             gen = os.path.join(d, "qcpu_wrappers.c")
-            open(gen, "w").write(qpu_dll.library_source(os.path.splitext(os.path.basename(out))[0], hdr, funcs, B,
+            open(gen, "w", encoding="utf-8").write(qpu_dll.library_source(os.path.splitext(os.path.basename(out))[0], hdr, funcs, B,
                                                         a.qcpu_max_steps, True, circuits, extra_c, modes[0] == "qoracle",
                                                         searches))
             if a.keep:

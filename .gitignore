@@ -18,3 +18,15 @@ paper2/
 
 # your configuration, with your IBM Quantum API key (see config.example.json): never commit it
 config.json
+
+# bindings' build outputs
+bindings/csharp/bin/
+bindings/csharp/obj/
+bindings/rust/target/
+bindings/rust/Cargo.lock
+examples/dll/*.dll
+examples/dll/*.lib
+examples/dll/*.exp
+examples/dll/*.exe
+dist/
+~$*.xlsx

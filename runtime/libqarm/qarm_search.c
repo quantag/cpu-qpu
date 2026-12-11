@@ -130,10 +130,12 @@ static int evaluate(const qarm_oracle *o, unsigned char *mark, int64_t *value, c
 }
 
 static uint64_t s_rng;
+static unsigned s_generation;
 static double s_uniform(void)
 {
-    if (!s_rng) {
-        const char *s = getenv("QARM_SEED");
+    if (!s_rng || s_generation != qarm_seed_generation) {
+        s_generation = qarm_seed_generation;
+        const char *s = qarm_env("QARM_SEED");
         s_rng = s && *s ? strtoull(s, NULL, 10) * 0x9E3779B97F4A7C15ULL + 7 : (uint64_t)(qarm_now() * 1e6) | 1;
     }
     uint64_t z = (s_rng += 0x9E3779B97F4A7C15ULL);

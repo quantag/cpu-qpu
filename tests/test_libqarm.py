@@ -6,7 +6,7 @@
      (3 qubits, Y terms, Pauli rotations) agrees with the plain build's state vector to 1e-9.
   2. backend simulator: the sampled energies agree with the exact ones within 5 standard errors.
   3. The async API (qarm_expect_n_async, qarm_job_ready, qarm_job_wait) in the plain and the native build.
-  4. Refused: inconsistent tables; "aer" (Python only) falls back to exact; ibm in a build without libcurl.
+  4. Refused: inconsistent tables; "aer" (Python only) falls back to exact; ibm in a build without HTTP (QARM_NO_CURL).
   7. QCIRC, QRAND, QCAPS: examples/qarm/ghz.c (a GHZ state, a Toffoli truth table) in the plain and the native
      build; circuits with a qubit out of range or a CX on one qubit refused. With 5: ghz.c on the ibm mock, its
      samples a device's, QRAND's bytes measured, QCAPS flags hardware.
@@ -15,7 +15,7 @@
      examples/qarm/spin_chain.c natively, as the plain build, 32 steps within 2e-3 of the exact curve.
   6. QSEARCH's engine (qarm_search.c) on hand-written oracles: x == 3 in 2 bits; x & 5 == 5 in 4 bits (four answers);
      a predicate with no answer; an oracle that leaves a work qubit set (refused).
-  5. (libcurl, qiskit, qiskit-aer) backend ibm against tests/ibm_mock.py, a local stand-in for IBM's REST API that
+  5. (libcurl, or WinHTTP on Windows; qiskit, qiskit-aer) backend ibm against tests/ibm_mock.py, a local stand-in for IBM's REST API that
      checks every circuit is an ISA circuit for ibm_fez: the 3-qubit ansatz (a triangle of gates, so a SWAP) within 5 standard
      errors, readout calibration on the qubits the circuits are measured on; h2_vqe with Fez's calibrated errors, readout corrected, within 20 mHa; a session; the Open Plan's
      refusal of sessions; the async program polling while the job is queued. Placement and routing: ghz_dynamic.c
@@ -271,11 +271,27 @@ def has_curl(cc, d):
     return sh(cc + [src, "-o", os.path.join(d, "curl_probe" + EXE), "-lcurl"], check=False).returncode == 0
 
 
-def build(cc, src, exe, native, curl=True):
+def http_client(cc, d):
+    """libqarm's HTTP client for the ibm backend: "winhttp" on Windows (the system's), "curl" with libcurl, or None."""
+    if os.name == "nt":
+        src = os.path.join(d, "winhttp_probe.c")
+        open(src, "w").write("#include <windows.h>\n#include <winhttp.h>\n"
+                             "int main(void) { return WinHttpCheckPlatform() ? 0 : 1; }\n")
+        if sh(cc + [src, "-o", os.path.join(d, "winhttp_probe" + EXE), "-lwinhttp"], check=False).returncode == 0:
+            return "winhttp"
+    return "curl" if has_curl(cc, d) else None
+
+
+HTTP_FLAGS = {None: (["-DQARM_NO_CURL"], []), "winhttp": ([], ["-lwinhttp"]),
+              "curl": (["-DQARM_USE_CURL"] if os.name == "nt" else [], ["-lcurl"])}
+
+
+def build(cc, src, exe, native, curl="curl"):
+    """curl: the HTTP client (http_client()), None for a build without the ibm backend."""
     cmd = cc + ["-O2", "-iquote", INC, src, "-o", exe]
     if native:
-        cmd = cc + ["-O2", "-DQARM_RUNTIME", "-iquote", INC] + ([] if curl else ["-DQARM_NO_CURL"]) + [src] + LIB \
-            + ["-o", exe] + (["-lcurl"] if curl else [])
+        cflags, libs = HTTP_FLAGS[curl or None]
+        cmd = cc + ["-O2", "-DQARM_RUNTIME", "-iquote", INC] + cflags + [src] + LIB + ["-o", exe] + libs
     if os.name != "nt":
         cmd.append("-lm")
     sh(cmd)
@@ -291,7 +307,7 @@ def main():
         print("skipped: no C compiler")
         return
     with tempfile.TemporaryDirectory() as d:
-        curl = has_curl(cc, d)
+        curl = http_client(cc, d)
         env = {"QARM_CONFIG": os.path.join(d, "none.json")}             # no config: the exact backend
         exe = {}
         for name, src in (("h2", H2), ("all", None), ("async", None), ("ghz", GHZ), ("badcirc", None),
@@ -333,10 +349,10 @@ def main():
         p = sh([exe["h2", True]], dict(env, QARM_BACKEND="aer"))
         assert "needs Python (qarm_exec.py)" in p.stderr and p.stdout == plain, p.stderr
         nocurl = os.path.join(d, "h2_nocurl" + EXE)
-        build(cc, H2, nocurl, True, curl=False)
+        build(cc, H2, nocurl, True, curl=None)
         p = sh([nocurl], dict(env, QARM_BACKEND="ibm"), check=False)
-        assert p.returncode == 2 and "built without libcurl" in p.stderr, p.stderr
-        print("4) refused: an ansatz of the wrong size; aer falls back to exact; ibm without libcurl")
+        assert p.returncode == 2 and "built without libcurl or another HTTP client" in p.stderr, p.stderr
+        print("4) refused: an ansatz of the wrong size; aer falls back to exact; ibm without an HTTP client")
 
         outs = []
         for native in (False, True):
@@ -431,7 +447,7 @@ def main():
             print("PASS")
             return
         if not curl:
-            print("5) skipped: no libcurl")
+            print("5) skipped: no libcurl (and not Windows, whose WinHTTP needs nothing)")
             print("PASS")
             return
         import warnings
@@ -453,7 +469,7 @@ def main():
         for job in [json.loads(b)["params"]["pubs"] for meth, path, b in mock.log if path == "/api/v1/jobs"]:
             assert len(job) > 2 and measured(job[-1][0]) == measured(job[-2][0]) == set().union(
                 *(measured(pub[0]) for pub in job[:-2])), job   # readout calibration on the qubits measured
-        print(f"5a) ibm (mock of IBM's REST API, ideal): 3 qubits on ibm_fez, ISA circuits with a triangle of gates "
+        print(f"5a) ibm over {'WinHTTP' if curl == 'winhttp' else 'libcurl'} (mock of IBM's REST API, ideal): 3 qubits on ibm_fez, ISA circuits with a triangle of gates "
               f"({cz} CZ), readout calibrated on the qubits measured, within {worst / m[5]:.1f} standard errors")
         p = sh([exe["ghz", True]], {"QARM_CONFIG": cfg})
         g = re.search(r"00000 (\d+), 11111 (\d+), other (\d+)", p.stdout)

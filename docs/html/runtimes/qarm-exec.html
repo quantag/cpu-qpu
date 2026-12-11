@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>qarm_exec.py: the Python runtime · QNative documentation</title>
+<meta name="description" content="python3 qarm_exec.py PROGRAM [ARGS] runs an ordinary arm64 executable, macOS (Mach-O, as built on an Apple Silicon Mac) or Linux (ELF, dynamically linked, PIE or not), and executes its QISA packets. I">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="top">
+  <button class="menu" aria-label="Menu" aria-expanded="false">&#9776;</button>
+  <a class="brand" href="../index.html">QNative <span>docs</span></a>
+  <div class="search"><input type="search" placeholder="Search the docs" aria-label="Search" autocomplete="off">
+    <div class="results" hidden></div></div>
+  <a class="gh" href="https://github.com/quantag/cpu-qpu" target="_blank" rel="noopener">GitHub</a>
+</header>
+<div class="layout">
+  <aside class="sidebar"><div class="nav-section"><div class="nav-title">Start</div><ul><li><a href="../index.html">Home</a></li><li><a href="../getting-started.html">Getting started</a></li><li><a href="../concepts.html">Concepts</a></li><li><a href="../playground.html">Playground</a></li></ul></div><div class="nav-section"><div class="nav-title">Quantum CPU</div><ul><li><a href="../quantum-cpu/running-binaries.html">Running binaries on the quantum CPU</a></li><li><a href="../quantum-cpu/machine.html">The machine</a></li><li><a href="../quantum-cpu/grover-shor.html">Grover and Shor with compiled C</a></li><li><a href="../quantum-cpu/qcpucc.html">__qcpu__ functions and qcpucc</a></li><li><a href="../quantum-cpu/export-and-search.html">Oracles for quantum programs</a></li><li><a href="../quantum-cpu/qcpu-run.html">On a real quantum computer</a></li><li><a href="../quantum-cpu/dll.html">QPU libraries</a></li></ul></div><div class="nav-section"><div class="nav-title">QISA</div><ul><li><a href="../qarm/overview.html">QISA overview</a></li><li><a href="../qarm/oracles.html">Oracle instructions</a></li><li><a href="../qarm/circuits.html">Circuits, random bytes and capabilities</a></li><li><a href="../qarm/dynamic-circuits.html">Dynamic circuits</a></li><li><a href="../qarm/vqe.html">VQE, QAOA and molecules</a></li><li><a href="../qarm/evolution.html">Time evolution</a></li><li><a href="../qarm/async.html">Asynchronous execution</a></li><li><a href="../qarm/auto.html">QArmAuto</a></li><li><a href="../qarm/patch.html">Patching built binaries</a></li><li><a href="../qarm/x86-64.html">QISA on x86-64</a></li><li><a href="../qarm/v1.html">QISA v1</a></li></ul></div><div class="nav-section"><div class="nav-title">Functions</div><ul><li><a href="../functions/overview.html">QNative functions</a></li><li><a href="../functions/language.html">Circuits and Hamiltonians</a></li><li><a href="../functions/qrand.html">QRAND</a></li><li><a href="../functions/qcounts.html">QCOUNTS</a></li><li><a href="../functions/qenergy.html">QENERGY</a></li><li><a href="../functions/qvqe.html">QVQE</a></li><li><a href="../functions/qevolve.html">QEVOLVE</a></li><li><a href="../functions/qaoa.html">QAOA</a></li><li><a href="../functions/qnative.html">QNATIVE</a></li></ul></div><div class="nav-section"><div class="nav-title">Runtimes</div><ul><li><a href="../runtimes/overview.html">Runtimes</a></li><li><a href="../runtimes/qarm-run.html">qarm-run and qarm-cc</a></li><li><a href="../runtimes/qarm-exec.html" class="active" aria-current="page">qarm_exec.py</a></li><li><a href="../runtimes/qemu.html">The QEMU plugin</a></li><li><a href="../runtimes/libqarm.html">libqarm</a></li><li><a href="../runtimes/excel.html">Excel add-in</a></li><li><a href="../runtimes/postgres.html">PostgreSQL extension</a></li><li><a href="../runtimes/webassembly.html">WebAssembly</a></li><li><a href="../runtimes/backends.html">Backends</a></li><li><a href="../runtimes/transpiler.html">The device compiler</a></li><li><a href="../runtimes/writing-a-runtime.html">Writing a QISA runtime</a></li></ul></div><div class="nav-section"><div class="nav-title">Reference</div><ul><li><a href="../reference/isa.html">QISA 1.4 reference</a></li><li><a href="../reference/c-api.html">C API</a></li><li><a href="../reference/cli.html">Command-line tools</a></li><li><a href="../reference/configuration.html">Configuration</a></li><li><a href="../reference/examples.html">Examples</a></li><li><a href="../reference/testing.html">Testing</a></li><li><a href="../reference/benchmarks.html">Benchmarks</a></li><li><a href="../reference/status.html">Status and limits</a></li><li><a href="../reference/releases.html">Releases</a></li><li><a href="../reference/prior-work.html">Prior work</a></li><li><a href="../reference/glossary.html">Glossary</a></li></ul></div></aside>
+  <main>
+    <article><h1 id="qarm_execpy-the-python-runtime"><code>qarm_exec.py</code>: the Python runtime</h1>
+<p><code>python3 qarm_exec.py PROGRAM [ARGS]</code> runs an ordinary arm64 executable, macOS (Mach-O, as built on an Apple
+Silicon Mac) or Linux (ELF, dynamically linked, PIE or not), and executes its QISA packets. It implements every
+profile of ISA 1.4 and is the reference for the Qiskit and CUDA-Q backends.</p>
+<h2 id="options">Options</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>-q</code></td>
+<td>no reports of quantum instructions on stderr</td>
+</tr>
+<tr>
+<td><code>--strict</code></td>
+<td>stop the program (exit code 70) when an oracle is declined, instead of taking the classical path</td>
+</tr>
+<tr>
+<td><code>--qpu</code></td>
+<td>use <code>config.json</code>'s backend</td>
+</tr>
+<tr>
+<td><code>--config FILE</code></td>
+<td>another config file</td>
+</tr>
+<tr>
+<td><code>--backend NAME</code></td>
+<td><code>simulator</code>, <code>aer</code>, <code>preview</code>, <code>ibm</code> or <code>cudaq</code>; overrides the config's <code>"backend"</code></td>
+</tr>
+<tr>
+<td><code>--cudaq-target NAME</code></td>
+<td>the CUDA-Q target (for example <code>nvidia</code>)</td>
+</tr>
+</tbody>
+</table></div>
+<p>With none of <code>--qpu</code>, <code>--config</code> or <code>--backend</code>, the exact simulator is used, so no run spends QPU time unless
+asked. <code>QCPU_SEED=n</code> makes the simulator's measurements repeatable. Built oracles are cached per process, keyed by a
+hash of the function's code and the data segments; <code>QARM_ORACLE_CACHE=DIR</code> keeps them across runs.</p>
+<pre><code>$ python3 qarm_exec.py tiny_search                     # the exact simulator
+$ python3 qarm_exec.py --backend preview tiny_search   # IBM's noise model of Fez, no account
+$ python3 qarm_exec.py --qpu tiny_search               # config.json: &quot;ibm&quot; is a real device
+$ python3 qarm_exec.py --backend cudaq --cudaq-target nvidia h2_vqe
+</code></pre>
+<h2 id="how-it-runs-a-program">How it runs a program</h2>
+<ul>
+<li><strong>The program</strong> is loaded at its own addresses; pointers are rebased (chained fixups, <code>R_AARCH64_RELATIVE</code>) and
+  its imports bound. <code>main(argc, argv)</code> runs in Unicorn, a full 64-bit ARM emulator.</li>
+<li><strong>The C library</strong> is served by the runtime: <code>printf</code> (macOS and Linux variadic conventions, and glibc's
+  <code>__printf_chk</code>), <code>puts</code>, <code>putchar</code>, <code>putc</code>, <code>fputs</code>, <code>fwrite</code>, <code>fflush</code>, <code>exit</code>, <code>strlen</code>, <code>memset</code>, <code>memcpy</code>,
+  <code>stdout</code>, <code>stderr</code>, <code>__stack_chk_guard</code>. Any other import stops the program with its name (exit code 70). For
+  programs that use more of the C library (<code>fopen</code>, <code>malloc</code>, <code>qsort</code> ...), use the <a href="qemu.html">QEMU plugin</a>.</li>
+<li><strong>Packets</strong> are found by scanning every executable segment, so binaries patched by <code>tools/qarm_patch.py</code> run too.
+  Each quantum instruction is reported on stderr.</li>
+</ul>
+<h2 id="the-coprocessor">The coprocessor</h2>
+<ul>
+<li><strong>Oracle instructions.</strong> The oracle is built from the function's machine code by qoracle and run on the exact
+  simulator. Between oracle calls only the argument register is in superposition, so the state is 2^bits
+  amplitudes; the oracle's phases come from running its gates on all basis inputs at once (bit planes). A
+  1066-qubit oracle therefore costs no more than its 2^bits inputs.</li>
+<li><strong>On a QPU,</strong> <code>QSEARCH</code> sends <strong>one job</strong> holding Grover's circuit for every iteration count
+  <code>j = 0 .. floor(π/4 · sqrt(2^bits))</code>, since round-by-round adaptivity would queue once per round. The job id is
+  printed as soon as the job is sent. The measured answers of all circuits are pooled and checked by running <code>f</code>,
+  most frequent first.</li>
+<li><strong>Variational, Circuit, Dynamics, Dynamic:</strong> NumPy state vectors on the exact backend; Qiskit circuits on <code>aer</code>,
+  <code>preview</code> and <code>ibm</code>; CUDA-Q kernels on <code>cudaq</code> (<a href="backends.html">Backends</a>).</li>
+<li><strong>Async:</strong> every request completes at <code>QSUBMIT</code>.</li>
+</ul>
+<h2 id="declines-and-refusals">Declines and refusals</h2>
+<ul>
+<li>An oracle that cannot be built exactly is <strong>declined</strong> (<code>W0 = 0</code>) with the reason on stderr: a function that calls
+  another, vector code, or a circuit larger than the device. The program's classical path runs (for QArmAuto, the
+  loop as written). <code>--strict</code> stops instead.</li>
+<li>A table or buffer that cannot be read or written (null, unmapped) is <strong>refused</strong> (<code>W0 = 2</code>). The program goes on.</li>
+<li>An oracle larger than the device is refused before anything is submitted, with the numbers
+  (<code>needs 1120 qubits, fake_fez has 156: not run</code>).</li>
+</ul>
+<h2 id="noise-and-checks">Noise and checks</h2>
+<p>Noise changes which answers are measured, never what <code>QSEARCH</code> returns: <code>W3</code> is always an answer for which the
+program's own <code>f</code> returned 1. If noise hides every solution, the result is <code>W0 = 2</code> (none found), the same as for a
+search with no solution.</p>
+<p>In practice the limit on hardware today is depth, not width: <code>is_three</code> already has 155 two-qubit gates after
+transpiling to Fez, where one CZ would do.</p>
+<h2 id="requirements">Requirements</h2>
+<p><code>pip install -r requirements.txt</code>: Qiskit, qiskit-aer, qiskit-ibm-runtime, Unicorn, lief, capstone and qoracle (the
+oracle builder). The CUDA-Q backend also needs the <code>cudaq</code> package.</p></article>
+    <nav class="pager"><a class="prev" href="../runtimes/qarm-run.html"><span class="lbl">Previous</span>qarm-run and qarm-cc</a><a class="next" href="../runtimes/qemu.html"><span class="lbl">Next</span>The QEMU plugin: runtime/qemu</a></nav>
+    <footer>Copyright 2026 Quantag IT Solutions GmbH · Apache License 2.0 ·
+      <a href="https://github.com/quantag/cpu-qpu/blob/main/docs/site/runtimes/qarm-exec.md" target="_blank" rel="noopener">Source of this page</a></footer>
+  </main>
+  <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li><a href="#options">Options</a></li><li><a href="#how-it-runs-a-program">How it runs a program</a></li><li><a href="#the-coprocessor">The coprocessor</a></li><li><a href="#declines-and-refusals">Declines and refusals</a></li><li><a href="#noise-and-checks">Noise and checks</a></li><li><a href="#requirements">Requirements</a></li></ul></nav>
+</div>
+<script>window.QDOCS_ROOT = "../";</script>
+<script src="../assets/search-index.js"></script>
+<script src="../assets/site.js"></script>
+</body>
+</html>

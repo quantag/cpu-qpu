@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>On a real quantum computer: qcpu_run.py · QNative documentation</title>
+<meta name="description" content="qcpu_run.py takes a phase oracle exported by qcpucc --qcpu-export, builds a quantum algorithm around it, and runs it on a simulator, on the noise model of a real IBM device, or on a real IBM quantum c">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="top">
+  <button class="menu" aria-label="Menu" aria-expanded="false">&#9776;</button>
+  <a class="brand" href="../index.html">QNative <span>docs</span></a>
+  <div class="search"><input type="search" placeholder="Search the docs" aria-label="Search" autocomplete="off">
+    <div class="results" hidden></div></div>
+  <a class="gh" href="https://github.com/quantag/cpu-qpu" target="_blank" rel="noopener">GitHub</a>
+</header>
+<div class="layout">
+  <aside class="sidebar"><div class="nav-section"><div class="nav-title">Start</div><ul><li><a href="../index.html">Home</a></li><li><a href="../getting-started.html">Getting started</a></li><li><a href="../concepts.html">Concepts</a></li><li><a href="../playground.html">Playground</a></li></ul></div><div class="nav-section"><div class="nav-title">Quantum CPU</div><ul><li><a href="../quantum-cpu/running-binaries.html">Running binaries on the quantum CPU</a></li><li><a href="../quantum-cpu/machine.html">The machine</a></li><li><a href="../quantum-cpu/grover-shor.html">Grover and Shor with compiled C</a></li><li><a href="../quantum-cpu/qcpucc.html">__qcpu__ functions and qcpucc</a></li><li><a href="../quantum-cpu/export-and-search.html">Oracles for quantum programs</a></li><li><a href="../quantum-cpu/qcpu-run.html" class="active" aria-current="page">On a real quantum computer</a></li><li><a href="../quantum-cpu/dll.html">QPU libraries</a></li></ul></div><div class="nav-section"><div class="nav-title">QISA</div><ul><li><a href="../qarm/overview.html">QISA overview</a></li><li><a href="../qarm/oracles.html">Oracle instructions</a></li><li><a href="../qarm/circuits.html">Circuits, random bytes and capabilities</a></li><li><a href="../qarm/dynamic-circuits.html">Dynamic circuits</a></li><li><a href="../qarm/vqe.html">VQE, QAOA and molecules</a></li><li><a href="../qarm/evolution.html">Time evolution</a></li><li><a href="../qarm/async.html">Asynchronous execution</a></li><li><a href="../qarm/auto.html">QArmAuto</a></li><li><a href="../qarm/patch.html">Patching built binaries</a></li><li><a href="../qarm/x86-64.html">QISA on x86-64</a></li><li><a href="../qarm/v1.html">QISA v1</a></li></ul></div><div class="nav-section"><div class="nav-title">Functions</div><ul><li><a href="../functions/overview.html">QNative functions</a></li><li><a href="../functions/language.html">Circuits and Hamiltonians</a></li><li><a href="../functions/qrand.html">QRAND</a></li><li><a href="../functions/qcounts.html">QCOUNTS</a></li><li><a href="../functions/qenergy.html">QENERGY</a></li><li><a href="../functions/qvqe.html">QVQE</a></li><li><a href="../functions/qevolve.html">QEVOLVE</a></li><li><a href="../functions/qaoa.html">QAOA</a></li><li><a href="../functions/qnative.html">QNATIVE</a></li></ul></div><div class="nav-section"><div class="nav-title">Runtimes</div><ul><li><a href="../runtimes/overview.html">Runtimes</a></li><li><a href="../runtimes/qarm-run.html">qarm-run and qarm-cc</a></li><li><a href="../runtimes/qarm-exec.html">qarm_exec.py</a></li><li><a href="../runtimes/qemu.html">The QEMU plugin</a></li><li><a href="../runtimes/libqarm.html">libqarm</a></li><li><a href="../runtimes/excel.html">Excel add-in</a></li><li><a href="../runtimes/postgres.html">PostgreSQL extension</a></li><li><a href="../runtimes/webassembly.html">WebAssembly</a></li><li><a href="../runtimes/backends.html">Backends</a></li><li><a href="../runtimes/transpiler.html">The device compiler</a></li><li><a href="../runtimes/writing-a-runtime.html">Writing a QISA runtime</a></li></ul></div><div class="nav-section"><div class="nav-title">Reference</div><ul><li><a href="../reference/isa.html">QISA 1.4 reference</a></li><li><a href="../reference/c-api.html">C API</a></li><li><a href="../reference/cli.html">Command-line tools</a></li><li><a href="../reference/configuration.html">Configuration</a></li><li><a href="../reference/examples.html">Examples</a></li><li><a href="../reference/testing.html">Testing</a></li><li><a href="../reference/benchmarks.html">Benchmarks</a></li><li><a href="../reference/status.html">Status and limits</a></li><li><a href="../reference/releases.html">Releases</a></li><li><a href="../reference/prior-work.html">Prior work</a></li><li><a href="../reference/glossary.html">Glossary</a></li></ul></div></aside>
+  <main>
+    <article><h1 id="on-a-real-quantum-computer-qcpu_runpy">On a real quantum computer: <code>qcpu_run.py</code></h1>
+<p><code>qcpu_run.py</code> takes a phase oracle exported by <code>qcpucc --qcpu-export</code>, builds a quantum algorithm around it, and
+runs it on a simulator, on the noise model of a real IBM device, or on a real IBM quantum computer. Two
+algorithms are small enough for today's devices; both functions are in <code>examples/small_oracles.c</code>:</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Algorithm</th>
+<th>C function</th>
+<th>What it shows</th>
+<th>On the noise model of IBM Fez</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>bv</code>: Bernstein–Vazirani</td>
+<td><code>int hidden(int QCPU_BITS(8) x) { return __builtin_parity(x &amp; 0xB5); }</code></td>
+<td>the hidden mask in <strong>one</strong> call; a classical program needs 8</td>
+<td>181 = 0xB5 in 89% of shots (random guess: 0.4%); 22 two-qubit gates</td>
+</tr>
+<tr>
+<td><code>grover</code>: Grover's search</td>
+<td><code>int is_three(int QCPU_BITS(2) x) { return x == 3; }</code></td>
+<td>the marked input after one oracle call</td>
+<td>3 in 73% of shots (random: 25%); 155 two-qubit gates</td>
+</tr>
+</tbody>
+</table></div>
+<pre><code class="language-bash">python3 qcpucc.py --qcpu-mode qoracle --qcpu-export oracle examples/small_oracles.c -o small_oracles
+python3 qcpu_run.py bv oracle/hidden_phase.qasm --expect 0xB5 --backend preview   # noise model, no account
+python3 qcpu_run.py bv oracle/hidden_phase.qasm --expect 0xB5 --backend ibm       # a real IBM quantum computer
+python3 qcpu_run.py grover oracle/is_three_phase.qasm --expect 3 --backend preview
+</code></pre>
+<pre><code>bv with hidden (int hidden(int x)) on preview: noise model of fake_fez (156 qubits); no account used
+  circuit: 9 qubits, 1 oracle call(s), 22 two-qubit gates and depth 62 on the device; 1024 shots in 9.3 s
+  x =    181  (10110101)     915 shots   89.4%
+  the expected answer 181: 89.4% of shots (a random guess: 0.4%)
+</code></pre>
+<h2 id="options">Options</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>bv</code> or <code>grover</code></td>
+<td>the algorithm</td>
+</tr>
+<tr>
+<td><code>oracle</code></td>
+<td><code>NAME_phase.qasm</code> written by <code>qcpucc --qcpu-export</code></td>
+</tr>
+<tr>
+<td><code>--backend</code></td>
+<td><code>simulator</code> (ideal), <code>aer</code>, <code>preview</code> (the noise model of an IBM device; no account), <code>ibm</code> (a real device); overrides <code>config.json</code></td>
+</tr>
+<tr>
+<td><code>--iterations</code></td>
+<td>Grover iterations (default: for one solution)</td>
+</tr>
+<tr>
+<td><code>--expect</code></td>
+<td>the right answer, to report how often it was measured</td>
+</tr>
+<tr>
+<td><code>--shots</code></td>
+<td>overrides <code>config.json</code></td>
+</tr>
+<tr>
+<td><code>--save FILE</code></td>
+<td>also write the result as JSON, with the job id</td>
+</tr>
+<tr>
+<td><code>--config FILE</code></td>
+<td>another configuration</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="your-ibm-quantum-account">Your IBM Quantum account</h2>
+<p>The free Open Plan is enough: these circuits take seconds. Copy <code>config.example.json</code> to <code>config.json</code> and fill in
+your API key, instance and device. Git ignores <code>config.json</code>, so the key is never committed.</p>
+<pre><code class="language-json">{
+  &quot;backend&quot;: &quot;ibm&quot;,
+  &quot;mode&quot;: &quot;sampler&quot;,
+  &quot;shots&quot;: 1024,
+  &quot;options&quot;: {
+    &quot;ibm_token&quot;: &quot;your IBM Quantum API key&quot;,
+    &quot;instance&quot;: &quot;your instance (CRN or name)&quot;,
+    &quot;device&quot;: &quot;ibm_aachen&quot;
+  }
+}
+</code></pre>
+<ul>
+<li><code>"device": "least_busy"</code> takes whichever device is least busy.</li>
+<li><code>"ibm_token": "env:IBM_QUANTUM_TOKEN"</code> reads the key from that environment variable.</li>
+<li><code>preview</code> takes <code>"options": {"device": "fez"}</code> (or <code>torino</code>, ...) and needs no account.</li>
+</ul>
+<p>See <a href="../reference/configuration.html">Configuration</a> for every key.</p>
+<h2 id="limits">Limits</h2>
+<p>Larger oracles are still too deep for today's noise: Grover on 3 and 4 bits with the circuits qoracle makes now.
+<code>x == 3</code> should be one controlled-Z; it is 12 Toffoli gates today, because qoracle follows the machine code's
+comparison literally. Smaller circuits for small functions are the next step.</p>
+<p><code>tests/test_qcpu_run.py</code> runs Bernstein–Vazirani and Grover on the simulators and the IBM device models.</p></article>
+    <nav class="pager"><a class="prev" href="../quantum-cpu/export-and-search.html"><span class="lbl">Previous</span>Oracles for quantum programs: --qcpu-export and qcpu_search()</a><a class="next" href="../quantum-cpu/dll.html"><span class="lbl">Next</span>QPU libraries: calling quantum-CPU functions like a DLL</a></nav>
+    <footer>Copyright 2026 Quantag IT Solutions GmbH · Apache License 2.0 ·
+      <a href="https://github.com/quantag/cpu-qpu/blob/main/docs/site/quantum-cpu/qcpu-run.md" target="_blank" rel="noopener">Source of this page</a></footer>
+  </main>
+  <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li><a href="#options">Options</a></li><li><a href="#your-ibm-quantum-account">Your IBM Quantum account</a></li><li><a href="#limits">Limits</a></li></ul></nav>
+</div>
+<script>window.QDOCS_ROOT = "../";</script>
+<script src="../assets/search-index.js"></script>
+<script src="../assets/site.js"></script>
+</body>
+</html>
