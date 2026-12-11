@@ -48,7 +48,8 @@ jobs:
           v=${{ github.ref_name }}
           isa=$(sed -n 's/^#define QARM_ISA_VERSION_MAJOR \([0-9]*\).*/\1/p' src/include/qarm_isa.h).$(sed -n 's/^#define QARM_ISA_VERSION_MINOR \([0-9]*\).*/\1/p' src/include/qarm_isa.h)
           cat > notes.md <<EOT
-          Q-ARM $v: run AArch64 and x86-64 programs with quantum instructions (Q-ARM ISA $isa).
+          QNative $v: quantum functions in Excel, SQL, JavaScript and mobile apps, and AArch64 and x86-64 programs
+          with quantum instructions (QISA $isa).
 
           **Excel** (64-bit, Windows): download \`qnative-excel.zip\` below (the same as \`qnative-excel-$v.zip\`), unzip it, unblock \`qnative.xll\`
           (right-click, Properties, Unblock) and add it in Excel (File > Options > Add-ins > Go > Browse). Quantum
@@ -100,8 +101,8 @@ jobs:
           assets="dist/qarm-* dist/qnative-excel-* dist/qnative-excel.zip dist/qnative-postgres-* dist/qnative-android.zip dist/qnative-ios.zip dist/qemu-10.2.4.tar.xz"
           if gh release view "$v" --repo "${{ github.repository }}" >/dev/null 2>&1; then
             # made on GitHub's page (Draft a new release): its notes and files are filled in
-            gh release edit "$v" --repo "${{ github.repository }}" --title "Q-ARM $v" --notes-file notes.md
+            gh release edit "$v" --repo "${{ github.repository }}" --title "QNative $v" --notes-file notes.md
             gh release upload "$v" --repo "${{ github.repository }}" --clobber $assets
           else
-            gh release create "$v" --repo "${{ github.repository }}" --title "Q-ARM $v" --notes-file notes.md $assets
+            gh release create "$v" --repo "${{ github.repository }}" --title "QNative $v" --notes-file notes.md $assets
           fi
