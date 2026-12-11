@@ -30,7 +30,8 @@ $cc -O2 -DQARM_RUNTIME -DQARM_NO_CURL -iquote "$root/include" -iquote "$root/run
   -Wl,--export=qn_init -Wl,--export=qn_call -Wl,--export=qn_free \
   -Wl,-z,stack-size=1048576 -Wl,--max-memory=4294967296 -Wl,--strip-all \
   "$root"/runtime/libqarm/qarm_rt.c "$root"/runtime/libqarm/qarm_sim.c "$root"/runtime/libqarm/qarm_json.c \
-  "$root"/runtime/libqarm/qarm_ibm.c "$root"/runtime/libqarm/qarm_qdmi.c "$root"/runtime/libqarm/qarm_target.c \
+  "$root"/runtime/libqarm/qarm_ibm.c "$root"/runtime/libqarm/qarm_qdmi.c "$root"/runtime/libqarm/qarm_qrmi.c \
+  "$root"/runtime/libqarm/qarm_target.c \
   "$root"/runtime/libqarm/qarm_resynth.c "$root"/runtime/libqarm/qarm_search.c "$root"/bindings/core/qnative_core.c \
   -o "${OUT:-$here/libqarm.wasm}" -lm
 echo "${OUT:-bindings/js/libqarm.wasm}: $(wc -c < "${OUT:-$here/libqarm.wasm}") bytes"

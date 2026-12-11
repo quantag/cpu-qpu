@@ -20,7 +20,7 @@ newer is required: writing registers needs `qemu_plugin_write_register`.
 | Plugin option | Meaning |
 | --- | --- |
 | `config=FILE` | as `QARM_CONFIG`: a config file in `config.json`'s format |
-| `backend=NAME` | as `QARM_BACKEND`: `exact`, `simulator`, `ibm` or `qdmi` |
+| `backend=NAME` | as `QARM_BACKEND`: `exact`, `simulator`, `ibm`, `qdmi` or `qrmi` |
 | `quiet=on` | no reports |
 | `helper=PATH` | the oracle helper, default the repository's `tools/qarm_oracle.py` |
 | `python=PATH` | the interpreter for the helper |

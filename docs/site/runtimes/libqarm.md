@@ -19,17 +19,18 @@ With CMake: `cmake -S runtime/libqarm -B build/libqarm && cmake --build build/li
 target (it defines `QARM_RUNTIME`). OpenMP is turned on when the compiler has OpenMP 3.0; with MSVC (Visual Studio
 2019 16.9 and newer) it is `/openmp:llvm`, which needs `libomp140.x86_64.dll` from Visual Studio or its redistributable.
 
-- **Without libcurl**, add `-DQARM_NO_CURL`: the `ibm` backend is then absent, and `qdmi` still works.
+- **Without libcurl**, add `-DQARM_NO_CURL`: the `ibm` backend is then absent, and `qdmi` and `qrmi` still work.
 - **On Windows** the `ibm` backend uses WinHTTP, part of Windows: link `winhttp` (CMake does). `-DQARM_USE_CURL`
   selects libcurl there instead.
-- **`qdmi`** needs nothing at build time (`-ldl` on Linux before glibc 2.34).
+- **`qdmi`** and **`qrmi`** need nothing at build time (`-ldl` on Linux before glibc 2.34): the QDMI driver and
+  QRMI's library are loaded at run time.
 
 ## Environment
 
 | Variable | Meaning |
 | --- | --- |
 | `QARM_CONFIG` | a config file in `config.json`'s format; without it, no config is read and nothing goes to a QPU |
-| `QARM_BACKEND` | overrides the file's `"backend"`: `exact`, `simulator`, `ibm`, `qdmi` |
+| `QARM_BACKEND` | overrides the file's `"backend"`: `exact`, `simulator`, `ibm`, `qdmi`, `qrmi` |
 | `QARM_SEED` | makes the `simulator` backend repeatable |
 | `QARM_SV_CACHE_MB` | memory for the kept Hamiltonian factors of the state vector (default 1024) |
 | `OMP_NUM_THREADS` | threads of the state vector |
@@ -97,6 +98,7 @@ worksheet functions such as `=QRAND()`, `=QCOUNTS("h 0; cx 0 1", 1000)` and `=QV
 | `qarm_resynth.c` | two-qubit block resynthesis with the fewest CZ |
 | `qarm_ibm.c` | the IBM Quantum REST client (over libcurl) |
 | `qarm_qdmi.c` | the QDMI client |
+| `qarm_qrmi.c` | the QRMI client |
 | `qarm_json.c` | a small JSON reader and writer |
 | `qdmi/` | QDMI's headers, vendored (Apache-2.0 with LLVM exception) |
 
@@ -151,6 +153,47 @@ interface between quantum software and devices in the Munich Quantum Software St
 The options are listed in [Configuration](../reference/configuration.md#qdmi). `tests/test_qdmi.py` builds QDMI's own
 example driver and runs five device variants through it (grids in cz/rz/sx and cx/ry, a line in cz/rx, an
 OpenQASM-2-only grid, all pairs coupled). It has not run on a production QDMI device yet.
+
+## The `qrmi` backend
+
+QRMI, the Quantum Resource Management Interface
+([github.com/qiskit-community/qrmi](https://github.com/qiskit-community/qrmi)), is what HPC centres use to schedule
+QPUs with Slurm: a job asks for a QPU as it asks for a GPU, and QRMI's plugin hands the job the resource and its
+session. libqarm is a QRMI client:
+
+1. **Load QRMI's C library** at run time (`dlopen`, `LoadLibrary` on Windows) and check it has the calls libqarm
+   needs. libqarm builds without it.
+2. **Create the resource** from the config's settings or from the environment, and **read the device** with
+   `qrmi_resource_target`: IBM's configuration and properties.
+3. **Acquire it once per program**, an IBM session, unless the job already holds one
+   (`QRMI_JOB_ACQUISITION_TOKEN`). Every circuit of the program runs in that session; libqarm releases what it
+   acquired when the program exits, and leaves the job's own session to the job.
+4. **Compile** with the same compiler as for IBM ([The device compiler](transpiler.md)).
+5. **Run each batch as one QRMI task**: a Qiskit Sampler V2 payload of OpenQASM 3 circuits on physical qubits. A
+   `QEXPECTN` batch with its two readout calibrations is one task, polled asynchronously.
+
+```json
+{ "backend": "qrmi",
+  "options": { "library": "/opt/qrmi/lib/libqrmi.so", "resource": "ibm_kingston",
+               "type": "ibm-quantum-compute-service",
+               "settings": { "QRMI_IBM_QCS_ENDPOINT": "https://quantum.cloud.ibm.com/api/v1",
+                             "QRMI_IBM_QCS_IAM_ENDPOINT": "https://iam.cloud.ibm.com",
+                             "QRMI_IBM_QCS_IAM_APIKEY": "env:IBM_API_KEY",
+                             "QRMI_IBM_QCS_SERVICE_CRN": "crn:v1:bluemix:public:quantum-computing:..." } } }
+```
+
+In a Slurm job with QRMI's plugin the job already knows its QPU, and `"options": { "library": ... }` is enough:
+libqarm takes the resource from `QRMI_JOB_QPU_RESOURCES` and `QRMI_JOB_QPU_TYPES`, and QRMI reads its settings from
+the environment.
+
+The options are listed in [Configuration](../reference/configuration.md#qrmi), and `README-qrmi.md` in the
+repository has the quick start. `tests/test_qrmi.py` runs QRMI's own C library (0.28.1) against
+`tests/ibm_mock.py`: circuits, dynamic circuits, routing, H₂'s VQE, a Slurm job's environment, and the errors.
+
+- It has not run on a real QPU through QRMI yet, nor inside a real Slurm cluster.
+- It takes QRMI's IBM resource types (`ibm-quantum-compute-service`, `ibm-quantum-system`). The other types take
+  other payloads and are refused with the reason.
+- libqarm declares the few structures it passes to QRMI as QRMI 0.28 lays them out.
 
 ## Tests
 

@@ -34,10 +34,11 @@ $ QARM_CONFIG=config.json QARM_BACKEND=simulator ./h2_vqe
 target (it defines <code>QARM_RUNTIME</code>). OpenMP is turned on when the compiler has OpenMP 3.0; with MSVC (Visual Studio
 2019 16.9 and newer) it is <code>/openmp:llvm</code>, which needs <code>libomp140.x86_64.dll</code> from Visual Studio or its redistributable.</p>
 <ul>
-<li><strong>Without libcurl</strong>, add <code>-DQARM_NO_CURL</code>: the <code>ibm</code> backend is then absent, and <code>qdmi</code> still works.</li>
+<li><strong>Without libcurl</strong>, add <code>-DQARM_NO_CURL</code>: the <code>ibm</code> backend is then absent, and <code>qdmi</code> and <code>qrmi</code> still work.</li>
 <li><strong>On Windows</strong> the <code>ibm</code> backend uses WinHTTP, part of Windows: link <code>winhttp</code> (CMake does). <code>-DQARM_USE_CURL</code>
   selects libcurl there instead.</li>
-<li><strong><code>qdmi</code></strong> needs nothing at build time (<code>-ldl</code> on Linux before glibc 2.34).</li>
+<li><strong><code>qdmi</code></strong> and <strong><code>qrmi</code></strong> need nothing at build time (<code>-ldl</code> on Linux before glibc 2.34): the QDMI driver and
+  QRMI's library are loaded at run time.</li>
 </ul>
 <h2 id="environment">Environment</h2>
 <div class="table"><table>
@@ -54,7 +55,7 @@ target (it defines <code>QARM_RUNTIME</code>). OpenMP is turned on when the comp
 </tr>
 <tr>
 <td><code>QARM_BACKEND</code></td>
-<td>overrides the file's <code>"backend"</code>: <code>exact</code>, <code>simulator</code>, <code>ibm</code>, <code>qdmi</code></td>
+<td>overrides the file's <code>"backend"</code>: <code>exact</code>, <code>simulator</code>, <code>ibm</code>, <code>qdmi</code>, <code>qrmi</code></td>
 </tr>
 <tr>
 <td><code>QARM_SEED</code></td>
@@ -145,6 +146,10 @@ worksheet functions such as <code>=QRAND()</code>, <code>=QCOUNTS("h 0; cx 0 1",
 <td>the QDMI client</td>
 </tr>
 <tr>
+<td><code>qarm_qrmi.c</code></td>
+<td>the QRMI client</td>
+</tr>
+<tr>
 <td><code>qarm_json.c</code></td>
 <td>a small JSON reader and writer</td>
 </tr>
@@ -216,6 +221,43 @@ interface between quantum software and devices in the Munich Quantum Software St
 <p>The options are listed in <a href="../reference/configuration.html#qdmi">Configuration</a>. <code>tests/test_qdmi.py</code> builds QDMI's own
 example driver and runs five device variants through it (grids in cz/rz/sx and cx/ry, a line in cz/rx, an
 OpenQASM-2-only grid, all pairs coupled). It has not run on a production QDMI device yet.</p>
+<h2 id="the-qrmi-backend">The <code>qrmi</code> backend</h2>
+<p>QRMI, the Quantum Resource Management Interface
+(<a href="https://github.com/qiskit-community/qrmi" target="_blank" rel="noopener">github.com/qiskit-community/qrmi</a>), is what HPC centres use to schedule
+QPUs with Slurm: a job asks for a QPU as it asks for a GPU, and QRMI's plugin hands the job the resource and its
+session. libqarm is a QRMI client:</p>
+<ol>
+<li><strong>Load QRMI's C library</strong> at run time (<code>dlopen</code>, <code>LoadLibrary</code> on Windows) and check it has the calls libqarm
+   needs. libqarm builds without it.</li>
+<li><strong>Create the resource</strong> from the config's settings or from the environment, and <strong>read the device</strong> with
+   <code>qrmi_resource_target</code>: IBM's configuration and properties.</li>
+<li><strong>Acquire it once per program</strong>, an IBM session, unless the job already holds one
+   (<code>QRMI_JOB_ACQUISITION_TOKEN</code>). Every circuit of the program runs in that session; libqarm releases what it
+   acquired when the program exits, and leaves the job's own session to the job.</li>
+<li><strong>Compile</strong> with the same compiler as for IBM (<a href="transpiler.html">The device compiler</a>).</li>
+<li><strong>Run each batch as one QRMI task</strong>: a Qiskit Sampler V2 payload of OpenQASM 3 circuits on physical qubits. A
+   <code>QEXPECTN</code> batch with its two readout calibrations is one task, polled asynchronously.</li>
+</ol>
+<pre><code class="language-json">{ &quot;backend&quot;: &quot;qrmi&quot;,
+  &quot;options&quot;: { &quot;library&quot;: &quot;/opt/qrmi/lib/libqrmi.so&quot;, &quot;resource&quot;: &quot;ibm_kingston&quot;,
+               &quot;type&quot;: &quot;ibm-quantum-compute-service&quot;,
+               &quot;settings&quot;: { &quot;QRMI_IBM_QCS_ENDPOINT&quot;: &quot;https://quantum.cloud.ibm.com/api/v1&quot;,
+                             &quot;QRMI_IBM_QCS_IAM_ENDPOINT&quot;: &quot;https://iam.cloud.ibm.com&quot;,
+                             &quot;QRMI_IBM_QCS_IAM_APIKEY&quot;: &quot;env:IBM_API_KEY&quot;,
+                             &quot;QRMI_IBM_QCS_SERVICE_CRN&quot;: &quot;crn:v1:bluemix:public:quantum-computing:...&quot; } } }
+</code></pre>
+<p>In a Slurm job with QRMI's plugin the job already knows its QPU, and <code>"options": { "library": ... }</code> is enough:
+libqarm takes the resource from <code>QRMI_JOB_QPU_RESOURCES</code> and <code>QRMI_JOB_QPU_TYPES</code>, and QRMI reads its settings from
+the environment.</p>
+<p>The options are listed in <a href="../reference/configuration.html#qrmi">Configuration</a>, and <code>README-qrmi.md</code> in the
+repository has the quick start. <code>tests/test_qrmi.py</code> runs QRMI's own C library (0.28.1) against
+<code>tests/ibm_mock.py</code>: circuits, dynamic circuits, routing, H₂'s VQE, a Slurm job's environment, and the errors.</p>
+<ul>
+<li>It has not run on a real QPU through QRMI yet, nor inside a real Slurm cluster.</li>
+<li>It takes QRMI's IBM resource types (<code>ibm-quantum-compute-service</code>, <code>ibm-quantum-system</code>). The other types take
+  other payloads and are refused with the reason.</li>
+<li>libqarm declares the few structures it passes to QRMI as QRMI 0.28 lays them out.</li>
+</ul>
 <h2 id="tests">Tests</h2>
 <p><code>tests/test_libqarm.py</code>, against <code>tests/ibm_mock.py</code>, a local stand-in for IBM's REST API with the real
 configuration and properties of <code>ibm_fez</code>:</p>
@@ -254,7 +296,7 @@ configuration and properties of <code>ibm_fez</code>:</p>
     <footer>Copyright 2026 Quantag IT Solutions GmbH · Apache License 2.0 ·
       <a href="https://github.com/quantag/cpu-qpu/blob/main/docs/site/runtimes/libqarm.md" target="_blank" rel="noopener">Source of this page</a></footer>
   </main>
-  <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li><a href="#build">Build</a></li><li><a href="#environment">Environment</a></li><li><a href="#as-a-shared-library-for-other-languages">As a shared library, for other languages</a></li><li><a href="#in-javascript-webassembly">In JavaScript: WebAssembly</a></li><li><a href="#in-excel">In Excel</a></li><li><a href="#in-postgresql">In PostgreSQL</a></li><li><a href="#sources">Sources</a></li><li><a href="#what-it-runs">What it runs</a></li><li><a href="#the-ibm-backend-step-by-step">The ibm backend, step by step</a></li><li><a href="#the-qdmi-backend">The qdmi backend</a></li><li><a href="#tests">Tests</a></li></ul></nav>
+  <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li><a href="#build">Build</a></li><li><a href="#environment">Environment</a></li><li><a href="#as-a-shared-library-for-other-languages">As a shared library, for other languages</a></li><li><a href="#in-javascript-webassembly">In JavaScript: WebAssembly</a></li><li><a href="#in-excel">In Excel</a></li><li><a href="#in-postgresql">In PostgreSQL</a></li><li><a href="#sources">Sources</a></li><li><a href="#what-it-runs">What it runs</a></li><li><a href="#the-ibm-backend-step-by-step">The ibm backend, step by step</a></li><li><a href="#the-qdmi-backend">The qdmi backend</a></li><li><a href="#the-qrmi-backend">The qrmi backend</a></li><li><a href="#tests">Tests</a></li></ul></nav>
 </div>
 <script>window.QDOCS_ROOT = "../";</script>
 <script src="../assets/search-index.js"></script>

@@ -279,8 +279,8 @@ QARM_CONFIG=config.json ./h2_vqe                    # a native libqarm build
 python3 qcpu_run.py bv oracle/hidden_phase.qasm --expect 0xB5 --backend ibm
 ```
 
-Without an account, `--backend preview` uses the noise model of an IBM device. QDMI devices and CUDA-Q are configured
-the same way: see [Configuration](https://quantag.github.io/cpu-qpu/reference/configuration.html).
+Without an account, `--backend preview` uses the noise model of an IBM device. QDMI devices, QRMI resources and CUDA-Q are
+configured the same way: see [Configuration](https://quantag.github.io/cpu-qpu/reference/configuration.html).
 
 ## Tests
 

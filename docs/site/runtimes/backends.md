@@ -10,6 +10,7 @@ A backend is what a runtime sends the quantum work to. The same program, unchang
 | `preview` | the noise model of an IBM device (`fake_fez`, `fake_torino` ...) on Aer | `qarm_exec.py` | no |
 | `ibm` | IBM Quantum hardware | libqarm (REST in C), `qarm_exec.py` (Qiskit Runtime) | yes |
 | `qdmi` | any device behind QDMI | libqarm | depends on the device |
+| `qrmi` | a QPU that an HPC centre schedules with QRMI and Slurm | libqarm | the centre's |
 | `cudaq` | NVIDIA CUDA-Q, on any of its targets | `qarm_exec.py` | no |
 
 The backend is chosen by the config file's `"backend"`, overridden by `-b` / `--backend` / `QARM_BACKEND` /
@@ -47,6 +48,13 @@ The Quantum Device Management Interface of the Munich Quantum Software Stack. li
 the config, reads the device (sites, couplings, gates, fidelities, program formats), compiles to its native gates,
 and submits OpenQASM 3 or 2. See [libqarm](libqarm.md#the-qdmi-backend).
 
+## QRMI
+
+The Quantum Resource Management Interface, with which HPC centres make QPUs schedulable resources: a Slurm job asks
+for a QPU as it asks for a GPU. libqarm loads QRMI's C library at run time, takes the resource from the config or
+from the job's environment, acquires it once per program (or uses the job's session), compiles for the device and
+runs each batch as one task. It takes QRMI's IBM resource types. See [libqarm](libqarm.md#the-qrmi-backend).
+
 ## CUDA-Q
 
 `qarm_exec.py --backend cudaq [--cudaq-target nvidia]` (or `"backend": "cudaq"` and `"options": {"target": ...}`)
@@ -69,5 +77,6 @@ itself). [Benchmarks](../reference/benchmarks.md) compares QISA with CUDA-Q.
 | `simulator`, `aer`, `preview` | `MEASURED` |
 | `ibm` | `HARDWARE`, `MEASURED`, `ASYNC` |
 | `qdmi` | `MEASURED`, `ASYNC`, plus `HARDWARE` when the config says `"hardware": true` |
+| `qrmi` | `HARDWARE`, `MEASURED`, `ASYNC`; no `HARDWARE` when the config says `"hardware": 0` |
 
 Only a backend with `HARDWARE` makes `qarm_rand()` return 1.

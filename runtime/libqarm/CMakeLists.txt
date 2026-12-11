@@ -15,7 +15,7 @@
 cmake_minimum_required(VERSION 3.16)
 project(libqarm VERSION 1.0.0 LANGUAGES C)
 
-set(QARM_SOURCES qarm_rt.c qarm_sim.c qarm_json.c qarm_ibm.c qarm_qdmi.c qarm_target.c qarm_resynth.c qarm_search.c)
+set(QARM_SOURCES qarm_rt.c qarm_sim.c qarm_json.c qarm_ibm.c qarm_qdmi.c qarm_qrmi.c qarm_target.c qarm_resynth.c qarm_search.c)
 option(QARM_SHARED "Also build the shared library (qarm.dll, libqarm.so, libqarm.dylib)" ON)
 option(QARM_USE_CURL "Windows: libcurl for the ibm backend instead of the system's WinHTTP" OFF)
 option(QARM_OPENMP "Use OpenMP for the state vector" ON)
