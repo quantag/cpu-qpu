@@ -75,9 +75,13 @@ int main(void) { static double v[100]; double s = 0; long N = 100, b; P(N) for (
   if(NOT qarm_msvc_omp AND NOT (MSVC AND NOT CMAKE_C_COMPILER_ID STREQUAL "Clang"))
     find_package(OpenMP COMPONENTS C QUIET)
     if(OpenMP_C_FOUND AND OpenMP_C_VERSION VERSION_GREATER_EQUAL 3.0)   # MSVC's OpenMP 2.0 lacks C99 loop forms
-      list(APPEND qarm_libs OpenMP::OpenMP_C)
       if(ANDROID)
-        list(APPEND qarm_libs -static-openmp)            # the NDK's libomp inside the library: no libomp.so to ship
+        # the NDK's OpenMP runtime inside the library (-static-openmp), not FindOpenMP's libomp.so, which an app
+        # would have to ship beside it
+        list(APPEND qarm_copts -fopenmp)
+        list(APPEND qarm_libs -fopenmp -static-openmp)
+      else()
+        list(APPEND qarm_libs OpenMP::OpenMP_C)
       endif()
       message(STATUS "libqarm: OpenMP ${OpenMP_C_VERSION}: the state vector runs on all cores")
     else()
