@@ -7,7 +7,8 @@
 //   - an argument left out, or an empty cell given alone, is left out;
 //   - one cell (a 1 x 1 range) is a value; a larger range or an array is a grid, one statement in each row;
 //   - a result of one cell is that value, a larger one an array for the cells; an empty cell is "";
-//   - a failed call is the text "#QNATIVE! <the reason>", as in the XLL add-in.
+//   - a failed call is the text "#QNATIVE! <the reason>", as in the XLL add-in; a call for the ibm or qdmi
+//     backend says that a quantum computer needs the XLL add-in.
 // Error cells in a result are { error: "#VALUE!" } or { error: "#NUM!" }: plain data, so a result can be posted from
 // the worker; functions.js turns them into Excel's errors.
 
@@ -52,6 +53,10 @@ export function qnCall(lib, name, args) {
   try {
     return resultOut(lib.call(name, ...args.map(argIn)));
   } catch (e) {
-    return [[`#QNATIVE! ${e && e.message ? e.message : e}`]];
+    const why = e && e.message ? e.message : String(e);
+    const hw = /refused: (ibm|qdmi):/.exec(why);  // WebAssembly has no HTTP client and no QDMI drivers
+    if (hw) return [[`#QNATIVE! the ${hw[1]} backend sends work to a quantum computer, which needs the QNative add-in for `
+                     + "Windows desktop (qnative.xll); here, use exact or simulator"]];
+    return [[`#QNATIVE! ${why}`]];
   }
 }

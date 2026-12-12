@@ -43,6 +43,8 @@ custom apps**, with the same `manifest.xml`). On a Mac, Excel loads a manifest c
 | `functions.json` | the functions' metadata for Excel, made by `make_functions_json.py` from `bindings/core` |
 | `icon-*.png` | the icons, drawn by `make_icons.py` |
 | `test.mjs` | checks of the adapter in Node.js |
+| `support.html`, `privacy.html`, `terms.html` | the support page, privacy policy and terms of use that the Marketplace listing links to |
+| `marketplace.md` | what to enter in Partner Center: the listing texts and the notes for the reviewer |
 
 The documentation site serves these files, with `libqarm.js`, `wasi.js` and `libqarm.wasm` from `bindings/js`, at
 `https://quantag.github.io/cpu-qpu/excel-web/` (`tools/build_docs_site.py` copies them into `docs/html/excel-web`).

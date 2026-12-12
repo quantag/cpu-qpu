@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: Apache-2.0
+     Copyright 2026 Quantag IT Solutions GmbH -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>QNative for Excel: Support</title>
+  <link rel="icon" href="icon-32.png">
+  <style>
+    :root { color-scheme: light dark; --fg: #1f1f1f; --muted: #5f6368; --accent: #1b4f9c; --bg: #fff; --line: #d9d9d9; --code: #f3f4f6; }
+    @media (prefers-color-scheme: dark) { :root { --fg: #e8eaed; --muted: #a0a4a8; --accent: #8ab4f8; --bg: #202124; --line: #3c4043; --code: #2d2f31; } }
+    body { font: 15px/1.6 "Segoe UI", system-ui, -apple-system, sans-serif; color: var(--fg); background: var(--bg); margin: 0; }
+    main { max-width: 760px; margin: 0 auto; padding: 32px 20px 60px; }
+    header { display: flex; align-items: center; gap: 12px; border-bottom: 1px solid var(--line); padding-bottom: 14px; margin-bottom: 8px; }
+    header img { width: 40px; height: 40px; }
+    h1 { font-size: 24px; margin: 0; }
+    h2 { font-size: 17px; margin: 28px 0 6px; }
+    a { color: var(--accent); }
+    nav { font-size: 13px; margin: 6px 0 20px; }
+    code { font-family: Consolas, "SF Mono", monospace; font-size: 13px; background: var(--code); padding: 1px 4px; border-radius: 3px; }
+    dt { font-weight: 600; margin-top: 14px; }
+    dd { margin: 2px 0 0; }
+  </style>
+</head>
+<body>
+<main>
+  <header><img src="icon-64.png" alt=""><h1>QNative for Excel: Support</h1></header>
+  <nav>Support · <a href="terms.html">Terms of Use</a> · <a href="privacy.html">Privacy Policy</a></nav>
+
+  <p><strong>QNative for Excel</strong> adds quantum computing functions to Excel: <code>=QCOUNTS("h 0; cx 0 1", 1000)</code>
+  runs a circuit and returns each outcome with its count, <code>=QVQE(...)</code> finds the lowest energy of a
+  Hamiltonian, <code>=QAOA(...)</code> looks for the bits that make a cost smallest. Everything runs on your device.</p>
+
+  <h2>Contact</h2>
+  <p>Email <a href="mailto:sergii.salata@quantag-it.com">sergii.salata@quantag-it.com</a>, or open an issue at
+  <a href="https://github.com/quantag/cpu-qpu/issues">github.com/quantag/cpu-qpu/issues</a>. We answer within two
+  working days. Please include your Excel version (web, Windows or Mac), the formula, and what the cell shows.</p>
+
+  <h2>Getting started</h2>
+  <ol>
+    <li>On the <strong>Home</strong> tab, select <strong>QNative</strong>. The task pane opens.</li>
+    <li>Select <strong>Add a demo sheet</strong>. A new sheet shows a Bell pair, random numbers, the H2 molecule's
+        lowest energy, a graph cut with QAOA and a spin in a magnetic field, each computed by one formula.</li>
+    <li>Or select <strong>Insert</strong> next to any function to put an example into the selected cell.</li>
+  </ol>
+  <p>The full reference of the functions and their arguments is in the
+  <a href="https://quantag.github.io/cpu-qpu/runtimes/excel.html">documentation</a>.</p>
+
+  <h2>Questions</h2>
+  <dl>
+    <dt>A cell shows #NAME?</dt>
+    <dd>Excel does not know the function yet. Make sure the add-in is installed (the QNative button is on the Home
+        tab), then reload the workbook. The functions have no prefix: type <code>=QCOUNTS(...)</code>, not
+        <code>=QNATIVE.QCOUNTS(...)</code>.</dd>
+    <dt>A cell shows #BUSY!</dt>
+    <dd>The calculation is still running. <code>QVQE</code> and <code>QAOA</code> on larger problems can take a few
+        seconds.</dd>
+    <dt>A cell shows #QNATIVE! followed by text</dt>
+    <dd>The arguments could not be used, and the text says why, for example an unknown gate or a Hamiltonian row
+        without a coefficient.</dd>
+    <dt>Can it run on a real quantum computer?</dt>
+    <dd>This add-in simulates on your device (backends <code>exact</code> and <code>simulator</code>). Running on IBM
+        Quantum hardware needs the Windows add-in <code>qnative.xll</code>; see the documentation.</dd>
+    <dt>Is my data sent anywhere?</dt>
+    <dd>No. See the <a href="privacy.html">Privacy Policy</a>.</dd>
+  </dl>
+
+  <p style="margin-top:28px;font-size:13px">Quantag IT Solutions GmbH, Mühldorfstr. 8, 81671 München, Germany</p>
+</main>
+</body>
+</html>

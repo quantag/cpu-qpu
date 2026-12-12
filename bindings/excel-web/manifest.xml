@@ -21,7 +21,7 @@
   <Description DefaultValue="Quantum computing in worksheet cells: circuits, random numbers, VQE, time evolution and QAOA, run on your computer in the browser."/>
   <IconUrl DefaultValue="https://quantag.github.io/cpu-qpu/excel-web/icon-32.png"/>
   <HighResolutionIconUrl DefaultValue="https://quantag.github.io/cpu-qpu/excel-web/icon-64.png"/>
-  <SupportUrl DefaultValue="https://quantag.github.io/cpu-qpu/runtimes/excel.html"/>
+  <SupportUrl DefaultValue="https://quantag.github.io/cpu-qpu/excel-web/support.html"/>
   <AppDomains>
     <AppDomain>https://quantag.github.io</AppDomain>
   </AppDomains>
