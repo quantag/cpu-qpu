@@ -18,7 +18,7 @@ sys.path.insert(0, HERE)
 from algorithms.common import Book  # noqa: E402
 
 OUT = os.path.normpath(os.path.join(HERE, "..", "..", "examples", "excel", "algorithms"))
-NAMES = ("fundamental", "optimization")
+NAMES = ("fundamental", "optimization", "ml")
 
 
 def build(name):
