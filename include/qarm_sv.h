@@ -331,7 +331,9 @@ static qarm_sv_groups qarm_sv_group(const qarm_hamiltonian *h)
 #define QARM_SV_RANK 10
 #endif
 typedef struct { int r; uint64_t v[QARM_SV_RANK]; double *tr, *ti; } qarm_sv_rank_t;
-typedef struct { const qarm_hamiltonian *h; const qarm_pauli *t; uint32_t terms; int n; qarm_sv_groups g;
+/* the cache of one Hamiltonian's tables, known by a copy of its terms (tc): a Hamiltonian at the same address with
+ * other terms, such as one built again in a reused buffer, is another Hamiltonian */
+typedef struct { const qarm_hamiltonian *h; const qarm_pauli *t; qarm_pauli *tc; uint32_t terms; int n; qarm_sv_groups g;
                  double **fr, **fi; qarm_sv_rank_t *rk; } qarm_sv_cache;
 
 /* the basis of the group's z masks, and each term's coordinates in it; 0 when the rank is above QARM_SV_RANK */
@@ -403,7 +405,8 @@ static void qarm_sv_factor(const qarm_hamiltonian *h, const qarm_sv_groups *g, u
 static qarm_sv_cache *qarm_sv_cached(const qarm_sv *s, const qarm_hamiltonian *h)
 {
     qarm_sv_cache *c = &qarm_sv_hc;
-    if (c->h == h && c->t == h->t && c->terms == h->terms && c->n == s->n) return c;
+    if (c->tc && c->terms == h->terms && c->n == s->n &&
+        (!h->terms || !memcmp(c->tc, h->t, sizeof(qarm_pauli) * h->terms))) return c;
     if (c->fr) {
         for (uint32_t gi = 0; gi < c->g.groups; gi++) {
             free(c->fr[gi]); free(c->fi[gi]); free(c->rk[gi].tr); free(c->rk[gi].ti);
@@ -411,6 +414,9 @@ static qarm_sv_cache *qarm_sv_cached(const qarm_sv *s, const qarm_hamiltonian *h
         free(c->fr); free(c->fi); free(c->rk); free(c->g.idx); free(c->g.start);
     }
     long N = 1L << s->n;
+    free(c->tc);
+    c->tc = (qarm_pauli *)malloc(sizeof(qarm_pauli) * (h->terms ? h->terms : 1));
+    if (c->tc && h->terms) memcpy(c->tc, h->t, sizeof(qarm_pauli) * h->terms);
     c->h = h; c->t = h->t; c->terms = h->terms; c->n = s->n;
     c->g = qarm_sv_group(h);
     c->fr = (double **)calloc(c->g.groups, sizeof(double *));
