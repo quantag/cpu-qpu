@@ -94,11 +94,11 @@
   footer .wrap { display: flex; flex-wrap: wrap; gap: 20px; justify-content: space-between; }
   footer nav { display: flex; gap: 18px; }
   footer nav button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; }
-  .consent { position: fixed; left: 16px; right: 16px; bottom: 16px; z-index: 10; max-width: 640px; margin: 0 auto;
+  .consent { position: fixed; left: 16px; right: 16px; bottom: 16px; z-index: 10; max-width: 520px; margin: 0 auto;
              background: #fff; border: 1px solid var(--grid); border-radius: 8px; box-shadow: 0 6px 24px rgba(20,33,61,.12);
              padding: 16px 20px; display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: center; font-size: 15px; }
   .consent[hidden] { display: none; }
-  .consent p { margin: 0; flex: 1 1 320px; }
+  .consent p { margin: 0; flex: 1 1 200px; }
   .consent .btn { padding: 8px 16px; font-size: 15px; cursor: pointer; border: 0; }
   .consent .btn.plain { border: 1px solid var(--grid); }
 
@@ -380,9 +380,8 @@
   </div>
 </footer>
 
-<div class="consent" id="consent" role="dialog" aria-label="Analytics cookies" hidden>
-  <p>May we count your visit with Google Analytics? It sets cookies and tells us which parts of this page people read.
-     The add-in itself collects nothing. <a href="privacy.html#website">Privacy</a></p>
+<div class="consent" id="consent" role="dialog" aria-label="Cookies" hidden>
+  <p>This site uses cookies. <a href="privacy.html#website">Privacy</a></p>
   <button type="button" class="btn primary" id="consent-yes">Accept</button>
   <button type="button" class="btn plain" id="consent-no">Decline</button>
 </div>
