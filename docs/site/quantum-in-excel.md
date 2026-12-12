@@ -1,327 +1,189 @@
 # Quantum in Excel
 
 <div class="hero">
-<p class="lead">Learn quantum computing in a spreadsheet. With the QNative add-in, a formula such as
-<code>=QCOUNTS("h 0; cx 0 1", 1000)</code> runs a quantum circuit and fills the cells with what it measured. You
-change a cell, and the experiment runs again. There is no code to write and nothing to install besides the
-add-in, and everything runs on your own computer.</p>
-<p class="cta"><a class="btn" href="#install-the-add-in">Install the add-in</a>
-<a class="btn alt" href="#lesson-1-one-qubit">Start with lesson 1</a>
-<span class="ver">Excel on the web, Mac and Windows · free · Apache-2.0 · Quantag IT Solutions GmbH</span></p>
+<p class="lead">Use quantum computing from a spreadsheet, without learning how quantum computers work inside. Put
+your data in cells, type one formula, and QNative builds the quantum program, runs it and writes the answer back
+into the sheet.</p>
+<p class="cta"><a class="btn" href="#install-it">Install it</a>
+<a class="btn alt" href="#your-first-quantum-answer">Your first quantum answer</a>
+<span class="ver">Excel on the web, Mac and Windows · free · Quantag IT Solutions GmbH</span></p>
 </div>
 
-This page is a short course in nine lessons. Each lesson is a few formulas to type into an empty sheet, what
-they show, and a question to try on your own. You need no physics and no programming: if you can type a formula in
-Excel, you can follow it. The numbers on this page come from the add-in itself. Where a result is measured, yours
-will differ a little, as a real experiment's would.
+Quantum computers are expected to help with a few kinds of problems: **choosing the best combination** out of very
+many (which projects, which assets, which route), **simulating molecules and materials**, and **producing true
+randomness**. QNative turns each of them into an Excel function. You describe the problem with your own numbers;
+the add-in does the quantum part. Everything runs on your own computer, and nothing is sent anywhere.
 
-![A QAOA portfolio in Excel: the cost table on the left, the best choice of assets on the right](../images/excel-qaoa-portfolio.png)
+![A portfolio chosen with QAOA in Excel: the data on the left, the chosen assets on the right](../images/excel-qaoa-portfolio.png)
 
-## Install the add-in
+## Install it
 
-**Excel on the web** (Microsoft 365, in any browser):
+1. Download [manifest.xml](https://quantag.github.io/cpu-qpu/excel-web/manifest.xml) (right-click, **Save link
+   as**).
+2. Open a workbook in Excel on the web ([office.com](https://www.office.com)), then **Home > Add-ins > More
+   Add-ins > My Add-ins > Upload My Add-in**, and choose the file. (In some versions the menu says **Advanced...**.)
+3. A **QNative** button appears on the **Home** tab.
 
-1. Download the add-in's manifest:
-   [manifest.xml](https://quantag.github.io/cpu-qpu/excel-web/manifest.xml) (right-click, **Save link as**).
-2. Open a workbook at [office.com](https://www.office.com) and go to **Home > Add-ins > More Add-ins** (in some
-   versions **Advanced...**) **> My Add-ins > Upload My Add-in**. Choose `manifest.xml`.
-3. The **Home** tab now has a **QNative** button. It opens a pane that says what is loaded, adds a demo sheet, and
-   lists every function with an example to insert.
+On a Mac, copy `manifest.xml` into `~/Library/Containers/com.microsoft.Excel/Data/Documents/wef` and restart Excel.
+QNative has been submitted to Microsoft Marketplace; once it is listed there, it installs with one click from
+Excel's **Add-ins** button.
 
-**Excel on a Mac:** copy `manifest.xml` into `~/Library/Containers/com.microsoft.Excel/Data/Documents/wef` and
-open Excel again. **Excel on Windows:** the same upload works in Microsoft 365, or install the Windows add-in
-`qnative.xll`, which can also run circuits on real IBM quantum computers ([Excel add-in](runtimes/excel.md)).
+**If your Excel uses semicolons** between the arguments of a formula (German, French, Ukrainian and many other
+settings), type `;` where this page has `,`: `=QRAND(2; 3)`.
 
-QNative has been submitted to Microsoft Marketplace; once it is listed there, it installs from Excel's own
-**Add-ins** button with one click, and this page will say so.
+## Try it in one minute
 
-**One thing to know first.** The examples are written with commas between arguments, as in English Excel. If your
-Excel uses semicolons (German, French, Ukrainian and many other settings), type `;` instead:
-`=QCOUNTS("h 0; cx 0 1"; 1000)`. The semicolons *inside* the quotes stay as they are.
+Select **QNative** on the **Home** tab, then **Add a demo sheet**. A new sheet appears with five small examples,
+each one formula. While a formula runs, its cell shows `#BUSY!` for a moment.
 
-To check that everything works, type in any cell:
+## Your first quantum answer
 
-```
-=QNATIVE()
-```
+You have four projects and can do exactly two. Which two bring the most value?
 
-It shows a line such as `QNative for Excel (JavaScript) 1.1 (libqarm 1.0.0, QISA 1.4); backend exact: ...`.
+Type the data into an empty sheet:
 
-## How a circuit is written
-
-A quantum computer works on **qubits**. A program for it is a **circuit**: a list of **gates**, each acting on one
-or two qubits. In QNative a circuit is a piece of text, one gate after another with semicolons between them:
-
-```
-h 0; cx 0 1
-```
-
-reads "a Hadamard gate on qubit 0, then a controlled-X gate from qubit 0 to qubit 1". Every qubit starts at 0,
-and every qubit is measured at the end. Running the circuit many times (the **shots**) and counting what comes out
-is what `QCOUNTS` does:
-
-```
-=QCOUNTS(circuit, shots)
-```
-
-It fills two columns: each **outcome** that was measured, and how many times it came. An outcome is written with
-**qubit 0 last**, as most quantum software writes it: `10` means qubit 1 gave 1 and qubit 0 gave 0.
-
-The gates used in this course:
-
-| gate | what it does |
-| --- | --- |
-| `x q` | flips qubit `q`: 0 becomes 1 and 1 becomes 0 (the quantum NOT) |
-| `h q` | the Hadamard gate: puts qubit `q` into an equal superposition of 0 and 1 |
-| `z q` | flips the sign (the phase) of the 1 part of qubit `q`, which a measurement alone cannot see |
-| `ry q angle` | turns qubit `q` by an angle, in radians: `ry 0 pi/2` |
-| `cx a b` | controlled X: flips qubit `b` when qubit `a` is 1 |
-| `cz a b` | controlled Z: flips the phase when both qubits are 1 |
-
-The full list is in [Circuits and Hamiltonians](functions/language.md).
-
-## Lesson 1: one qubit
-
-Type these three formulas into three cells, with a few empty columns between them, since each fills a small table:
-
-```
-=QCOUNTS("x 0", 1000)
-=QCOUNTS("h 0", 1000)
-=QCOUNTS("h 0; h 0", 1000)
-```
-
-| formula | result | what it means |
+| | A | B |
 | --- | --- | --- |
-| `"x 0"` | `1` 1000 times | an ordinary bit flip: the qubit is 1 every time |
-| `"h 0"` | `0` about 500 times, `1` about 500 times | a **superposition**: each shot is 0 or 1 at random, half and half |
-| `"h 0; h 0"` | `0` 1000 times | a second Hadamard undoes the first |
+| 1 | **Project** | **Value** |
+| 2 | Website | 5 |
+| 3 | App | 4 |
+| 4 | Training | 3 |
+| 5 | Shop | 6 |
 
-The last line is the first surprise. If `h 0` simply made the qubit "0 or 1 at random", a second random step
-would leave it random. Instead the two halves of the superposition meet again and **interfere**: the paths to 1
-cancel, and the paths to 0 add up. This is what makes quantum computers different from coins.
+Next to it, the question goes into a **cost table** of three columns. Each row says "if we choose these, it costs
+this much". The quantum algorithm looks for the choice with the lowest total cost:
 
-To run a circuit again, change its number of shots (1000 to 1001) and press Enter: the counts of `h 0` change each
-time, the other two never do.
-
-**Try it:** what does `"h 0; z 0; h 0"` give? (Every shot is `1`: the `z` flips the sign of one path, and now the
-paths to 0 cancel instead.)
-
-## Lesson 2: turning a qubit by an angle
-
-`h` and `x` are special cases of turning a qubit. `ry` turns it by any angle, and the angle sets the chance of
-measuring 1: it is sin²(angle/2).
-
-Make a small table, one row for each angle. Each row is a circuit of one gate, written in cells: the gate in C,
-the qubit in D and the angle in E. Put angles in column A, from 0 to `=PI()` (for example 0, 0.5, 1, 1.5, 2, 2.5,
-3 and `=PI()`), and fill these formulas down:
-
-| | A: angle | B: share of 1s | C: gate | D: qubit | E: angle |
-| --- | --- | --- | --- | --- | --- |
-| 2 | 0 | `=QCOUNTS(C2:E2, 1000, , "1")/1000` | `ry` | `0` | `=A2` |
-| 3 | 0.5 | `=QCOUNTS(C3:E3, 1000, , "1")/1000` | `ry` | `0` | `=A3` |
-| ... | ... | ... | ... | ... | ... |
-
-The fourth argument of `QCOUNTS`, `"1"`, asks for the count of that one outcome only, so B is the measured share
-of 1s.
-
-Add column F with `=SIN(A2/2)^2`, the probability the theory predicts, and make a chart of B and F against A. The
-measured points scatter around the curve, closer with more shots: try 100 shots, then 10000.
-
-**Why rows instead of text?** Writing `"ry 0 "&A2` would turn the number into text with your Excel's decimal
-separator, and `1,5` in German Excel is read as two numbers. A circuit in cells is always read right.
-
-**The exact value, without shots:** `=QENERGY("Z", "ry 0 p0", A2)` gives the average of Z, which is
-1 − 2 × (chance of 1): `1` at angle 0, `0.5` at π/3, `0` at π/2 and `-1` at π. `QENERGY` computes it exactly
-instead of sampling, so it does not change when you press F9.
-
-## Lesson 3: entanglement
-
-```
-=QCOUNTS("h 0; cx 0 1", 1000)
-```
-
-The result is `00` about 500 times and `11` about 500 times, and never `01` or `10`. Each qubit alone is random,
-but the two always agree. This is a **Bell pair**: two **entangled** qubits.
-
-To see all four outcomes, including those that never came, ask for them by name:
-
-```
-=QCOUNTS("h 0; cx 0 1", 1000, , {"00","01","10","11"})
-```
-
-gives a row such as `502  0  0  498`.
-
-Agreement alone could come from two coins glued together. What is quantum is that they also agree when measured
-in another direction. `QENERGY` gives the average of a product of measurements:
-
-```
-=QENERGY("ZZ", "h 0; cx 0 1")     1: always equal, read as 0 or 1
-=QENERGY("XX", "h 0; cx 0 1")     1: always equal, read in X too
-```
-
-Two glued coins cannot do both. Two qubits that are simply both 0 (`"x 0; x 0"`, which flips qubit 0 twice and so
-does nothing) agree in Z, `ZZ` = 1, but not in X: `XX` = 0. Two independent random qubits, `"h 0; h 1"`, give
-`ZZ` = 0. Only the entangled pair gives 1 for both.
-
-**Try it:** three entangled qubits. `"h 0; cx 0 1; cx 1 2"` gives only `000` and `111` (a GHZ state).
-
-## Lesson 4: circuits in cells
-
-Longer circuits are easier to read as a table, one gate per row:
-
-| | A | B | C |
+| | D | E | F |
 | --- | --- | --- | --- |
-| 1 | gate | qubit | qubit |
-| 2 | h | 0 | |
-| 3 | cx | 0 | 1 |
-| 4 | cx | 1 | 2 |
+| 1 | **Choice** | **and** | **Cost** |
+| 2 | 0 | 0 | `=-B2-30` |
+| 3 | 1 | 1 | `=-B3-30` |
+| 4 | 2 | 2 | `=-B4-30` |
+| 5 | 3 | 3 | `=-B5-30` |
+| 6 | 0 | 1 | 20 |
+| 7 | 0 | 2 | 20 |
+| 8 | 0 | 3 | 20 |
+| 9 | 1 | 2 | 20 |
+| 10 | 1 | 3 | 20 |
+| 11 | 2 | 3 | 20 |
+
+The projects are numbered from 0, in the order of the data: Website is 0, App 1, Training 2, Shop 3. Rows 2 to 5
+are the projects on their own: choosing one earns its value, so its cost is minus the value. Rows 6 to 11 are the
+pairs. The numbers -30 and 20 are the rule "exactly two": with them, any choice of one or three projects costs more
+than any choice of two. You do not need to work such numbers out yourself; the recipes below give them.
+
+Now, in H2:
 
 ```
-=QCOUNTS(A1:C4, 1000)
+=QAOA(D2:F11)
 ```
 
-A row that starts with `gate` is a heading and is skipped; an empty cell is skipped too. Change a cell, and the
-result follows. This is how the demo sheets are built.
+QNative answers in four cells: **`1001`**, the total cost **`-51`**, and two numbers about how sure the quantum
+algorithm was. `1001` is the choice, one digit per project, **read from the right**: Website (the last digit) is
+1, App 0, Training 0, Shop (the first digit) 1. The answer is **Website and Shop**, with a value of 11.
 
-## Lesson 5: searching with Grover's algorithm
-
-Four boxes, labelled `00`, `01`, `10` and `11`, and one of them holds a prize. A classical search opens boxes until
-it finds it: on average more than two tries. Grover's algorithm finds it with one query. This circuit looks for
-`11`:
+To read it without counting digits, put this into C2 and fill it down to C5:
 
 ```
-=QCOUNTS("h 0; h 1; cz 0 1; h 0; h 1; x 0; x 1; cz 0 1; x 0; x 1; h 0; h 1", 1000)
+=IF(MID($H$2, 6-ROW(), 1)="1", "yes", "")
 ```
 
-It gives `11` all 1000 times. Read the circuit in three parts:
+**Change the question, and the answer follows.** Suppose Website and Shop need the same team, so they cannot be done
+together. Make that pair expensive: change F8 (the row `0  3`) from 20 to 30. QNative answers **`1010`**: **App
+and Shop**, the best pair without the conflict. Change a value in column B, and the choice changes again.
 
-1. `h 0; h 1`: all four boxes at once, in equal superposition.
-2. `cz 0 1`: the **oracle**. It marks the box `11` by flipping its sign; nothing is measured.
-3. `h 0; h 1; x 0; x 1; cz 0 1; x 0; x 1; h 0; h 1`: the **diffusion** step, which turns the sign flip into
-   a higher chance. With four boxes, one round makes it certain.
+## From a question to a cost table
 
-**Try it:** to look for `10` instead, mark that box: put `x 0;` before and after the first `cz 0 1`, so the
-oracle becomes `x 0; cz 0 1; x 0`. The result is `10` every time.
+A cost table is a list of rows "choice, choice, cost". Every wish becomes a few rows, and the rows of several wishes
+go into one table:
 
-## Lesson 6: quantum random numbers
+| your wish | its rows (choice i, choice j, cost) |
+| --- | --- |
+| choosing i costs c | `i  i  c` |
+| choosing i earns g | `i  i  -g` |
+| choosing i and j together costs c more | `i  j  c` |
+| never i and j together | `i  j  P` |
+| if i, then j too | `i  i  P` and `i  j  -P` |
+| exactly k of a group | for each i of the group `i  i  P(1-2k)`, and for each pair of the group `i  j  2P` |
+
+**P** is a penalty: the cost of breaking a rule. Take it larger than anything a broken rule could earn (in the
+example, P = 10: with k = 2, the rows are -value - 30 and 20).
+
+The **use-case workbook** (below) has a **Recipes** sheet with more wishes, and six sheets where the cost table is
+built from the data by ordinary formulas, so you only change the data.
+
+## Ready-made workbooks
+
+Download, then open in Excel with the add-in installed (in Excel on the web, upload to OneDrive first). In each
+sheet the yellow cells are yours to change; everything else follows.
+
+**[QNative-usecases.xlsx](https://github.com/quantag/cpu-qpu/raw/main/examples/excel/QNative-usecases.xlsx)**,
+business questions:
+
+| sheet | the question |
+| --- | --- |
+| Portfolio | which three of eight assets to hold, from two years of monthly returns |
+| Route | the shortest round from a depot through four stops |
+| Loading | ten consignments on two vans, the loads as equal as possible |
+| Depots | which depot sites to open, so that every area is served, at the lowest cost |
+| Timetable | ten courses on two days, so that few people have two courses on one day |
+| Power | which power units to run to meet the demand at the lowest cost |
+
+Each sheet also checks QNative's answer against every possible choice, so you can see that it found the best one.
+
+**[QNative-demo.xlsx](https://github.com/quantag/cpu-qpu/raw/main/bindings/excel/QNative-demo.xlsx)**, science:
+
+| sheet | what you see |
+| --- | --- |
+| Random | random numbers from the quantum computer |
+| Molecule | the energy of the hydrogen molecule, and its lowest value: -1.137, as chemistry textbooks give it |
+| Dynamics | how four tiny magnets turn after a magnetic field is switched on, as a chart |
+| Portfolio | three of six assets chosen for return and risk |
+
+![The energy of the hydrogen molecule in Excel: QNative finds the lowest point of the curve](../images/excel-h2-energy.png)
+
+![Four tiny magnets after a field is switched on: their average direction against time](../images/excel-qevolve-spins.png)
+
+## Quantum random numbers
 
 ```
 =QRAND(2, 3)
 ```
 
-fills two rows of three random numbers from 0 to 1. Each comes from measured qubits. On this computer they are
-simulated, and so only pseudo-random; with the Windows add-in, `=QRAND(2, 3, "ibm")` measures real qubits on an IBM
-quantum computer.
+fills two rows of three random numbers between 0 and 1.
 
-## Lesson 7: the energy of a molecule (VQE)
-
-Chemistry is one of the problems quantum computers are expected to help with. The energy of a molecule is written
-as a **Hamiltonian**: a sum of terms, each a **Pauli string** (one letter `I`, `X`, `Y` or `Z` per qubit) and a
-coefficient. For the hydrogen molecule H2 at its usual bond length, two qubits are enough:
-
-| | A: Pauli string | B: coefficient |
-| --- | --- | --- |
-| 1 | II | -1.0524 |
-| 2 | IZ | 0.3979 |
-| 3 | ZI | -0.3979 |
-| 4 | ZZ | -0.0113 |
-| 5 | XX | 0.1809 |
-
-The **variational quantum eigensolver** (VQE) tries a circuit with a free angle `p0`, measures the energy, and
-turns the angle until the energy is lowest. In D1 put the circuit `ry 0 p0; x 1; cx 0 1`, then:
+A classic use of random numbers is to estimate π. Put `=QRAND(1000, 2)` into A1: it fills A1:B1000 with 1000 random
+points in a square. Then, in D1:
 
 ```
-=QVQE(A1:B5, D1)
+=4*SUMPRODUCT(--(A1:A1000^2+B1:B1000^2<=1))/1000
 ```
 
-It gives two cells: the lowest energy, about **-1.857**, and the angle that gives it, about -2.92. Add the
-repulsion between the two nuclei, 0.72, and you have **-1.137 Hartree**: the ground-state energy of H2, as chemistry
-textbooks give it.
+counts the points that fall inside a quarter circle, and gives about **3.14**.
 
-To see what VQE searched, put angles from -3.14 to 3.14 in a column H and compute the energy at each:
-`=QENERGY(A1:B5, D1, H1:H33)`. Chart it: the lowest point of the curve is what `QVQE` found.
-
-![The energy of H2 against the angle of the circuit, in Excel](../images/excel-h2-energy.png)
-
-## Lesson 8: watching a qubit move (time evolution)
-
-A Hamiltonian also says how a quantum system changes in time. Put times in A1:E1 (0, 0.5, 1, 1.5, 2) and:
-
-```
-=QEVOLVE("X 1", "Z", A1:E1)
-```
-
-gives `1  0.540  -0.416  -0.990  -0.654`: a single spin in a field turns, and its Z value is cos(2t). With more
-qubits the motion stops being simple. The demo workbook's **Dynamics** sheet has four coupled spins in a field,
-and their average magnetization decays and recovers in a way no single formula predicts.
-
-![Four spins after a field is switched on: the magnetization against time, in Excel](../images/excel-qevolve-spins.png)
-
-## Lesson 9: optimization (QAOA)
-
-Many business questions are choices of yes or no: which assets to hold, which depots to open, which side of a
-network each computer goes on. Write each choice as a bit, and the question as a **cost** of the bits. The **quantum
-approximate optimization algorithm** (QAOA) looks for the bits with the lowest cost.
-
-A cost is a table of rows `i, j, w`: `w` is added when bits `i` and `j` are both 1 (and when `i = j`, when bit `i`
-is 1). Here is "cut a square of four nodes into two groups, cutting as many edges as possible": each of the four
-edges costs +2 for both ends together, and each node -2 on its own, so an edge between the two groups lowers the
-cost by 2:
-
-| | A: i | B: j | C: w |
-| --- | --- | --- | --- |
-| 1 | 0 | 1 | 2 |
-| 2 | 1 | 2 | 2 |
-| 3 | 2 | 3 | 2 |
-| 4 | 0 | 3 | 2 |
-| 5 | 0 | 0 | -2 |
-| 6 | 1 | 1 | -2 |
-| 7 | 2 | 2 | -2 |
-| 8 | 3 | 3 | -2 |
-
-```
-=QAOA(A1:C8)
-```
-
-gives a row: the best bits found, `0101` or `1010`, their cost, `-4` (all four edges cut), the share of shots that
-measured them, and the average cost.
-
-The same function answers real questions in the **use-case workbook**: a portfolio of assets, a delivery route, van
-loads, depot sites, a timetable and power units, each on its own sheet. QAOA is a heuristic: on problems this
-small an ordinary computer finds the answer faster by trying every choice, and the workbooks show that too. What
-they teach is how a business question becomes a cost that a quantum computer can work on.
-
-## The demo workbooks
-
-- **[QNative-demo.xlsx](https://github.com/quantag/cpu-qpu/raw/main/bindings/excel/QNative-demo.xlsx)**: random
-  numbers, circuits, the H2 molecule, spin dynamics and a QAOA portfolio, with charts.
-- **[QNative-usecases.xlsx](https://github.com/quantag/cpu-qpu/raw/main/examples/excel/QNative-usecases.xlsx)**:
-  six business questions answered with `QAOA`, each with its data, its cost table and a check against every choice.
-
-Open them in Excel with the add-in installed. In Excel on the web, upload them to OneDrive first. Or select
-**Add a demo sheet** in the QNative pane for a short version made in your own workbook.
+On your computer the numbers are simulated. With the Windows add-in and an IBM Quantum account,
+`=QRAND(2, 3, "ibm")` takes them from a real quantum computer.
 
 ## On a real quantum computer
 
-Everything above runs on your computer: the add-in simulates the qubits exactly. The Windows add-in `qnative.xll`
-can also send the same formulas to IBM Quantum hardware. Add `"ibm"` as the backend argument:
+Everything on this page runs on your own computer, which imitates a small quantum computer exactly. The Windows
+add-in `qnative.xll` can also send the same formulas to IBM's quantum computers: add `"ibm"` as the backend
+argument, for example `=QAOA(D2:F11, , , "ibm")`. How to connect an IBM Quantum account is in
+[Excel add-in](runtimes/excel.md#quick-start-ibm-quantum-from-excel).
 
-```
-=QCOUNTS("h 0; cx 0 1", 1000, "ibm")
-```
-
-On real hardware, noise appears: a few shots of `01` and `10` come back from the Bell pair. Seeing that noise is a
-lesson of its own. How to connect an IBM Quantum account is in [Excel add-in](runtimes/excel.md#quick-start-ibm-quantum-from-excel).
+**What to expect.** The examples here are small enough that an ordinary computer can also try every choice, and
+the workbooks do exactly that to check the answers. The point is to see how a real question becomes something a
+quantum computer can solve, with the same formulas you would use when quantum computers grow.
 
 ## When something goes wrong
 
 | the cell shows | what to do |
 | --- | --- |
-| `#NAME?` | Excel does not know the function. Check that the QNative button is on the Home tab, then reload the workbook. Type `=QCOUNTS(...)`, not `=QNATIVE.QCOUNTS(...)`. |
-| `#BUSY!` | The calculation is still running; larger `QVQE` and `QAOA` problems take a few seconds. |
-| `#QNATIVE!` and a reason | The arguments could not be used, and the text says why: an unknown gate, a Hamiltonian row without a coefficient, a semicolon where your Excel wants a comma. |
-| `#SPILL!` | The result needs more cells than are free. Clear the cells to the right and below. |
+| `#NAME?` | Excel does not know the function. Check that the QNative button is on the Home tab, then reload the workbook. |
+| `#BUSY!` | The calculation is still running; the larger workbook sheets take a few seconds. |
+| `#QNATIVE!` and a reason | The cells could not be used, and the text says why, for example a cost table with an empty column. |
+| `#SPILL!` | The answer needs more cells than are free. Clear the cells to the right and below. |
 
-Each function has a page of its own with all its arguments: [QNative functions](functions/overview.md). For help,
-write to [sergii.salata@quantag-it.com](mailto:sergii.salata@quantag-it.com) or open an issue on
+Every function, with all its options, is described in [QNative functions](functions/overview.md). For help, write to
+[sergii.salata@quantag-it.com](mailto:sergii.salata@quantag-it.com) or open an issue on
 [GitHub](https://github.com/quantag/cpu-qpu/issues).
