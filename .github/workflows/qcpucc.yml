@@ -188,6 +188,8 @@ jobs:
         run: python -m tests.test_js
       - name: test_docs_functions (the pages of the QNative functions against the core; their JavaScript examples run)
         run: python -m tests.test_docs_functions
+      - name: test_excel_web (the Excel add-in for the web: its metadata, manifest and adapter on libqarm.wasm)
+        run: python -m tests.test_excel_web
       - name: test_qarm_molecule with PySCF and Aer
         run: python -m tests.test_qarm_molecule
       - name: QEMU 10.2.4 with plugins (cached)

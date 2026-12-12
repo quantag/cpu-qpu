@@ -1,0 +1,282 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/office-js/custom-functions.schema.json",
+  "functions": [
+    {
+      "id": "QNATIVE",
+      "name": "QNATIVE",
+      "description": "The QNative add-in: its version, and what a backend is.",
+      "helpUrl": "https://quantag.github.io/cpu-qpu/runtimes/excel.html#the-functions",
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      },
+      "parameters": [
+        {
+          "name": "backend",
+          "description": "exact (the default), simulator, ibm or qdmi",
+          "type": "any",
+          "dimensionality": "scalar",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "id": "QRAND",
+      "name": "QRAND",
+      "description": "Random numbers from 0 to 1. With the backend ibm or qdmi they are measured on a quantum computer.",
+      "helpUrl": "https://quantag.github.io/cpu-qpu/runtimes/excel.html#the-functions",
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      },
+      "parameters": [
+        {
+          "name": "rows",
+          "description": "how many rows of numbers (1)",
+          "type": "any",
+          "dimensionality": "scalar",
+          "optional": true
+        },
+        {
+          "name": "columns",
+          "description": "how many columns (1)",
+          "type": "any",
+          "dimensionality": "scalar",
+          "optional": true
+        },
+        {
+          "name": "backend",
+          "description": "exact (the default: pseudo-random), simulator, ibm or qdmi",
+          "type": "any",
+          "dimensionality": "scalar",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "id": "QCOUNTS",
+      "name": "QCOUNTS",
+      "description": "Runs a quantum circuit and measures every qubit: a table of outcomes and how often each came.",
+      "helpUrl": "https://quantag.github.io/cpu-qpu/runtimes/excel.html#the-functions",
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      },
+      "parameters": [
+        {
+          "name": "circuit",
+          "description": "the gates: text such as \"h 0; cx 0 1\", or a range with one gate in each row (gate, qubits, angle)",
+          "type": "any",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "shots",
+          "description": "how many times the circuit is run (1000)",
+          "type": "any",
+          "dimensionality": "scalar",
+          "optional": true
+        },
+        {
+          "name": "backend",
+          "description": "exact (the default), simulator, ibm or qdmi",
+          "type": "any",
+          "dimensionality": "scalar",
+          "optional": true
+        },
+        {
+          "name": "outcomes",
+          "description": "outcomes such as 00 and 11: the result is then their counts, in the same shape",
+          "type": "any",
+          "dimensionality": "matrix",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "id": "QENERGY",
+      "name": "QENERGY",
+      "description": "The energy of a Hamiltonian in the state an ansatz circuit prepares, for one or many sets of parameters.",
+      "helpUrl": "https://quantag.github.io/cpu-qpu/runtimes/excel.html#the-functions",
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      },
+      "parameters": [
+        {
+          "name": "hamiltonian",
+          "description": "rows of a Pauli string and its coefficient, such as ZZ and 0.5",
+          "type": "any",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "ansatz",
+          "description": "the circuit, its rotations naming a parameter: \"ry 0 p0; x 1; cx 0 1\"",
+          "type": "any",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "parameters",
+          "description": "the parameters: one row for each energy (any shape when there is one parameter)",
+          "type": "any",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "shots",
+          "description": "shots for each measurement (the backend's)",
+          "type": "any",
+          "dimensionality": "scalar",
+          "optional": true
+        },
+        {
+          "name": "backend",
+          "description": "exact (the default), simulator, ibm or qdmi",
+          "type": "any",
+          "dimensionality": "scalar",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "id": "QVQE",
+      "name": "QVQE",
+      "description": "Finds the parameters with the lowest energy (VQE): the energy, then the parameters, in a row.",
+      "helpUrl": "https://quantag.github.io/cpu-qpu/runtimes/excel.html#the-functions",
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      },
+      "parameters": [
+        {
+          "name": "hamiltonian",
+          "description": "rows of a Pauli string and its coefficient",
+          "type": "any",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "ansatz",
+          "description": "the circuit, its rotations naming a parameter",
+          "type": "any",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "start",
+          "description": "where to start: one number for each parameter (zeros)",
+          "type": "any",
+          "dimensionality": "matrix",
+          "optional": true
+        },
+        {
+          "name": "backend",
+          "description": "exact (the default), simulator, ibm or qdmi",
+          "type": "any",
+          "dimensionality": "scalar",
+          "optional": true
+        },
+        {
+          "name": "iterations",
+          "description": "steps of the optimizer; needed for ibm and qdmi, where each is a job",
+          "type": "any",
+          "dimensionality": "scalar",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "id": "QEVOLVE",
+      "name": "QEVOLVE",
+      "description": "Time evolution under a Hamiltonian: the value of an observable at each time.",
+      "helpUrl": "https://quantag.github.io/cpu-qpu/runtimes/excel.html#the-functions",
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      },
+      "parameters": [
+        {
+          "name": "hamiltonian",
+          "description": "rows of a Pauli string and its coefficient",
+          "type": "any",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "observable",
+          "description": "what is measured: a Pauli string such as ZIII, or rows as for the Hamiltonian",
+          "type": "any",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "times",
+          "description": "the times",
+          "type": "any",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "initial",
+          "description": "the state at time 0, as bits such as 0101 (all 0)",
+          "type": "any",
+          "dimensionality": "scalar",
+          "optional": true
+        },
+        {
+          "name": "accuracy",
+          "description": "the largest error allowed (0.001)",
+          "type": "any",
+          "dimensionality": "scalar",
+          "optional": true
+        },
+        {
+          "name": "backend",
+          "description": "exact (the default), simulator, ibm or qdmi",
+          "type": "any",
+          "dimensionality": "scalar",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "id": "QAOA",
+      "name": "QAOA",
+      "description": "Looks for the bits x that make a cost small (QAOA): the best x found, its cost, its share of the shots, the mean cost.",
+      "helpUrl": "https://quantag.github.io/cpu-qpu/runtimes/excel.html#the-functions",
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      },
+      "parameters": [
+        {
+          "name": "cost",
+          "description": "rows i, j, w for w x_i x_j (i, w for w x_i), or rows of a string of I and Z and its coefficient",
+          "type": "any",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "layers",
+          "description": "layers of the circuit (3)",
+          "type": "any",
+          "dimensionality": "scalar",
+          "optional": true
+        },
+        {
+          "name": "shots",
+          "description": "how many times the trained circuit is measured (1000)",
+          "type": "any",
+          "dimensionality": "scalar",
+          "optional": true
+        },
+        {
+          "name": "backend",
+          "description": "exact (the default), simulator, ibm or qdmi",
+          "type": "any",
+          "dimensionality": "scalar",
+          "optional": true
+        },
+        {
+          "name": "iterations",
+          "description": "steps that train the angles on the backend's measurements, each a job (none: trained on this computer)",
+          "type": "any",
+          "dimensionality": "scalar",
+          "optional": true
+        }
+      ]
+    }
+  ]
+}

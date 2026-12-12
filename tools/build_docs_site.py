@@ -24,6 +24,9 @@ SRC = os.path.join(ROOT, "docs", "site")
 OUT = os.path.join(ROOT, "docs", "html")
 IMAGES = os.path.join(ROOT, "docs", "images")
 JSDIR = os.path.join(ROOT, "bindings", "js")            # libqarm.wasm and its JavaScript, for the playground
+EXCELWEB = os.path.join(ROOT, "bindings", "excel-web")   # the Excel add-in for the web, served from excel-web/
+EXCELWEB_FILES = ("manifest.xml", "taskpane.html", "functions.js", "functions.json", "worker.js", "adapter.js",
+                  "icon-16.png", "icon-32.png", "icon-64.png", "icon-80.png")
 REPO = "https://github.com/quantag/cpu-qpu"
 
 # (section, [pages]); a page is its path below docs/site without .md
@@ -404,6 +407,12 @@ def main():
     for f in ("libqarm.js", "wasi.js", "libqarm.wasm"):
         shutil.copy(os.path.join(JSDIR, f), qa)
     shutil.copy(os.path.join(SRC, "assets", "playground.js"), qa)
+    xw = os.path.join(OUT, "excel-web")          # QNative for Excel on the web: its files and libqarm's, together
+    os.makedirs(xw)
+    for f in EXCELWEB_FILES:
+        shutil.copy(os.path.join(EXCELWEB, f), xw)
+    for f in ("libqarm.js", "wasi.js", "libqarm.wasm"):
+        shutil.copy(os.path.join(JSDIR, f), xw)
 
     records, rendered = [], {}
     for i, p in enumerate(ORDER):

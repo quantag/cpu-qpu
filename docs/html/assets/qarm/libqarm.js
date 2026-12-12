@@ -106,9 +106,11 @@ const bits = (v, width) => v.toString(2).padStart(width, "0");
 /** The loaded libqarm.wasm. One instance is one runtime: one thread, its own settings. */
 export class Library {
   /** source: a URL, a path (Node.js) or the module's bytes; default libqarm.wasm beside this file.
-   *  options.env: settings at start (QARM_SEED, QARM_BACKEND, ...); options.onMessage(text): reports. */
+   *  options.env: settings at start (QARM_SEED, QARM_BACKEND, ...); options.onMessage(text): reports;
+   *  options.host: the host's name in QNATIVE()'s text ("JavaScript"; the Excel add-in for the web says "Excel"). */
   static async load(source, options = {}) {
     const lib = new Library();
+    lib._host = options.host || "JavaScript";
     lib._onMessage = options.onMessage !== undefined ? options.onMessage : (text, fd) => (fd === 2 ? console.error : console.log)(text);
     let memory = null;
     const { imports, flush } = wasiImports(() => memory, {
@@ -270,7 +272,7 @@ export class Library {
     const f = QN_FUNCTIONS.indexOf(String(name).toUpperCase());
     if (f < 0) throw new Error(`unknown function ${name} (one of ${QN_FUNCTIONS.join(", ")})`);
     if (!this._qnReady) {                          // the host's name, kept for the module's lifetime
-      const h = this._str("JavaScript");
+      const h = this._str(this._host || "JavaScript");
       this._call(this._x.qn_init, h, 0, 0);
       this._qnReady = true;
     }
