@@ -24,6 +24,7 @@ QNative for Excel 1.1 (libqarm 1.0.0, QISA 1.4); backend exact: exact results on
 | part | what it says |
 | --- | --- |
 | `QNative for Excel 1.1` | the platform, and the version of the functions. The version is the core's, so it is the same on every platform |
+| `, release 1.8.0` | the QNative release the add-in was built for; only in builds for a release, and in the Excel add-in from the release after v1.7.0 on |
 | `libqarm 1.0.0, QISA 1.4` | the runtime under the functions, and the instruction set it implements |
 | `backend exact: ...` | the backend you asked about, and what it is |
 | `config: ...` | the configuration file in use, or `none` |

@@ -463,8 +463,9 @@ static int f_native(const qn_arg *const a[], qn_result *out)
     if (!use_backend(a[0], &name, &remote, why, sizeof why)) return fail(out, "%s", why);
     qarm_rt_caps(&caps);
     uint32_t v = qarm_lib_version(), isa = qarm_lib_isa();
-    snprintf(text, sizeof text, "QNative for %s %s (libqarm %u.%u.%u, QISA %u.%u); backend %s: %s%s; config: %s",
-             g_host, QN_VERSION, v >> 16, (v >> 8) & 255, v & 255, isa >> 8, isa & 255, name,
+    snprintf(text, sizeof text, "QNative for %s %s%s%s (libqarm %u.%u.%u, QISA %u.%u); backend %s: %s%s; config: %s",
+             g_host, QN_VERSION, QN_RELEASE[0] ? ", release " : "", QN_RELEASE,
+             v >> 16, (v >> 8) & 255, v & 255, isa >> 8, isa & 255, name,
              !strcmp(name, "exact") ? "exact results on this computer" :
              !strcmp(name, "simulator") ? "measurements sampled on this computer" : caps.backend + 9,
              caps.flags & QARM_CAPS_HARDWARE ? ", quantum hardware" : "", g_config[0] ? g_config : "none");

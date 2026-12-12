@@ -29,6 +29,11 @@ extern "C" {
 #endif
 
 #define QN_VERSION "1.1"
+/* QN_RELEASE: the QNative release the host was built for ("1.8.0"), set by the packaging scripts with
+ * -DQN_RELEASE=\"1.8.0\"; empty in a build from source. QNATIVE() names it. */
+#ifndef QN_RELEASE
+#define QN_RELEASE ""
+#endif
 #define QN_MAX_ARGS 6
 
 /* QN_BUILD_DLL: the functions below are exported from a shared library that has the core in it (libqarm built with

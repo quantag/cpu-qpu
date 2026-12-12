@@ -1,0 +1,34 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Quantag IT Solutions GmbH
+// The version resource of qnative.xll: what Windows shows in the file's Properties, Details. CMakeLists.txt fills in
+// the release from -DQNATIVE_RELEASE.
+#include <winver.h>
+
+VS_VERSION_INFO VERSIONINFO
+ FILEVERSION     @QN_V_MAJOR@,@QN_V_MINOR@,@QN_V_PATCH@,0
+ PRODUCTVERSION  @QN_V_MAJOR@,@QN_V_MINOR@,@QN_V_PATCH@,0
+ FILEFLAGSMASK   0x3fL
+ FILEFLAGS       0x0L
+ FILEOS          VOS_NT_WINDOWS32
+ FILETYPE        VFT_DLL
+ FILESUBTYPE     VFT2_UNKNOWN
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904b0"
+        BEGIN
+            VALUE "CompanyName",      "Quantag IT Solutions GmbH"
+            VALUE "FileDescription",  "QNative: quantum functions for Excel"
+            VALUE "FileVersion",      "@QN_V_TEXT@"
+            VALUE "InternalName",     "qnative"
+            VALUE "LegalCopyright",   "Copyright 2026 Quantag IT Solutions GmbH, Apache-2.0"
+            VALUE "OriginalFilename", "qnative.xll"
+            VALUE "ProductName",      "QNative"
+            VALUE "ProductVersion",   "@QN_V_TEXT@"
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x409, 1200
+    END
+END

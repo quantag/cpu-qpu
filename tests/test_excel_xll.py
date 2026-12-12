@@ -21,6 +21,8 @@ passes them, and returns results through xlAutoFree12. On Windows this is the re
      assets; on the simulator with angles trained here, and trained by the simulator's own measurements.
   6. What cannot run says why, as text: an unknown gate, a gate's operands, a refused circuit, shots, a backend
      that is not one, ibm without its settings, mismatched tables.
+  6a. Built for a release (-DQNATIVE_RELEASE=v9.8.7, as packaging/build_windows.py builds it): QNATIVE and the
+     Add-ins dialog name the release; on Windows the file's version resource is 9.8.7.
   7. The demo workbook (bindings/excel/QNative-demo.xlsx; make_demo.py writes the same formulas): every formula of
      the add-in's functions, with the workbook's own cells as its arguments, gives a result of the shape of the
      cells it fills, and the numbers the sheets promise.
@@ -335,6 +337,31 @@ def main():
         assert got[-1] == "not registered", got[-1]
         print(f"6) {len(cases)} calls that cannot run say why as text (#QNATIVE! ...): gates, operands, shots, backends, "
               "ibm without its settings, mismatched tables")
+
+        # 6a. built for a release: a build of its own with -DQNATIVE_RELEASE, as packaging/build_windows.py builds it
+        b2 = os.path.join(d, "release")
+        p = subprocess.run(["cmake", "-S", EXCEL, "-B", b2, "-DCMAKE_BUILD_TYPE=Release", "-DQNATIVE_RELEASE=v9.8.7"],
+                           capture_output=True, text=True)
+        assert p.returncode == 0, p.stdout[-3000:] + p.stderr[-3000:]
+        p = subprocess.run(["cmake", "--build", b2, "--config", "Release", "--target", "qnative_xll"], capture_output=True, text=True)
+        assert p.returncode == 0, p.stdout[-3000:] + p.stderr[-3000:]
+        xll2 = find(b2, "qnative.xll")
+        r = Excel(mock, xll2, {"QARM_CONFIG": ""})
+        r.call("QNATIVE")
+        released = r.run()[0]
+        assert released == info.replace(" (libqarm ", ", release 9.8.7 (libqarm ", 1), (released, info)
+        assert 'xlAddInManagerInfo12 = "QNative 9.8.7: quantum functions (Quantag)"' in r.out, r.out
+        what = ""
+        if WIN:
+            import lief
+            v = lief.parse(xll2).resources_manager.version[0]
+            fixed = v.file_info
+            assert (fixed.file_version_ms, fixed.file_version_ls) == (9 << 16 | 8, 7 << 16), fixed
+            strings = {e.key: e.value for t in v.string_file_info.children for e in t.entries}
+            assert strings["FileVersion"] == strings["ProductVersion"] == "9.8.7" and strings["ProductName"] == "QNative", strings
+            what = "; the file's version (Properties, Details) is 9.8.7"
+        print(f"6a) built for release v9.8.7: QNATIVE says \"{released.split(' (')[0]}\", the Add-ins dialog \"QNative "
+              f"9.8.7: quantum functions (Quantag)\"{what}")
 
         # 7. the demo workbook
         book = os.path.join(EXCEL, "QNative-demo.xlsx")

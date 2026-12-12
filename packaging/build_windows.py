@@ -55,10 +55,11 @@ def build_lib(work):
     return found
 
 
-def build_xll(work):
-    """The Excel add-in (bindings/excel) with CMake, Release: qnative.xll's path."""
+def build_xll(work, version):
+    """The Excel add-in (bindings/excel) with CMake, Release, for this release: qnative.xll's path."""
     b = os.path.join(work, "excel")
-    subprocess.run(["cmake", "-S", os.path.join(ROOT, "bindings", "excel"), "-B", b], check=True)
+    subprocess.run(["cmake", "-S", os.path.join(ROOT, "bindings", "excel"), "-B", b, "-DQNATIVE_RELEASE=" + version],
+                   check=True)
     subprocess.run(["cmake", "--build", b, "--config", "Release", "--target", "qnative_xll"], check=True)
     path = next((os.path.join(d, "qnative.xll") for d in (os.path.join(b, "Release"), b)
                  if os.path.exists(os.path.join(d, "qnative.xll"))), None)
@@ -101,7 +102,7 @@ def main():
         excel = os.path.join(p, "excel")              # the Excel add-in, its workbooks, how to load it
         os.makedirs(excel)
         if not a.no_lib:
-            shutil.copy(build_xll(work), excel)
+            shutil.copy(build_xll(work, version), excel)
         for f in ("QNative-demo.xlsx", "README.md"):
             shutil.copy(os.path.join(ROOT, "bindings", "excel", f), excel)
         shutil.copy(os.path.join(ROOT, "examples", "excel", "QNative-usecases.xlsx"), excel)
