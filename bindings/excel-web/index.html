@@ -93,6 +93,14 @@
   footer { border-top: 1px solid var(--grid); padding: 32px 0 48px; font-size: 14px; color: var(--ink-2); }
   footer .wrap { display: flex; flex-wrap: wrap; gap: 20px; justify-content: space-between; }
   footer nav { display: flex; gap: 18px; }
+  footer nav button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; }
+  .consent { position: fixed; left: 16px; right: 16px; bottom: 16px; z-index: 10; max-width: 640px; margin: 0 auto;
+             background: #fff; border: 1px solid var(--grid); border-radius: 8px; box-shadow: 0 6px 24px rgba(20,33,61,.12);
+             padding: 16px 20px; display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: center; font-size: 15px; }
+  .consent[hidden] { display: none; }
+  .consent p { margin: 0; flex: 1 1 320px; }
+  .consent .btn { padding: 8px 16px; font-size: 15px; cursor: pointer; border: 0; }
+  .consent .btn.plain { border: 1px solid var(--grid); }
 
   @media (max-width: 860px) {
     .hero .wrap, .three, .split, .shots { grid-template-columns: 1fr; }
@@ -103,6 +111,22 @@
     .reveal { transition: background-color .5s ease, color .3s ease; }
   }
 </style>
+<script>
+  // Google Tag Manager (GTM-MBPW6ZCG), loaded only after the visitor accepts analytics in the banner below.
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('consent', 'default', {analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied'});
+  function qnLoadAnalytics() {
+    if (window.qnAnalyticsLoaded) return;
+    window.qnAnalyticsLoaded = true;
+    gtag('consent', 'update', {analytics_storage: 'granted'});
+    gtag('js', new Date());
+    var s = document.createElement('script');
+    s.async = true; s.src = 'https://www.googletagmanager.com/gtm.js?id=GTM-MBPW6ZCG';
+    document.head.appendChild(s);
+  }
+  try { if (localStorage.getItem('qn-analytics') === 'granted') qnLoadAnalytics(); } catch (e) {}
+</script>
 </head>
 <body>
 <header class="bar">
@@ -352,9 +376,31 @@
 <footer>
   <div class="wrap">
     <span>QNative for Excel by Quantag IT Solutions GmbH, München. Free and open source (Apache-2.0).</span>
-    <nav aria-label="About"><a href="support.html">Support</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="../index.html">QNative</a></nav>
+    <nav aria-label="About"><a href="support.html">Support</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="../index.html">QNative</a><button type="button" id="consent-open">Cookie settings</button></nav>
   </div>
 </footer>
+
+<div class="consent" id="consent" role="dialog" aria-label="Analytics cookies" hidden>
+  <p>May we count your visit with Google Analytics? It sets cookies and tells us which parts of this page people read.
+     The add-in itself collects nothing. <a href="privacy.html#website">Privacy</a></p>
+  <button type="button" class="btn primary" id="consent-yes">Accept</button>
+  <button type="button" class="btn plain" id="consent-no">Decline</button>
+</div>
+<script>
+  (function () {
+    var box = document.getElementById('consent');
+    function saved() { try { return localStorage.getItem('qn-analytics'); } catch (e) { return null; } }
+    function save(v) { try { localStorage.setItem('qn-analytics', v); } catch (e) {} }
+    if (!saved()) box.hidden = false;
+    document.getElementById('consent-yes').onclick = function () { save('granted'); box.hidden = true; qnLoadAnalytics(); };
+    document.getElementById('consent-no').onclick = function () {
+      var was = saved() === 'granted';
+      save('denied'); box.hidden = true;
+      if (was) { gtag('consent', 'update', {analytics_storage: 'denied'}); location.reload(); }
+    };
+    document.getElementById('consent-open').onclick = function () { box.hidden = false; document.getElementById('consent-yes').focus(); };
+  })();
+</script>
 
 <script>
   // the hero's sheet calculates once: #BUSY!, then QAOA's answer, as Excel shows it
