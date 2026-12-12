@@ -48,7 +48,7 @@ Node.js (<a href="webassembly.html">WebAssembly</a>).</p>
 <p><strong><a href="https://github.com/quantag/cpu-qpu/releases/latest/download/qnative-excel.zip" target="_blank" rel="noopener">Download QNative for Excel (qnative-excel.zip)</a></strong></p>
 <p>The latest release's add-in, for 64-bit Excel on Windows (Excel 2010 or newer; Microsoft 365 is 64-bit by
 default). The zip holds <code>qnative.xll</code> (the add-in), <code>QNative-demo.xlsx</code> (the demo workbook), <code>README.md</code> and
-<code>config.example.json</code>. Earlier versions are on the <a href="https://github.com/quantag/cpu-qpu/releases" target="_blank" rel="noopener">releases page</a>, and
+<code>config.example.json</code>; after v1.7.0 also <code>QNative-usecases.xlsx</code> (<a href="#the-use-case-workbook">The use-case workbook</a>). Earlier versions are on the <a href="https://github.com/quantag/cpu-qpu/releases" target="_blank" rel="noopener">releases page</a>, and
 you can also build the add-in yourself (<a href="#build-it">Build it</a>).</p>
 <ol>
 <li>Unzip it into a folder of your own, such as <code>C:\Users\you\QNative-Excel</code>.</li>
@@ -125,6 +125,73 @@ quantum time. <a href="#configuration">Configuration</a> has the details, and ho
 </tr>
 </tbody>
 </table></div>
+<h2 id="the-use-case-workbook">The use-case workbook</h2>
+<p><code>QNative-usecases.xlsx</code> answers six business questions with <code>QAOA</code>. It comes with the add-in in releases after
+v1.7.0, and it is in the repository, in <code>examples/excel</code>: <a href="https://github.com/quantag/cpu-qpu/raw/main/examples/excel/QNative-usecases.xlsx" target="_blank" rel="noopener">download QNative-usecases.xlsx</a>.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>sheet</th>
+<th>the question</th>
+<th>bits</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Portfolio</td>
+<td>finance: which three of eight assets to hold, from two years of monthly returns</td>
+<td>8</td>
+</tr>
+<tr>
+<td>Route</td>
+<td>logistics: the shortest round from a depot through four stops, drawn as a chart</td>
+<td>16</td>
+</tr>
+<tr>
+<td>Loading</td>
+<td>logistics: ten consignments on two vans, the loads as equal as they can be</td>
+<td>10</td>
+</tr>
+<tr>
+<td>Depots</td>
+<td>supply chain: which depot sites to open, so that every customer area has one, at the lowest cost</td>
+<td>8</td>
+</tr>
+<tr>
+<td>Timetable</td>
+<td>planning: ten courses on two days, so that few people have two courses on one day</td>
+<td>10</td>
+</tr>
+<tr>
+<td>Power</td>
+<td>energy: which units to run to meet the demand at the lowest cost</td>
+<td>10</td>
+</tr>
+<tr>
+<td>Recipes</td>
+<td>how wishes become rows of a cost table: "exactly k of these", "at least one of two", "close to a target"</td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<p>A sheet reads from left to right:</p>
+<ol>
+<li><strong>The data</strong> in yellow cells, and the settings of <code>QAOA</code>: backend, layers, shots. The data are samples,
+   invented for the workbook; type your own over them.</li>
+<li><strong>The decision</strong>: the bits <code>QAOA</code> gives, and what they mean: the assets held with the portfolio's return and
+   volatility, the round with its length, the two loads.</li>
+<li><strong>The cost table</strong>: rows of bit <code>i</code>, bit <code>j</code> and cost <code>w</code>, which ordinary formulas compute from the data, with
+   a note on each row. This is the range the <code>QAOA</code> formula takes.</li>
+<li><strong>Every choice with its cost</strong>, by ordinary formulas (on Route: every order of the stops). From it the sheet
+   says whether <code>QAOA</code> found the best choice.</li>
+</ol>
+<p>Change a number and the cost table, the decision and the check follow. A penalty cell holds a formula that sets
+it from the data; a number typed over it replaces that.</p>
+<p>The sheets show how a question becomes a cost that a quantum computer can work on. They do not show an advantage:
+problems of this size are solved faster, and with certainty, by trying every choice, which is what part 4 does.
+With the sample data <code>QAOA</code> finds the best choice on every sheet. On 25 other sets of data (other returns asked
+for, places, weights, costs, bookings and demands) it found the best choice for 23; for the other two, 2 and 5 of
+the 1024 choices were better than its own. The Route sheet has 16 bits and takes some seconds at every change.</p>
 <h2 id="the-functions">The functions</h2>
 <p>Each function has a page of its own, with its arguments, its defaults and its call on every platform:
 <a href="../functions/overview.html">QNative functions</a>.</p>
@@ -297,7 +364,7 @@ shots that gave them; and the mean cost of all shots.</p>
 and comes as often.</p>
 <p><strong>A constraint goes into the cost as a penalty.</strong> "Exactly three of the assets" is <code>P (x0 + x1 + … − 3)²</code>, written
 out as rows: <code>P (1 − 2·3)</code> for each bit and <code>2P</code> for each pair. The Portfolio sheet of the demo workbook is this
-example.</p>
+example, and the Recipes sheet of <a href="#the-use-case-workbook">the use-case workbook</a> lists the rows of other wishes.</p>
 <p><strong>How it runs.</strong> The circuit has <code>layers</code> layers (3 when left out, up to 32), with two angles each. The angles are
 found on this computer, by simulating the circuit. Then the backend prepares the trained circuit and measures it
 <code>shots</code> times (1000 when left out). On <code>ibm</code> and <code>qdmi</code> a call is therefore one job. With <code>iterations</code>, the backend
@@ -364,6 +431,7 @@ as <code>qnative.xll</code></strong>. It is not looked for beside the workbook: 
     config.json              your settings: here
     config.example.json      a template
     QNative-demo.xlsx        workbooks can be anywhere
+    QNative-usecases.xlsx
 </code></pre>
 <p>To keep the file somewhere else, set the environment variable <code>QARM_CONFIG</code> to its full path (Windows: Settings &gt;
 System &gt; About &gt; Advanced system settings &gt; Environment Variables) and start Excel after setting it. When
@@ -546,7 +614,7 @@ cmake --build build/excel --config Release          # build\excel\Release\qnativ
 <p>On Windows with Visual Studio this gives the 64-bit add-in. libqarm is linked in statically, with the C runtime and
 without OpenMP, so the file needs only DLLs that are part of Windows: <code>kernel32</code>, <code>user32</code> and <code>winhttp</code>. Excel's C API
 is declared in <code>bindings/excel/excel_capi.h</code>, so the Excel XLL SDK is not needed. <code>make_demo.py</code> writes the demo
-workbook (it needs openpyxl).</p>
+workbook and <code>make_usecases.py</code> the use-case workbook (they need openpyxl).</p>
 <div class="table"><table>
 <thead>
 <tr>
@@ -575,13 +643,17 @@ workbook (it needs openpyxl).</p>
 <td><code>make_demo.py</code></td>
 <td>writes <code>QNative-demo.xlsx</code></td>
 </tr>
+<tr>
+<td><code>make_usecases.py</code></td>
+<td>writes <code>examples/excel/QNative-usecases.xlsx</code></td>
+</tr>
 </tbody>
 </table></div></article>
     <nav class="pager"><a class="prev" href="../runtimes/libqarm.html"><span class="lbl">Previous</span>libqarm: the native runtime</a><a class="next" href="../runtimes/postgres.html"><span class="lbl">Next</span>PostgreSQL extension</a></nav>
     <footer>Copyright 2026 Quantag IT Solutions GmbH · Apache License 2.0 ·
       <a href="https://github.com/quantag/cpu-qpu/blob/main/docs/site/runtimes/excel.md" target="_blank" rel="noopener">Source of this page</a></footer>
   </main>
-  <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li><a href="#download-and-install">Download and install</a></li><li><a href="#quick-start-ibm-quantum-from-excel">Quick start: IBM Quantum from Excel</a></li><li><a href="#the-demo-workbook">The demo workbook</a></li><li><a href="#the-functions">The functions</a></li><li><a href="#writing-circuits-and-hamiltonians">Writing circuits and Hamiltonians</a></li><li><a href="#optimization-with-qaoa">Optimization with QAOA</a></li><li><a href="#configuration">Configuration</a></li><li class="h3"><a href="#1-the-backend-in-each-cell">1. The backend: in each cell</a></li><li class="h3"><a href="#2-the-configuration-file-beside-the-add-in">2. The configuration file: beside the add-in</a></li><li class="h3"><a href="#3-what-goes-in-the-file">3. What goes in the file</a></li><li class="h3"><a href="#keep-the-api-key-safe">Keep the API key safe</a></li><li class="h3"><a href="#before-you-use-a-quantum-computer-from-a-worksheet">Before you use a quantum computer from a worksheet</a></li><li><a href="#how-it-works">How it works</a></li><li class="h3"><a href="#excel-loads-the-add-in">Excel loads the add-in</a></li><li class="h3"><a href="#a-formula-calls-the-add-in">A formula calls the add-in</a></li><li class="h3"><a href="#cells-become-a-circuit">Cells become a circuit</a></li><li class="h3"><a href="#libqarm-runs-it">libqarm runs it</a></li><li class="h3"><a href="#the-result-goes-back">The result goes back</a></li><li class="h3"><a href="#the-other-functions">The other functions</a></li><li class="h3"><a href="#what-it-is-and-what-it-is-not">What it is, and what it is not</a></li><li><a href="#build-it">Build it</a></li></ul></nav>
+  <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li><a href="#download-and-install">Download and install</a></li><li><a href="#quick-start-ibm-quantum-from-excel">Quick start: IBM Quantum from Excel</a></li><li><a href="#the-demo-workbook">The demo workbook</a></li><li><a href="#the-use-case-workbook">The use-case workbook</a></li><li><a href="#the-functions">The functions</a></li><li><a href="#writing-circuits-and-hamiltonians">Writing circuits and Hamiltonians</a></li><li><a href="#optimization-with-qaoa">Optimization with QAOA</a></li><li><a href="#configuration">Configuration</a></li><li class="h3"><a href="#1-the-backend-in-each-cell">1. The backend: in each cell</a></li><li class="h3"><a href="#2-the-configuration-file-beside-the-add-in">2. The configuration file: beside the add-in</a></li><li class="h3"><a href="#3-what-goes-in-the-file">3. What goes in the file</a></li><li class="h3"><a href="#keep-the-api-key-safe">Keep the API key safe</a></li><li class="h3"><a href="#before-you-use-a-quantum-computer-from-a-worksheet">Before you use a quantum computer from a worksheet</a></li><li><a href="#how-it-works">How it works</a></li><li class="h3"><a href="#excel-loads-the-add-in">Excel loads the add-in</a></li><li class="h3"><a href="#a-formula-calls-the-add-in">A formula calls the add-in</a></li><li class="h3"><a href="#cells-become-a-circuit">Cells become a circuit</a></li><li class="h3"><a href="#libqarm-runs-it">libqarm runs it</a></li><li class="h3"><a href="#the-result-goes-back">The result goes back</a></li><li class="h3"><a href="#the-other-functions">The other functions</a></li><li class="h3"><a href="#what-it-is-and-what-it-is-not">What it is, and what it is not</a></li><li><a href="#build-it">Build it</a></li></ul></nav>
 </div>
 <script>window.QDOCS_ROOT = "../";</script>
 <script src="../assets/search-index.js"></script>

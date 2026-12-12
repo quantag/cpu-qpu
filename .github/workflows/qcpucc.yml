@@ -24,6 +24,8 @@ jobs:
         run: |
           sudo apt-get update -q && sudo apt-get install -y -q clang llvm cmake libcurl4-openssl-dev
           if [ "$(uname -m)" = x86_64 ]; then sudo apt-get install -y -q gcc-aarch64-linux-gnu libc6-dev-arm64-cross qemu-user; fi
+          # LibreOffice calculates the use-case workbook's ordinary formulas (test_excel_usecases, part 3)
+          if [ "$(uname -m)" = x86_64 ]; then sudo apt-get install -y -q --no-install-recommends libreoffice-calc || echo "no LibreOffice: test_excel_usecases skips its part 3"; fi
           # PostgreSQL's server headers, for the version that is installed (test_postgres)
           v=$(ls /usr/lib/postgresql 2>/dev/null | sort -n | tail -1)
           if [ -n "$v" ]; then sudo apt-get install -y -q postgresql-server-dev-$v; else sudo apt-get install -y -q postgresql postgresql-server-dev-all; fi \
@@ -104,6 +106,8 @@ jobs:
         run: python -m tests.test_libqarm_shared
       - name: test_excel_xll (the Excel add-in under a stand-in for Excel; its demo workbook's formulas)
         run: python -m tests.test_excel_xll
+      - name: test_excel_usecases (the use-case workbook; QAOA finds the best choice on each sheet's cost table)
+        run: python -m tests.test_excel_usecases
       - name: test_postgres (the PostgreSQL extension on a real server; the same numbers as the Excel add-in)
         if: runner.os == 'Linux'
         run: QNATIVE_PG_INSTALL=1 python -m tests.test_postgres

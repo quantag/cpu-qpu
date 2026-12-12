@@ -40,7 +40,7 @@ Node.js ([WebAssembly](webassembly.md)).
 
 The latest release's add-in, for 64-bit Excel on Windows (Excel 2010 or newer; Microsoft 365 is 64-bit by
 default). The zip holds `qnative.xll` (the add-in), `QNative-demo.xlsx` (the demo workbook), `README.md` and
-`config.example.json`. Earlier versions are on the [releases page](https://github.com/quantag/cpu-qpu/releases), and
+`config.example.json`; after v1.7.0 also `QNative-usecases.xlsx` ([The use-case workbook](#the-use-case-workbook)). Earlier versions are on the [releases page](https://github.com/quantag/cpu-qpu/releases), and
 you can also build the add-in yourself ([Build it](#build-it)).
 
 1. Unzip it into a folder of your own, such as `C:\Users\you\QNative-Excel`.
@@ -96,6 +96,41 @@ quantum time. [Configuration](#configuration) has the details, and how to keep t
 | Molecule | `QENERGY` and `QVQE`: the hydrogen molecule's energy against the angle of its circuit, as a chart, and its minimum, −1.137306 Ha |
 | Dynamics | `QEVOLVE`: four spins after a field is switched on, the magnetization against time, as a chart |
 | Portfolio | `QAOA`: three of six assets, chosen for a high return and a low risk; the cost is a table of rows (from v1.7.0 on) |
+
+## The use-case workbook
+
+`QNative-usecases.xlsx` answers six business questions with `QAOA`. It comes with the add-in in releases after
+v1.7.0, and it is in the repository, in `examples/excel`: [download QNative-usecases.xlsx](https://github.com/quantag/cpu-qpu/raw/main/examples/excel/QNative-usecases.xlsx).
+
+| sheet | the question | bits |
+| --- | --- | --- |
+| Portfolio | finance: which three of eight assets to hold, from two years of monthly returns | 8 |
+| Route | logistics: the shortest round from a depot through four stops, drawn as a chart | 16 |
+| Loading | logistics: ten consignments on two vans, the loads as equal as they can be | 10 |
+| Depots | supply chain: which depot sites to open, so that every customer area has one, at the lowest cost | 8 |
+| Timetable | planning: ten courses on two days, so that few people have two courses on one day | 10 |
+| Power | energy: which units to run to meet the demand at the lowest cost | 10 |
+| Recipes | how wishes become rows of a cost table: "exactly k of these", "at least one of two", "close to a target" | |
+
+A sheet reads from left to right:
+
+1. **The data** in yellow cells, and the settings of `QAOA`: backend, layers, shots. The data are samples,
+   invented for the workbook; type your own over them.
+2. **The decision**: the bits `QAOA` gives, and what they mean: the assets held with the portfolio's return and
+   volatility, the round with its length, the two loads.
+3. **The cost table**: rows of bit `i`, bit `j` and cost `w`, which ordinary formulas compute from the data, with
+   a note on each row. This is the range the `QAOA` formula takes.
+4. **Every choice with its cost**, by ordinary formulas (on Route: every order of the stops). From it the sheet
+   says whether `QAOA` found the best choice.
+
+Change a number and the cost table, the decision and the check follow. A penalty cell holds a formula that sets
+it from the data; a number typed over it replaces that.
+
+The sheets show how a question becomes a cost that a quantum computer can work on. They do not show an advantage:
+problems of this size are solved faster, and with certainty, by trying every choice, which is what part 4 does.
+With the sample data `QAOA` finds the best choice on every sheet. On 25 other sets of data (other returns asked
+for, places, weights, costs, bookings and demands) it found the best choice for 23; for the other two, 2 and 5 of
+the 1024 choices were better than its own. The Route sheet has 16 bits and takes some seconds at every change.
 
 ## The functions
 
@@ -203,7 +238,7 @@ and comes as often.
 
 **A constraint goes into the cost as a penalty.** "Exactly three of the assets" is `P (x0 + x1 + … − 3)²`, written
 out as rows: `P (1 − 2·3)` for each bit and `2P` for each pair. The Portfolio sheet of the demo workbook is this
-example.
+example, and the Recipes sheet of [the use-case workbook](#the-use-case-workbook) lists the rows of other wishes.
 
 **How it runs.** The circuit has `layers` layers (3 when left out, up to 32), with two angles each. The angles are
 found on this computer, by simulating the circuit. Then the backend prepares the trained circuit and measures it
@@ -261,6 +296,7 @@ C:\Users\you\QNative-Excel\
     config.json              your settings: here
     config.example.json      a template
     QNative-demo.xlsx        workbooks can be anywhere
+    QNative-usecases.xlsx
 ```
 
 To keep the file somewhere else, set the environment variable `QARM_CONFIG` to its full path (Windows: Settings >
@@ -424,7 +460,7 @@ cmake --build build/excel --config Release          # build\excel\Release\qnativ
 On Windows with Visual Studio this gives the 64-bit add-in. libqarm is linked in statically, with the C runtime and
 without OpenMP, so the file needs only DLLs that are part of Windows: `kernel32`, `user32` and `winhttp`. Excel's C API
 is declared in `bindings/excel/excel_capi.h`, so the Excel XLL SDK is not needed. `make_demo.py` writes the demo
-workbook (it needs openpyxl).
+workbook and `make_usecases.py` the use-case workbook (they need openpyxl).
 
 | file in `bindings/excel` | |
 | --- | --- |
@@ -433,3 +469,4 @@ workbook (it needs openpyxl).
 | `excel_capi.h` | the part of Excel's C API an XLL of functions needs |
 | `mock_excel.c` | a stand-in for Excel, for the tests |
 | `make_demo.py` | writes `QNative-demo.xlsx` |
+| `make_usecases.py` | writes `examples/excel/QNative-usecases.xlsx` |

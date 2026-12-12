@@ -102,6 +102,8 @@ In a table of three columns, a term of one variable can be written with the vari
 −3·x0, the same as `0`, `-3` and an empty cell. Rows of headings above the first term are skipped.
 [Optimization with QAOA](../runtimes/excel.md#optimization-with-qaoa) on the Excel page has more: a constraint as
 a penalty, and the Portfolio sheet of the demo workbook.
+[The use-case workbook](../runtimes/excel.md#the-use-case-workbook) answers six questions this way: a portfolio, a
+delivery round, the loads of two vans, depot sites, a timetable and power units.
 
 ### PostgreSQL
 

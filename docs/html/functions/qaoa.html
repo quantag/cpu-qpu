@@ -166,7 +166,9 @@ i and j gives the cost three rows, <code>i j 2; i -1; j -1</code>, so the cost o
 <p>In a table of three columns, a term of one variable can be written with the variable twice: <code>0</code>, <code>0</code>, <code>-3</code> is
 −3·x0, the same as <code>0</code>, <code>-3</code> and an empty cell. Rows of headings above the first term are skipped.
 <a href="../runtimes/excel.html#optimization-with-qaoa">Optimization with QAOA</a> on the Excel page has more: a constraint as
-a penalty, and the Portfolio sheet of the demo workbook.</p>
+a penalty, and the Portfolio sheet of the demo workbook.
+<a href="../runtimes/excel.html#the-use-case-workbook">The use-case workbook</a> answers six questions this way: a portfolio, a
+delivery round, the loads of two vans, depot sites, a timetable and power units.</p>
 <h3 id="postgresql">PostgreSQL</h3>
 <pre><code class="language-sql">SELECT * FROM qaoa('0 1 2; 1 2 2; 2 3 2; 3 0 2; 0 2 2;  0 -3; 1 -2; 2 -3; 3 -2');
 --  bits | cost | share |        mean         | ones
