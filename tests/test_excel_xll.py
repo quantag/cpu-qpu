@@ -338,19 +338,23 @@ def main():
         print(f"6) {len(cases)} calls that cannot run say why as text (#QNATIVE! ...): gates, operands, shots, backends, "
               "ibm without its settings, mismatched tables")
 
-        # 6a. built for a release: the same build with -DQNATIVE_RELEASE; the add-in is rebuilt in its place
-        p = subprocess.run(["cmake", "-S", EXCEL, "-B", b, "-DQNATIVE_RELEASE=v9.8.7"], capture_output=True, text=True)
+        # 6a. built for a release: a build of its own with -DQNATIVE_RELEASE, as packaging/build_windows.py builds it
+        b2 = os.path.join(d, "release")
+        p = subprocess.run(["cmake", "-S", EXCEL, "-B", b2, "-DCMAKE_BUILD_TYPE=Release", "-DQNATIVE_RELEASE=v9.8.7"],
+                           capture_output=True, text=True)
         assert p.returncode == 0, p.stdout[-3000:] + p.stderr[-3000:]
-        p = subprocess.run(["cmake", "--build", b, "--config", "Release", "--target", "qnative_xll"], capture_output=True, text=True)
+        p = subprocess.run(["cmake", "--build", b2, "--config", "Release", "--target", "qnative_xll"], capture_output=True, text=True)
         assert p.returncode == 0, p.stdout[-3000:] + p.stderr[-3000:]
-        x.call("QNATIVE")
-        released = x.run()[0]
+        xll2 = find(b2, "qnative.xll")
+        r = Excel(mock, xll2, {"QARM_CONFIG": ""})
+        r.call("QNATIVE")
+        released = r.run()[0]
         assert released == info.replace(" (libqarm ", ", release 9.8.7 (libqarm ", 1), (released, info)
-        assert 'xlAddInManagerInfo12 = "QNative 9.8.7: quantum functions (Quantag)"' in x.out, x.out
+        assert 'xlAddInManagerInfo12 = "QNative 9.8.7: quantum functions (Quantag)"' in r.out, r.out
         what = ""
         if WIN:
             import lief
-            v = lief.parse(xll).resources_manager.version[0]
+            v = lief.parse(xll2).resources_manager.version[0]
             fixed = v.file_info
             assert (fixed.file_version_ms, fixed.file_version_ls) == (9 << 16 | 8, 7 << 16), fixed
             strings = {e.key: e.value for t in v.string_file_info.children for e in t.entries}
