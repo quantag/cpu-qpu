@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: Apache-2.0
+     Copyright 2026 Quantag IT Solutions GmbH
+
+     QNative for Excel on the web: the add-in's page. Excel keeps it loaded as the shared runtime of the custom
+     functions (functions.js) and shows it as the task pane: what is loaded, a demo sheet, and the functions with an
+     example of each to insert. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>QNative</title>
+  <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
+  <script src="functions.js"></script>
+  <style>
+    :root { color-scheme: light dark; --fg: #1f1f1f; --muted: #5f6368; --line: #d9d9d9; --accent: #1b4f9c; --bg: #fff; --code: #f3f4f6; }
+    @media (prefers-color-scheme: dark) { :root { --fg: #e8eaed; --muted: #a0a4a8; --line: #3c4043; --accent: #8ab4f8; --bg: #202124; --code: #2d2f31; } }
+    body { font: 13px/1.45 "Segoe UI", system-ui, -apple-system, sans-serif; color: var(--fg); background: var(--bg); margin: 0; padding: 14px 14px 24px; }
+    h1 { font-size: 17px; margin: 0 0 2px; }
+    h2 { font-size: 13px; margin: 18px 0 6px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+    p { margin: 6px 0; }
+    .status { font-size: 12px; color: var(--muted); min-height: 1.4em; word-break: break-word; }
+    .status.bad { color: #c5221f; }
+    button { font: inherit; border: 1px solid var(--accent); background: var(--accent); color: #fff; border-radius: 4px; padding: 6px 12px; cursor: pointer; }
+    button.small { background: transparent; color: var(--accent); padding: 2px 8px; font-size: 12px; }
+    button:disabled { opacity: .5; cursor: default; }
+    .fn { border-top: 1px solid var(--line); padding: 8px 0; }
+    .fn b { font-family: Consolas, "SF Mono", monospace; }
+    .fn .help { color: var(--muted); font-size: 12px; margin: 2px 0 4px; }
+    code { font-family: Consolas, "SF Mono", monospace; font-size: 12px; background: var(--code); padding: 1px 4px; border-radius: 3px; word-break: break-all; }
+    .row { display: flex; gap: 6px; align-items: center; justify-content: space-between; }
+    a { color: var(--accent); }
+    .foot { margin-top: 18px; font-size: 12px; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <h1>QNative</h1>
+  <div class="status" id="status">Loading libqarm...</div>
+
+  <h2>Try it</h2>
+  <p>A new sheet with a Bell pair, random numbers, a molecule's lowest energy (VQE), a graph cut (QAOA) and a spin
+     in a field, each one formula.</p>
+  <button id="demo" disabled>Add a demo sheet</button>
+  <div class="status" id="demoStatus"></div>
+
+  <h2>Functions</h2>
+  <p>Type them with the prefix <code>QNATIVE.</code>, as in <code>=QNATIVE.QCOUNTS("h 0; cx 0 1", 1000)</code>. Every
+     calculation runs on this computer, in the browser: nothing is sent anywhere.</p>
+  <div id="functions"></div>
+
+  <div class="foot">
+    <a href="https://quantag.github.io/cpu-qpu/runtimes/excel.html#excel-on-the-web-and-on-mac" target="_blank" rel="noopener">Documentation</a> ·
+    <a href="https://github.com/quantag/cpu-qpu" target="_blank" rel="noopener">Source</a> ·
+    Quantag IT Solutions GmbH, Apache-2.0
+  </div>
+
+<script>
+"use strict";
+var NS = "QNATIVE.";
+var EXAMPLES = [
+  ["QNATIVE", "what is loaded", 'QNATIVE()'],
+  ["QRAND", "random numbers from 0 to 1", 'QRAND(2, 3)'],
+  ["QCOUNTS", "a circuit run 1000 times: each outcome and its count", 'QCOUNTS("h 0; cx 0 1", 1000)'],
+  ["QENERGY", "the energy of a Hamiltonian in the state an ansatz prepares", 'QENERGY("ZZ 0.5; XI 0.2", "ry 0 p0; cx 0 1", 0.4)'],
+  ["QVQE", "the lowest energy and the parameters that give it", 'QVQE("ZZ 1; XI 0.5; IX 0.5", "ry 0 p0; ry 1 p1; cx 0 1")'],
+  ["QEVOLVE", "an observable at each time, under a Hamiltonian", 'QEVOLVE("X 1", "Z", {0, 0.5, 1, 1.5})'],
+  ["QAOA", "the bits that make a cost small: best bits, cost, share, mean", 'QAOA({0,1,2; 0,0,-1; 1,1,-1})']
+];
+
+function status(id, text, bad) {
+  var e = document.getElementById(id);
+  e.textContent = text;
+  e.className = "status" + (bad ? " bad" : "");
+}
+
+function listFunctions() {
+  var box = document.getElementById("functions");
+  EXAMPLES.forEach(function (x) {
+    var d = document.createElement("div");
+    d.className = "fn";
+    d.innerHTML = '<div class="row"><b></b><button class="small" disabled>Insert</button></div><div class="help"></div><code></code>';
+    d.querySelector("b").textContent = NS + x[0];
+    d.querySelector(".help").textContent = x[1];
+    d.querySelector("code").textContent = "=" + NS + x[2];
+    var b = d.querySelector("button");
+    b.title = "Write this formula into the selected cell";
+    b.onclick = function () { insert("=" + NS + x[2]); };
+    box.appendChild(d);
+  });
+}
+
+function insert(formula) {
+  return Excel.run(function (ctx) {
+    var cell = ctx.workbook.getActiveCell();
+    cell.formulas = [[formula]];
+    return ctx.sync();
+  }).catch(function (e) { status("demoStatus", "Could not write the formula: " + e.message, true); });
+}
+
+// the demo sheet: each block a title, its inputs and one formula
+function demo() {
+  var button = document.getElementById("demo");
+  button.disabled = true;
+  status("demoStatus", "Adding the sheet...");
+  return Excel.run(function (ctx) {
+    var sheets = ctx.workbook.worksheets;
+    sheets.load("items/name");
+    return ctx.sync().then(function () {
+      var names = sheets.items.map(function (s) { return s.name; }), name = "QNative demo", n = 2;
+      while (names.indexOf(name) >= 0) name = "QNative demo " + n++;
+      var s = sheets.add(name);
+      function put(addr, values) { s.getRange(addr).values = values; }
+      function f(addr, formula) { s.getRange(addr).formulas = [[formula]]; }
+      function title(addr, text) { var r = s.getRange(addr); r.values = [[text]]; r.format.font.bold = true; }
+
+      title("A1", "QNative for Excel: quantum computing in cells");
+      f("A2", "=" + NS + "QNATIVE()");
+
+      title("A4", "A Bell pair: two entangled qubits, measured 1000 times");
+      put("A5:B5", [["circuit", "h 0; cx 0 1"]]);
+      put("D5:E5", [["outcome", "count"]]);
+      f("D6", "=" + NS + "QCOUNTS(B5, 1000)");
+
+      title("A9", "Random numbers from 0 to 1");
+      f("A10", "=" + NS + "QRAND(1, 4)");
+
+      title("A12", "The H2 molecule: its lowest energy (VQE)");
+      put("A13:B18", [["Pauli string", "coefficient"], ["II", -1.0524], ["IZ", 0.3979], ["ZI", -0.3979], ["ZZ", -0.0113], ["XX", 0.1809]]);
+      put("D13:D14", [["ansatz"], ["ry 0 p0; x 1; cx 0 1"]]);
+      put("F13:G13", [["electronic energy (Ha)", "angle p0"]]);
+      f("F14", "=" + NS + "QVQE(A14:B18, D14)");
+      put("F16:F17", [["nuclear repulsion (Ha)"], [0.72]]);
+      put("F19", [["total energy (Ha)"]]);
+      f("F20", "=F14+F17");
+
+      title("A22", "QAOA: cut a square of 4 nodes into two sides, cutting the most edges");
+      put("A23:C31", [["i", "j", "w"], [0, 1, 2], [1, 2, 2], [2, 3, 2], [0, 3, 2], [0, 0, -2], [1, 1, -2], [2, 2, -2], [3, 3, -2]]);
+      put("E23:H23", [["best bits", "cost", "share of shots", "mean cost"]]);
+      f("E24", "=" + NS + "QAOA(A24:C31)");
+      put("E26", [["The cost is minus the edges cut: 0101 puts nodes 0 and 2 on one side, and cuts all 4."]]);
+
+      title("A33", "A spin in a field: <Z> at each time under H = X");
+      put("A34:D34", [[0, 0.5, 1, 1.5]]);
+      f("A35", "=" + NS + "QEVOLVE(\"X 1\", \"Z\", A34:D34)");
+
+      s.getRange("A:A").format.columnWidth = 110;
+      s.getRange("B:H").format.columnWidth = 95;
+      s.activate();
+      return ctx.sync();
+    });
+  }).then(function () { status("demoStatus", "Added. Results show #BUSY! for a moment while they run."); },
+          function (e) { status("demoStatus", "Could not add the sheet: " + e.message, true); })
+    .then(function () { button.disabled = false; });
+}
+
+listFunctions();
+var ready = window.QNative.run("QNATIVE", []).then(function (cells) {
+  status("status", String(cells[0][0]), /^#QNATIVE!/.test(String(cells[0][0])));
+}, function (e) { status("status", "libqarm did not load: " + e.message, true); });
+
+if (typeof Office !== "undefined") {
+  Office.onReady(function (info) {
+    if (info && info.host !== Office.HostType.Excel) return;
+    document.getElementById("demo").disabled = false;
+    document.getElementById("demo").onclick = demo;
+    Array.prototype.forEach.call(document.querySelectorAll("#functions button"), function (b) { b.disabled = false; });
+  });
+}
+</script>
+</body>
+</html>

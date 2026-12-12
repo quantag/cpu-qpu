@@ -128,7 +128,7 @@ q.oracle(text).search();                  // QSEARCH on an oracle from tools/qar
 
 | call | returns |
 | --- | --- |
-| `await Library.load([source], { env, onMessage })` | a runtime. `source`: another URL or path of `libqarm.wasm`, or its bytes. `env`: settings at start, such as `{ QARM_SEED: 7 }`. `onMessage(text)`: the runtime's reports (default: the console; `null`: none) |
+| `await Library.load([source], { env, onMessage, host })` | a runtime. `source`: another URL or path of `libqarm.wasm`, or its bytes. `env`: settings at start, such as `{ QARM_SEED: 7 }`. `onMessage(text)`: the runtime's reports (default: the console; `null`: none). `host`: the name `QNATIVE()` gives (default `JavaScript`) |
 | `q.circuit`, `q.dcircuit`, `q.counts` | a circuit's shots (QCIRC), with mid-circuit measurements, resets, conditions and parity (QDCIRC) |
 | `q.vqe(h, ansatz)` | `energies`, `energy`, `gradient`, `sample`, `close` |
 | `q.evolve(h, observable, times, { eps, ... })` | values at each time, with the error bound (QEVOLVE) |

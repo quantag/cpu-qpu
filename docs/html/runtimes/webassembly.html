@@ -159,8 +159,8 @@ q.oracle(text).search();                  // QSEARCH on an oracle from tools/qar
 </thead>
 <tbody>
 <tr>
-<td><code>await Library.load([source], { env, onMessage })</code></td>
-<td>a runtime. <code>source</code>: another URL or path of <code>libqarm.wasm</code>, or its bytes. <code>env</code>: settings at start, such as <code>{ QARM_SEED: 7 }</code>. <code>onMessage(text)</code>: the runtime's reports (default: the console; <code>null</code>: none)</td>
+<td><code>await Library.load([source], { env, onMessage, host })</code></td>
+<td>a runtime. <code>source</code>: another URL or path of <code>libqarm.wasm</code>, or its bytes. <code>env</code>: settings at start, such as <code>{ QARM_SEED: 7 }</code>. <code>onMessage(text)</code>: the runtime's reports (default: the console; <code>null</code>: none). <code>host</code>: the name <code>QNATIVE()</code> gives (default <code>JavaScript</code>)</td>
 </tr>
 <tr>
 <td><code>q.circuit</code>, <code>q.dcircuit</code>, <code>q.counts</code></td>

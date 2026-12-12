@@ -56,7 +56,7 @@ The functions of the Python, C# and Rust bindings.
 
 | Call | Returns |
 | --- | --- |
-| `await Library.load(source?, { env, onMessage })` | a runtime; `env`: settings at start (`QARM_SEED`, `QARM_BACKEND`); `onMessage(text)`: reports (default: the console; `null`: none) |
+| `await Library.load(source?, { env, onMessage, host })` | a runtime; `env`: settings at start (`QARM_SEED`, `QARM_BACKEND`); `onMessage(text)`: reports (default: the console; `null`: none); `host`: the name `QNATIVE()` gives (`JavaScript`) |
 | `q.version`, `q.isa`, `q.backend`, `q.lastMessage` | strings |
 | `q.set(name, value)`, `q.get(name)` | settings: `QARM_BACKEND` (`exact`, `simulator`), `QARM_SEED`, `QARM_QUIET`, ...; `null` restores the start value |
 | `q.circuit(qubits, gates, { shots })` | one BigInt per shot, bit q = qubit q (QCIRC) |

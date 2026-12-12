@@ -119,6 +119,12 @@ QARM_LIB_DIR=build/libqarm cargo run --example demo
 Hamiltonians are ranges or text, and the backend is an argument. `QNative-demo.xlsx` is a demo workbook with
 charts, and `examples/excel/QNative-usecases.xlsx` answers six business questions with `QAOA`. See [excel/README.md](excel/README.md).
 
+## Excel on the web and on Mac: `excel-web/`
+
+An Office add-in with the same functions as custom functions, `=QNATIVE.QCOUNTS("h 0; cx 0 1", 1000)`, running
+libqarm in WebAssembly in the browser: for Excel on the web, on Mac, and on Windows without `qnative.xll`. Install it
+from its `manifest.xml` (Upload My Add-in). See [excel-web/README.md](excel-web/README.md).
+
 ## PostgreSQL: `postgres/`
 
 The extension `qnative` has the same functions in SQL: `SELECT * FROM qcounts('h 0; cx 0 1', 1000)`,

@@ -43,7 +43,8 @@ Quantum API key in <code>config.json</code> beside the add-in (see <a href="#con
 finance or engineering users who want to see what a circuit or a variational algorithm does. Every function runs on
 this computer by default, and only a cell that says <code>ibm</code> or <code>qdmi</code> sends work to a quantum computer.</p>
 <p>The same functions are in SQL too, in the <a href="postgres.html">PostgreSQL extension</a>, and in JavaScript, in browsers and
-Node.js (<a href="webassembly.html">WebAssembly</a>).</p>
+Node.js (<a href="webassembly.html">WebAssembly</a>). Excel on the web and on Mac cannot load <code>qnative.xll</code>; a second add-in
+brings the functions there: <a href="#excel-on-the-web-and-on-mac">Excel on the web and on Mac</a>.</p>
 <h2 id="download-and-install">Download and install</h2>
 <p><strong><a href="https://github.com/quantag/cpu-qpu/releases/latest/download/qnative-excel.zip" target="_blank" rel="noopener">Download QNative for Excel (qnative-excel.zip)</a></strong></p>
 <p>The latest release's add-in, for 64-bit Excel on Windows (Excel 2010 or newer; Microsoft 365 is 64-bit by
@@ -87,6 +88,73 @@ Details</strong> (File version and Product version). Earlier add-ins do not; tel
 </tbody>
 </table></div>
 <p>To replace the add-in, close Excel first: while Excel runs, <code>qnative.xll</code> is in use and cannot be overwritten.</p>
+<h2 id="excel-on-the-web-and-on-mac">Excel on the web and on Mac</h2>
+<p><code>qnative.xll</code> is native Windows code, and Excel on the web and Excel on Mac load no native add-ins. For them there is
+<strong>QNative for Excel on the web</strong>, an Office add-in with the same functions, running libqarm compiled to WebAssembly
+inside Excel's browser page. Nothing is installed on the computer and nothing is sent anywhere: the calculations run
+in the browser.</p>
+<p><strong><a href="https://quantag.github.io/cpu-qpu/excel-web/manifest.xml" target="_blank" rel="noopener">manifest.xml</a></strong> is the whole add-in for Excel: it
+tells Excel where the add-in's files are, on this site.</p>
+<ol>
+<li>Download <code>manifest.xml</code> (right-click the link, <strong>Save link as</strong>).</li>
+<li>In Excel on the web, open a workbook and go to <strong>Home &gt; Add-ins &gt; More Add-ins</strong> (in some versions <strong>Advanced...</strong>)
+   <strong>&gt; My Add-ins &gt; Upload My Add-in</strong>, and choose <code>manifest.xml</code>.</li>
+<li>The Home tab gets a <strong>QNative</strong> button. Its task pane says what is loaded, adds a demo sheet (a Bell pair, random
+   numbers, H2's lowest energy, a graph cut with QAOA, a spin in a field), and lists the functions with an example
+   of each to insert.</li>
+<li>Or type a formula: <code>=QNATIVE.QCOUNTS("h 0; cx 0 1", 1000)</code>.</li>
+</ol>
+<p>On a Mac, copy <code>manifest.xml</code> into <code>~/Library/Containers/com.microsoft.Excel/Data/Documents/wef</code> and open Excel
+again; the add-in is then under <strong>Home &gt; Add-ins</strong>. An organization can give it to everyone from the Microsoft 365
+admin center (<strong>Settings &gt; Integrated apps &gt; Upload custom apps</strong>).</p>
+<p><strong>What is the same, and what is not.</strong></p>
+<div class="table"><table>
+<thead>
+<tr>
+<th></th>
+<th><code>qnative.xll</code></th>
+<th>QNative for Excel on the web</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Excel</td>
+<td>64-bit Excel on Windows</td>
+<td>Excel on the web, on Mac, and on Windows with Microsoft 365</td>
+</tr>
+<tr>
+<td>a formula</td>
+<td><code>=QCOUNTS("h 0; cx 0 1", 1000)</code></td>
+<td><code>=QNATIVE.QCOUNTS("h 0; cx 0 1", 1000)</code>: Excel puts an add-in's functions after its name</td>
+</tr>
+<tr>
+<td>functions, arguments, results, messages</td>
+<td></td>
+<td>the same: both are adapters of the same core</td>
+</tr>
+<tr>
+<td>backends</td>
+<td><code>exact</code>, <code>simulator</code>, <code>ibm</code>, <code>qdmi</code></td>
+<td><code>exact</code>, <code>simulator</code>; a cell that says <code>ibm</code> or <code>qdmi</code> shows the reason it cannot</td>
+</tr>
+<tr>
+<td>while it calculates</td>
+<td>Excel waits</td>
+<td>the cell shows <code>#BUSY!</code>, and Excel goes on</td>
+</tr>
+<tr>
+<td><code>=QNATIVE()</code></td>
+<td><code>QNative for Excel 1.1, release ...</code></td>
+<td><code>QNative for Excel (JavaScript) 1.1 (...</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>The manifest names <code>qnative.xll</code> as the equivalent add-in on Windows. Where <code>qnative.xll</code> is installed, Excel on
+Windows uses it, with every backend. Microsoft documents that a workbook written with the XLL's functions, opened and
+saved where both add-ins are installed, is then stored so that it also works with the web add-in on the web and on Mac.</p>
+<p>The add-in's source is <code>bindings/excel-web</code> (<a href="https://github.com/quantag/cpu-qpu/tree/main/bindings/excel-web" target="_blank" rel="noopener">README</a>).
+Its files are served from <code>https://quantag.github.io/cpu-qpu/excel-web/</code>; to serve them from a site of your own,
+copy that folder and change the address in <code>manifest.xml</code>.</p>
 <h2 id="quick-start-ibm-quantum-from-excel">Quick start: IBM Quantum from Excel</h2>
 <ol>
 <li><strong>Install the add-in</strong> as in <a href="#download-and-install">Download and install</a>, and keep the folder where
@@ -681,7 +749,7 @@ workbook and <code>make_usecases.py</code> the use-case workbook (they need open
     <footer>Copyright 2026 Quantag IT Solutions GmbH · Apache License 2.0 ·
       <a href="https://github.com/quantag/cpu-qpu/blob/main/docs/site/runtimes/excel.md" target="_blank" rel="noopener">Source of this page</a></footer>
   </main>
-  <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li><a href="#download-and-install">Download and install</a></li><li><a href="#quick-start-ibm-quantum-from-excel">Quick start: IBM Quantum from Excel</a></li><li><a href="#the-demo-workbook">The demo workbook</a></li><li><a href="#the-use-case-workbook">The use-case workbook</a></li><li><a href="#the-functions">The functions</a></li><li><a href="#writing-circuits-and-hamiltonians">Writing circuits and Hamiltonians</a></li><li><a href="#optimization-with-qaoa">Optimization with QAOA</a></li><li><a href="#configuration">Configuration</a></li><li class="h3"><a href="#1-the-backend-in-each-cell">1. The backend: in each cell</a></li><li class="h3"><a href="#2-the-configuration-file-beside-the-add-in">2. The configuration file: beside the add-in</a></li><li class="h3"><a href="#3-what-goes-in-the-file">3. What goes in the file</a></li><li class="h3"><a href="#keep-the-api-key-safe">Keep the API key safe</a></li><li class="h3"><a href="#before-you-use-a-quantum-computer-from-a-worksheet">Before you use a quantum computer from a worksheet</a></li><li><a href="#how-it-works">How it works</a></li><li class="h3"><a href="#excel-loads-the-add-in">Excel loads the add-in</a></li><li class="h3"><a href="#a-formula-calls-the-add-in">A formula calls the add-in</a></li><li class="h3"><a href="#cells-become-a-circuit">Cells become a circuit</a></li><li class="h3"><a href="#libqarm-runs-it">libqarm runs it</a></li><li class="h3"><a href="#the-result-goes-back">The result goes back</a></li><li class="h3"><a href="#the-other-functions">The other functions</a></li><li class="h3"><a href="#what-it-is-and-what-it-is-not">What it is, and what it is not</a></li><li><a href="#build-it">Build it</a></li></ul></nav>
+  <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li><a href="#download-and-install">Download and install</a></li><li><a href="#excel-on-the-web-and-on-mac">Excel on the web and on Mac</a></li><li><a href="#quick-start-ibm-quantum-from-excel">Quick start: IBM Quantum from Excel</a></li><li><a href="#the-demo-workbook">The demo workbook</a></li><li><a href="#the-use-case-workbook">The use-case workbook</a></li><li><a href="#the-functions">The functions</a></li><li><a href="#writing-circuits-and-hamiltonians">Writing circuits and Hamiltonians</a></li><li><a href="#optimization-with-qaoa">Optimization with QAOA</a></li><li><a href="#configuration">Configuration</a></li><li class="h3"><a href="#1-the-backend-in-each-cell">1. The backend: in each cell</a></li><li class="h3"><a href="#2-the-configuration-file-beside-the-add-in">2. The configuration file: beside the add-in</a></li><li class="h3"><a href="#3-what-goes-in-the-file">3. What goes in the file</a></li><li class="h3"><a href="#keep-the-api-key-safe">Keep the API key safe</a></li><li class="h3"><a href="#before-you-use-a-quantum-computer-from-a-worksheet">Before you use a quantum computer from a worksheet</a></li><li><a href="#how-it-works">How it works</a></li><li class="h3"><a href="#excel-loads-the-add-in">Excel loads the add-in</a></li><li class="h3"><a href="#a-formula-calls-the-add-in">A formula calls the add-in</a></li><li class="h3"><a href="#cells-become-a-circuit">Cells become a circuit</a></li><li class="h3"><a href="#libqarm-runs-it">libqarm runs it</a></li><li class="h3"><a href="#the-result-goes-back">The result goes back</a></li><li class="h3"><a href="#the-other-functions">The other functions</a></li><li class="h3"><a href="#what-it-is-and-what-it-is-not">What it is, and what it is not</a></li><li><a href="#build-it">Build it</a></li></ul></nav>
 </div>
 <script>window.QDOCS_ROOT = "../";</script>
 <script src="../assets/search-index.js"></script>

@@ -32,7 +32,8 @@ finance or engineering users who want to see what a circuit or a variational alg
 this computer by default, and only a cell that says `ibm` or `qdmi` sends work to a quantum computer.
 
 The same functions are in SQL too, in the [PostgreSQL extension](postgres.md), and in JavaScript, in browsers and
-Node.js ([WebAssembly](webassembly.md)).
+Node.js ([WebAssembly](webassembly.md)). Excel on the web and on Mac cannot load `qnative.xll`; a second add-in
+brings the functions there: [Excel on the web and on Mac](#excel-on-the-web-and-on-mac).
 
 ## Download and install
 
@@ -65,6 +66,47 @@ Details** (File version and Product version). Earlier add-ins do not; tell them 
 | `#NAME?` in the cell | the add-in is not loaded |
 
 To replace the add-in, close Excel first: while Excel runs, `qnative.xll` is in use and cannot be overwritten.
+
+## Excel on the web and on Mac
+
+`qnative.xll` is native Windows code, and Excel on the web and Excel on Mac load no native add-ins. For them there is
+**QNative for Excel on the web**, an Office add-in with the same functions, running libqarm compiled to WebAssembly
+inside Excel's browser page. Nothing is installed on the computer and nothing is sent anywhere: the calculations run
+in the browser.
+
+**[manifest.xml](https://quantag.github.io/cpu-qpu/excel-web/manifest.xml)** is the whole add-in for Excel: it
+tells Excel where the add-in's files are, on this site.
+
+1. Download `manifest.xml` (right-click the link, **Save link as**).
+2. In Excel on the web, open a workbook and go to **Home > Add-ins > More Add-ins** (in some versions **Advanced...**)
+   **> My Add-ins > Upload My Add-in**, and choose `manifest.xml`.
+3. The Home tab gets a **QNative** button. Its task pane says what is loaded, adds a demo sheet (a Bell pair, random
+   numbers, H2's lowest energy, a graph cut with QAOA, a spin in a field), and lists the functions with an example
+   of each to insert.
+4. Or type a formula: `=QNATIVE.QCOUNTS("h 0; cx 0 1", 1000)`.
+
+On a Mac, copy `manifest.xml` into `~/Library/Containers/com.microsoft.Excel/Data/Documents/wef` and open Excel
+again; the add-in is then under **Home > Add-ins**. An organization can give it to everyone from the Microsoft 365
+admin center (**Settings > Integrated apps > Upload custom apps**).
+
+**What is the same, and what is not.**
+
+| | `qnative.xll` | QNative for Excel on the web |
+| --- | --- | --- |
+| Excel | 64-bit Excel on Windows | Excel on the web, on Mac, and on Windows with Microsoft 365 |
+| a formula | `=QCOUNTS("h 0; cx 0 1", 1000)` | `=QNATIVE.QCOUNTS("h 0; cx 0 1", 1000)`: Excel puts an add-in's functions after its name |
+| functions, arguments, results, messages | | the same: both are adapters of the same core |
+| backends | `exact`, `simulator`, `ibm`, `qdmi` | `exact`, `simulator`; a cell that says `ibm` or `qdmi` shows the reason it cannot |
+| while it calculates | Excel waits | the cell shows `#BUSY!`, and Excel goes on |
+| `=QNATIVE()` | `QNative for Excel 1.1, release ...` | `QNative for Excel (JavaScript) 1.1 (...` |
+
+The manifest names `qnative.xll` as the equivalent add-in on Windows. Where `qnative.xll` is installed, Excel on
+Windows uses it, with every backend. Microsoft documents that a workbook written with the XLL's functions, opened and
+saved where both add-ins are installed, is then stored so that it also works with the web add-in on the web and on Mac.
+
+The add-in's source is `bindings/excel-web` ([README](https://github.com/quantag/cpu-qpu/tree/main/bindings/excel-web)).
+Its files are served from `https://quantag.github.io/cpu-qpu/excel-web/`; to serve them from a site of your own,
+copy that folder and change the address in `manifest.xml`.
 
 ## Quick start: IBM Quantum from Excel
 
