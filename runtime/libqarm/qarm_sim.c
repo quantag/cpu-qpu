@@ -23,13 +23,27 @@ void qc_add_if(qcirc *c, int kind, int q0, int q1, double a, uint32_t cond)
         c->cap = c->cap ? 2 * c->cap : 64;
         c->g = realloc(c->g, sizeof *c->g * (size_t)c->cap);
     }
-    c->g[c->n++] = (qgate){kind, q0, q1, a, cond, 0};
+    c->g[c->n++] = (qgate){kind, q0, q1, a, cond, 0, NULL, 0, 0};
 }
 
 void qc_add_parity(qcirc *c, int dst, uint64_t mask, uint32_t cond)
 {
     qc_add_if(c, G_PARITY, dst, 0, 0, cond);
     c->g[c->n - 1].mask = mask;
+}
+
+void qc_add_table(qcirc *c, int kind, int x, int y, int in, int out, const uint64_t *f, uint32_t cond)
+{
+    qc_add_if(c, kind, x, y, 0, cond);
+    qgate *g = &c->g[c->n - 1];
+    g->f = f; g->in = in; g->out = out;
+}
+
+int qc_tables(const qcirc *c)
+{
+    int k = 0;
+    for (int i = 0; i < c->n; i++) k += c->g[i].kind == G_ORACLE || c->g[i].kind == G_PHASE;
+    return k;
 }
 
 void qc_add(qcirc *c, int kind, int q0, int q1, double a) { qc_add_if(c, kind, q0, q1, a, 0); }
@@ -47,6 +61,19 @@ int qsv_probabilities(const qcirc *c, double *p, char *err, size_t errlen)
     const double r2 = 0.70710678118654752440;
     for (int i = 0; i < c->n; i++) {
         const qgate *g = &c->g[i];
+        if (g->kind == G_ORACLE || g->kind == G_PHASE) {    /* y XOR f(x) is an involution: swap each pair once */
+            uint64_t mx = (1ULL << g->in) - 1;
+            for (long b = 0; b < N; b++) {
+                uint64_t v = g->f[((uint64_t)b >> g->q0) & mx];
+                if (g->kind == G_PHASE) {
+                    if (v & 1) { re[b] = -re[b]; im[b] = -im[b]; }
+                    continue;
+                }
+                long o = (long)((uint64_t)b ^ (v << g->q1));
+                if (o > b) { double t = re[b]; re[b] = re[o]; re[o] = t; t = im[b]; im[b] = im[o]; im[o] = t; }
+            }
+            continue;
+        }
         long m0 = 1L << g->q0, m1 = 1L << g->q1;
         double cs = cos(g->a / 2), sn = sin(g->a / 2), t, u;
         for (long b = 0; b < N; b++) {

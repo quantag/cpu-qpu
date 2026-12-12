@@ -1,6 +1,6 @@
-# QISA 1.4 reference
+# QISA 1.5 reference
 
-The compact reference of QISA, the QNative instruction set, version 1.4 (2026-11-30). The normative text is
+The compact reference of QISA, the QNative instruction set, version 1.5 (2026-12-12). The normative text is
 `docs/qarm_isa.md`; the constants and layouts are `include/qarm_isa.h` (C99, self-contained). The specification is
 Apache-2.0.
 
@@ -79,8 +79,9 @@ older runtime.
 | `QARM_F_LINDBLAD` | 32768 | `QLINDBLAD` (1.2) |
 | `QARM_F_DCIRC` | 65536 | `QDCIRC` (1.3) |
 | `QARM_F_PARITY` | 131072 | `PARITY` in a `QDCIRC` table (1.4) |
+| `QARM_F_TABLE` | 262144 | `ORACLE` and `PHASE` gates in `QCIRC` and `QDCIRC` tables (1.5) |
 
-Bits 18–31 are reserved. A runtime that returns `W0 = 1` with `W1 = 0` predates feature bits and is treated as
+Bits 19–31 are reserved. A runtime that returns `W0 = 1` with `W1 = 0` predates feature bits and is treated as
 `QARM_F_SEARCH` only.
 
 ## Instructions
@@ -142,6 +143,7 @@ within the budget, not that nothing exists.
 | `qarm_op {u8 kind, q0, q1, param; u32 reserved; double scale; u64 x, z}`, `qarm_ansatz {u32 qubits, params, ops, reserved; u64 init; const qarm_op *op}` | 32, 32 | [VQE](../qarm/vqe.md#the-tables) |
 | `qarm_gate {u8 kind, q0, q1, q2; u32 reserved; double angle}`, `qarm_circuit {u32 qubits, gates; const qarm_gate *g}` | 16, 16 | [Circuits](../qarm/circuits.md) |
 | `qarm_dcircuit {u32 qubits, gates, clbits, flags; const qarm_gate *g}` | 24 | [Dynamic circuits](../qarm/dynamic-circuits.md) |
+| `qarm_table {u32 in_bits, out_bits; const u64 *f}`, its address in an `ORACLE` or `PHASE` gate's `angle` (1.5) | 16 | [Circuits](../qarm/circuits.md#table-oracles-oracle-and-phase) |
 | `qarm_capabilities {u32 version, features, qubits, flags; char backend[48]}` | 64 | [Circuits](../qarm/circuits.md#qcaps-what-the-coprocessor-is) |
 | `qarm_request {u32 opcode, state; u64 x[6]; double d[2]; u64 ticket}` | 80 | [Async](../qarm/async.md) |
 | `qarm_evolution`, `qarm_lindblad` | 64, 72 | [Evolution](../qarm/evolution.md) |
@@ -174,8 +176,9 @@ A runtime's oracle must agree with f on every x; otherwise it declines. Phase or
 | Open (1.2) | `QLINDBLAD` | 32768 |
 | Dynamic (1.3) | `QDCIRC` | 65536 |
 | Parity (1.4) | `PARITY` in `QDCIRC` tables | 131072 |
+| Table (1.5) | `ORACLE` and `PHASE` gates in `QCIRC` and `QDCIRC` tables | 262144 |
 
-`qarm_exec.py` and the QEMU plugin with its oracle helper implement all nine. Without the helper, the plugin
+`qarm_exec.py` and the QEMU plugin with its oracle helper implement all ten (Table on their simulators). Without the helper, the plugin
 implements all but Oracle. `runtime/minimal` implements Core and Circuit.
 
 ## Library obligations
@@ -197,6 +200,7 @@ implements all but Oracle. `runtime/minimal` implements Core and Circuit.
 | 1.2.1 | 2026-11-29 | relaxed function operands: own stack frame, local arrays; memory read as it is at the call |
 | 1.3 | 2026-11-29 | `QDCIRC` (0x29), the Dynamic profile |
 | 1.4 | 2026-11-30 | `PARITY` (gate kind 19) in `QDCIRC` tables, the Parity profile |
+| 1.5 | 2026-12-12 | table oracles: `ORACLE` (kind 20) and `PHASE` (kind 21) gates with a `qarm_table`, the Table profile |
 
 Minor versions add instructions on reserved opcodes and feature bits; programs and runtimes of different minor
 versions work together. Major versions change the packet format byte. `include/qarm_isa.h` has

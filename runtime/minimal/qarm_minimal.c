@@ -74,8 +74,9 @@ static double uniform(void)                      /* splitmix64 */
 static int circuit(const qarm_circuit *c, int shots, uint64_t *out)
 {
     if (c->qubits < 1 || c->qubits > MAX_QUBITS || shots < 1) return QARM_ST_NEGATIVE;
-    for (uint32_t i = 0; i < c->gates; i++)
-        if (!qarm_sv_gate_ok(&c->g[i], c->qubits)) return QARM_ST_NEGATIVE;
+    for (uint32_t i = 0; i < c->gates; i++)      /* the gates of 5.4 only: table oracles (1.5) are not claimed, and */
+        if (c->g[i].kind > QARM_G_LAST || !qarm_sv_gate_ok(&c->g[i], c->qubits))   /* their tables are guest memory */
+            return QARM_ST_NEGATIVE;
     long N = 1L << c->qubits;
     qarm_sv s = {(int)c->qubits, 0, 0, 0, 0, 0, 0};
     double **v[6] = {&s.re, &s.im, &s.tr, &s.ti, &s.lr, &s.li};

@@ -8,7 +8,7 @@ What works, what is simulated, and what is not claimed, as of release v1.4.1 (IS
 | --- | --- |
 | Quantum CPU: AArch64, RV64IM, RV32IM, x86-64 | the circuit reproduces the CPU's result exactly whenever every value fits the W-bit model; values that do not are detected and reported, never returned as exact |
 | `__qcpu__` functions (qcpucc) | every call checked against the native body (E1) by default |
-| QISA 1.4 | specification, header, conformance program; all nine profiles in `qarm_exec.py` and the QEMU plugin |
+| QISA 1.5 | specification, header, conformance program; all ten profiles in `qarm_exec.py` and the QEMU plugin |
 | Runtimes | `qarm_exec.py`, QEMU plugin (AArch64, x86-64), libqarm native, `runtime/minimal` |
 | Backends | exact, simulator, Aer, IBM noise models, CUDA-Q; IBM and QDMI tested against local stand-ins |
 | Platforms | Linux (x86-64, ARM64), macOS on Apple Silicon, Windows |

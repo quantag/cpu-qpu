@@ -21,7 +21,8 @@
  *   QPERIOD, QSIMON (compute oracles), QBV (phase oracle): X1 = f, W2 = bits: W0 = 1, W3 = r or s; W0 = 2: none
  *   QDCIRC    X1 = a qarm_dcircuit (1.3; PARITY 1.4), W2 = shots, X3 = the classical registers: as QCIRC, by libqarm
  *   QCIRC     X1 = a qarm_circuit, W2 = shots, X3 = the samples: the gate table read from guest memory and run by
- *             libqarm (state vector, or a real device on ibm): W0 = 1, or 2: refused
+ *             libqarm (state vector, or a real device on ibm): W0 = 1, or 2: refused. ORACLE and PHASE gates (1.5):
+ *             their tables copied from guest memory too (QDCIRC alike); on the state vector only
  *   QRAND     X1 = a buffer, W2 = bytes: W0 = 1 (ibm's measurements) or 3 (pseudo-random, libqarm's generator)
  *   QCAPS     X1 = a qarm_capabilities: libqarm's backend, with this plugin's feature bits
  *   QSUBMIT, QPOLL, QWAIT   X1 = a qarm_request. QEXPECTN is submitted to libqarm and runs while the guest does
@@ -51,7 +52,7 @@
 #define QARM_RUNTIME
 #endif
 #include "qarm.h"
-#include "qarm_sv.h"                           /* QEVOLVE's limits */
+#include "qarm_sv.h"                           /* QEVOLVE's limits; table gates (1.5) */
 
 QEMU_PLUGIN_EXPORT int qemu_plugin_version = QEMU_PLUGIN_VERSION;
 
@@ -461,8 +462,10 @@ static void qstructure(unsigned op)
 
 static uint32_t features(void)
 {
+    qarm_capabilities caps;                      /* 1.5: table oracles where libqarm runs them (the state vector) */
+    uint32_t table = qarm_rt_caps(&caps) >= 0 ? caps.features & QARM_F_TABLE : 0;
     return QARM_F_VQE | QARM_F_CIRC | QARM_F_RAND | QARM_F_CAPS | QARM_F_VSAMPLE | QARM_F_ASYNC | QARM_F_EVOLVE | QARM_F_LINDBLAD
-           | QARM_F_DCIRC | QARM_F_PARITY | (have_search ? QARM_F_SEARCH | QARM_F_MIN | QARM_F_COUNT | QARM_F_PERIOD | QARM_F_SIMON | QARM_F_BV
+           | QARM_F_DCIRC | QARM_F_PARITY | table | (have_search ? QARM_F_SEARCH | QARM_F_MIN | QARM_F_COUNT | QARM_F_PERIOD | QARM_F_SIMON | QARM_F_BV
                             | QARM_F_AMPEST | QARM_F_COLLISION : 0);
 }
 
@@ -534,6 +537,42 @@ static int qlindblad(void)
 }
 
 #define MAX_SHOTS (1 << 22)
+
+/* 1.5: each ORACLE or PHASE gate's qarm_table and values read from guest memory, the gate pointed at the copies
+ * (*copies: the copies, freed with free_tables). 0: a table is unreadable or too large */
+static int guest_tables(qarm_gate *g, uint32_t n, void ***copies, const char *what)
+{
+    uint32_t k = 0;
+    for (uint32_t i = 0; i < n; i++) k += qarm_sv_is_table(g[i].kind);
+    *copies = g_new0(void *, 2 * (size_t)k + 1);
+    for (uint32_t i = 0, j = 0; i < n; i++) {
+        if (!qarm_sv_is_table(g[i].kind)) continue;
+        struct { uint32_t in_bits, out_bits; uint64_t f; } t;
+        uint64_t addr = 0;
+        memcpy(&addr, &g[i].angle, sizeof addr);
+        if (!rd(addr, &t, sizeof t) || t.in_bits < 1 || t.in_bits > QARM_TABLE_MAX_IN) {
+            note("%s refused: gate %u: unreadable table at %#llx, or in_bits not 1 to %d", what, i,
+                 (unsigned long long)addr, QARM_TABLE_MAX_IN);
+            return 0;
+        }
+        qarm_table *h = g_new0(qarm_table, 1);
+        uint64_t *f = g_new(uint64_t, (size_t)1 << t.in_bits);
+        (*copies)[j++] = h; (*copies)[j++] = f;
+        if (!rd(t.f, f, sizeof *f << t.in_bits)) { note("%s refused: gate %u: unreadable table values", what, i); return 0; }
+        *h = (qarm_table){t.in_bits, t.out_bits, f};
+        const qarm_table *hp = h;               /* only angle changes: q2 and reserved stay as the guest gave them */
+        g[i].angle = 0;
+        memcpy(&g[i].angle, &hp, sizeof hp);
+    }
+    return 1;
+}
+
+static void free_tables(void **copies)
+{
+    for (size_t i = 0; copies && copies[i]; i++) g_free(copies[i]);
+    g_free(copies);
+}
+
 static int qcirc(void)
 {
     struct { uint32_t qubits, gates; uint64_t g; } h;
@@ -545,11 +584,13 @@ static int qcirc(void)
     qarm_gate *g = g_new0(qarm_gate, h.gates + 1);
     uint64_t *samples = g_new(uint64_t, (size_t)shots);
     int rc = 2;
+    void **tabs = NULL;
     if (h.gates && !rd(h.g, g, sizeof *g * h.gates)) note("QCIRC refused: unreadable gate table");
-    else {
+    else if (guest_tables(g, h.gates, &tabs, "QCIRC")) {
         qarm_circuit c = {h.qubits, h.gates, g};
         if (qarm_rt_circuit(&c, shots, samples) >= 0 && wr(x(3), samples, sizeof *samples * (size_t)shots)) rc = 1;
     }
+    free_tables(tabs);
     g_free(g);
     g_free(samples);
     return rc;
@@ -568,11 +609,13 @@ static int qdcirc(void)
     qarm_gate *g = g_new0(qarm_gate, h.gates + 1);
     uint64_t *out = g_new(uint64_t, (size_t)shots);
     int rc = 2;
+    void **tabs = NULL;
     if (h.gates && !rd(h.g, g, sizeof *g * h.gates)) note("QDCIRC refused: unreadable gate table");
-    else {
+    else if (guest_tables(g, h.gates, &tabs, "QDCIRC")) {
         qarm_dcircuit c = {h.qubits, h.gates, h.clbits, h.flags, g};
         if (qarm_rt_dcircuit(&c, shots, out) > 0 && wr(x(3), out, sizeof *out * (size_t)shots)) rc = 1;
     }
+    free_tables(tabs);
     g_free(g);
     g_free(out);
     return rc;

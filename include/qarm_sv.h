@@ -620,10 +620,62 @@ static int qarm_sv_lower(const qarm_gate *g, qarm_op *out)
     return n;
 }
 
-/* a gate's qubits inside 0 .. n - 1 and different from each other */
+/* ORACLE and PHASE (1.5, docs/qarm_isa.md 5.10): NULL, or why the gate is refused on n qubits */
+static int qarm_sv_is_table(int kind) { return kind == QARM_G_ORACLE || kind == QARM_G_PHASE; }
+static const char *qarm_sv_table_check(const qarm_gate *g, uint32_t n)
+{
+    const qarm_table *t = qarm_gate_table(g);
+    if (!t) return "no table";
+    uint32_t in = t->in_bits, out = t->out_bits;
+    if (in < 1 || in > QARM_TABLE_MAX_IN) return "the table's in_bits must be 1 to 24";
+    if (out < 1 || out > 64) return "the table's out_bits must be 1 to 64";
+    if (!t->f) return "the table has no values";
+    if (g->q2) return "q2 must be 0";
+    if ((uint64_t)g->q0 + in > n) return "the input register goes past the circuit's qubits";
+    if (g->kind == QARM_G_PHASE) {
+        if (out != 1) return "a PHASE table has out_bits 1";
+        if (g->q1) return "a PHASE gate's q1 must be 0";
+    } else {
+        if ((uint64_t)g->q1 + out > n) return "the output register goes past the circuit's qubits";
+        if (g->q1 < g->q0 + in && g->q0 < g->q1 + out) return "the input and output registers overlap";
+    }
+    uint64_t over = out == 64 ? 0 : ~0ULL << out;
+    for (uint64_t x = 0; x < 1ULL << in; x++)
+        if (t->f[x] & over) return "a value of the table does not fit in out_bits";
+    return 0;
+}
+
+/* apply an ORACLE or PHASE gate (checked) to (re, im) */
+static void qarm_sv_table(const qarm_sv *s, double *re, double *im, const qarm_gate *g)
+{
+    const qarm_table *t = qarm_gate_table(g);
+    const uint64_t *f = t->f;
+    long N = 1L << s->n;
+    uint64_t mx = (1ULL << t->in_bits) - 1;
+    int q0 = g->q0, q1 = g->q1;
+    if (g->kind == QARM_G_PHASE) {
+        QARM_SV_PAR(N)
+        for (long b = 0; b < N; b++)
+            if (f[((uint64_t)b >> q0) & mx] & 1) { re[b] = -re[b]; im[b] = -im[b]; }
+        return;
+    }
+    QARM_SV_PAR(N)                               /* y XOR f(x): an involution, so a swap of each pair b < b' */
+    for (long b = 0; b < N; b++) {
+        uint64_t v = f[((uint64_t)b >> q0) & mx];
+        long c = (long)((uint64_t)b ^ (v << q1));
+        if (c > b) {
+            double r = re[b], i = im[b];
+            re[b] = re[c]; im[b] = im[c];
+            re[c] = r; im[c] = i;
+        }
+    }
+}
+
+/* a gate's qubits inside 0 .. n - 1 and different from each other; a table gate as 5.10 says */
 static int qarm_sv_gate_ok(const qarm_gate *g, uint32_t n)
 {
     int k = g->kind, two = k == QARM_G_CX || k == QARM_G_CZ || k == QARM_G_SWAP, three = k == QARM_G_CCX;
+    if (qarm_sv_is_table(k)) return !qarm_sv_table_check(g, n);
     if (k < 1 || k > QARM_G_LAST || g->q0 >= n) return 0;
     if ((two || three) && (g->q1 >= n || g->q1 == g->q0)) return 0;
     if (three && (g->q2 >= n || g->q2 == g->q0 || g->q2 == g->q1)) return 0;
@@ -638,6 +690,7 @@ static void qarm_sv_circuit(qarm_sv *s, const qarm_circuit *c)
     for (long b = 0; b < (1L << s->n); b++) s->re[b] = s->im[b] = 0;
     s->re[0] = 1;
     for (uint32_t i = 0; i < c->gates; i++) {
+        if (qarm_sv_is_table(c->g[i].kind)) { qarm_sv_table(s, s->re, s->im, &c->g[i]); continue; }
         int k = qarm_sv_lower(&c->g[i], ops);
         for (int j = 0; j < k; j++) qarm_sv_apply(s, s->re, s->im, &ops[j], qarm_sv_angle(&ops[j], &one));
     }
@@ -681,6 +734,9 @@ static const char *qarm_sv_dcheck(const qarm_dcircuit *c, uint32_t *bad)
         } else if (g->kind == QARM_G_PARITY) {
             if (!qarm_sv_parity_mask(g, c->clbits)) return "a PARITY's bits are out of range, or its mask is not an integer "
                                                          "from 1 to 2^53 - 1, or q2 is not 0";
+        } else if (qarm_sv_is_table(g->kind)) {
+            const char *why = qarm_sv_table_check(g, c->qubits);
+            if (why) return why;
         } else if (!qarm_sv_gate_ok(g, c->qubits)) {
             return "a gate's kind or qubits";
         }
@@ -702,7 +758,7 @@ static int qarm_sv_dtaken(uint32_t cond, uint64_t reg)
 static uint32_t qarm_sv_dprefix(const qarm_dcircuit *c)
 {
     uint32_t i = 0;
-    while (i < c->gates && c->g[i].kind <= QARM_G_LAST && !c->g[i].reserved) i++;
+    while (i < c->gates && (c->g[i].kind <= QARM_G_LAST || qarm_sv_is_table(c->g[i].kind)) && !c->g[i].reserved) i++;
     return i;
 }
 
@@ -733,6 +789,7 @@ static void qarm_sv_dynamic(qarm_sv *s, const qarm_dcircuit *c, int shots, uint6
     for (long b = 0; b < N; b++) s->re[b] = s->im[b] = 0;
     s->re[0] = 1;
     for (uint32_t i = 0; i < pre; i++) {
+        if (qarm_sv_is_table(c->g[i].kind)) { qarm_sv_table(s, s->re, s->im, &c->g[i]); continue; }
         int k = qarm_sv_lower(&c->g[i], ops);
         for (int j = 0; j < k; j++) qarm_sv_apply(s, s->re, s->im, &ops[j], qarm_sv_angle(&ops[j], &one));
     }
@@ -757,6 +814,8 @@ static void qarm_sv_dynamic(qarm_sv *s, const qarm_dcircuit *c, int shots, uint6
                 int p = 0;
                 while (x) { p ^= 1; x &= x - 1; }
                 reg = (reg & ~(1ULL << g->q0)) | (uint64_t)p << g->q0;
+            } else if (qarm_sv_is_table(g->kind)) {
+                qarm_sv_table(s, s->re, s->im, g);
             } else {
                 int k = qarm_sv_lower(g, ops);
                 for (int j = 0; j < k; j++) qarm_sv_apply(s, s->re, s->im, &ops[j], qarm_sv_angle(&ops[j], &one));

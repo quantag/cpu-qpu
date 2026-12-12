@@ -61,12 +61,12 @@ alone:
 ```
 $ aarch64-linux-gnu-gcc -O1 -iquote include tests/conformance/qarm_conformance.c -o conformance -lm
 $ python3 qarm_exec.py -q conformance
-Q-ARM ISA 1.4 conformance (docs/qarm_isa.md, section 9)
+Q-ARM ISA 1.5 conformance (docs/qarm_isa.md, section 9)
 PASS QAVAIL
 PASS unassigned opcode
 ...
-profiles: Core passed; Oracle passed; Variational passed; Circuit passed; Async passed; Dynamics passed; Open passed; Dynamic passed; Parity passed
-conformance: 19 passed, 0 failed, 0 skipped (features 0x3ffff)
+profiles: Core passed; Oracle passed; Variational passed; Circuit passed; Async passed; Dynamics passed; Open passed; Dynamic passed; Parity passed; Table passed
+conformance: 20 passed, 0 failed, 0 skipped (features 0x7ffff)
 ```
 
 For each test it checks the status protocol, the refusal cases, side effects (sentinel registers and guard bytes
@@ -76,10 +76,10 @@ passed, not claimed, or FAILED. A plain CPU reports "no runtime".
 
 | Runtime | Result |
 | --- | --- |
-| `qarm_exec.py` | 19 passed, all nine profiles |
-| QEMU plugin with the helper, AArch64 and x86-64 | all nine profiles |
+| `qarm_exec.py` | 20 passed, all ten profiles |
+| QEMU plugin with the helper, AArch64 and x86-64 | all ten profiles |
 | QEMU plugin without the helper | all but Oracle |
-| `runtime/minimal` | 5 passed, 14 skipped: Core and Circuit |
+| `runtime/minimal` | 5 passed, 15 skipped: Core and Circuit |
 
 ## Without hardware
 

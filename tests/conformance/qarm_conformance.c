@@ -68,9 +68,9 @@ static char why[200];
 
 /* 8. Profiles: each test belongs to one; a profile passes when all its tests pass, and is not claimed when all
  * are skipped */
-enum { P_CORE, P_ORACLE, P_VARIATIONAL, P_CIRCUIT, P_ASYNC, P_DYNAMICS, P_OPEN, P_DYNAMIC, P_PARITY, NPROFILES };
+enum { P_CORE, P_ORACLE, P_VARIATIONAL, P_CIRCUIT, P_ASYNC, P_DYNAMICS, P_OPEN, P_DYNAMIC, P_PARITY, P_TABLE, NPROFILES };
 static const char *profile_name[NPROFILES] = {"Core", "Oracle", "Variational", "Circuit", "Async", "Dynamics", "Open",
-                                              "Dynamic", "Parity"};
+                                              "Dynamic", "Parity", "Table"};
 static int prof_pass[NPROFILES], prof_fail[NPROFILES], prof_skip[NPROFILES], current = P_CORE;
 
 static void result(const char *name, int ok)
@@ -130,7 +130,7 @@ static int t_qavail(void)
     PRESERVED();
     features = (uint32_t)r.x[1];
     REQUIRE(features != 0, "W1 = 0: no features");
-    REQUIRE((features & ~QARM_F_ALL_1_4) == 0, "W1 = %#x: bits above QARM_F_PARITY are reserved", features);
+    REQUIRE((features & ~QARM_F_ALL_1_5) == 0, "W1 = %#x: bits above QARM_F_TABLE are reserved", features);
     return 1;
 }
 
@@ -777,7 +777,7 @@ static const qarm_gate dyn_g[] = {
 };
 static const qarm_dcircuit dyn = {3, sizeof dyn_g / sizeof dyn_g[0], 8, 0, dyn_g};
 static const qarm_gate dyn_bad_m[] = {M(0, 4)}, dyn_bad_c[] = {{QARM_G_X, 0, 0, 0, QARM_IF(3, 2, 1), 0}},
-                       dyn_bad_v[] = {{QARM_G_X, 0, 0, 0, QARM_IF(0, 2, 4), 0}}, dyn_bad_k[] = {{20, 0, 0, 0, 0, 0}},
+                       dyn_bad_v[] = {{QARM_G_X, 0, 0, 0, QARM_IF(0, 2, 4), 0}}, dyn_bad_k[] = {{22, 0, 0, 0, 0, 0}},
                        dyn_parity[] = {QARM_PARITY(0, 0, 1, 0)};
 #undef M
 
@@ -805,12 +805,12 @@ static int t_qdcirc(void)
         {3, 1, 4, 0, dyn_bad_m},                 /* MEASURE into clbit 4 of 4 */
         {3, 1, 4, 0, dyn_bad_c},                 /* a condition on clbits 3 and 4 of 4 */
         {3, 1, 4, 0, dyn_bad_v},                 /* the value 4 on two bits */
-        {3, 1, 4, 0, dyn_bad_k},                 /* kind 20 */
+        {3, 1, 4, 0, dyn_bad_k},                 /* kind 22 */
         {3, 1, 4, 1, dyn_g},                     /* flags 1 */
         {3, 1, 4, 0, dyn_parity},                /* PARITY, refused only where QARM_F_PARITY is not claimed */
     };
     static const char *what[] = {"clbits 0", "MEASURE into a classical bit out of range", "a condition past clbits",
-                                 "a value wider than its bits", "kind 20", "flags 1",
+                                 "a value wider than its bits", "kind 22", "flags 1",
                                  "PARITY (kind 19) without QARM_F_PARITY"};
     for (int k = 0; k < 7 - !!(features & QARM_F_PARITY); k++) {
         regs q = {{0, (uint64_t)(uintptr_t)&bad[k], 4, (uint64_t)(uintptr_t)s}, {0}};
@@ -882,6 +882,82 @@ static int t_qparity(void)
     return 1;
 }
 
+/* ---------------------------------------------------------------- table oracles (1.5) */
+/* QCIRC on 9 qubits: X q0, X q2 (x = 5 on qubits 0-2); ORACLE y(3-5) ^= x ^ 6 = 3; H q6, PHASE f = (0, 1) on q6, H q6
+ * (that is X: q6 = 1); H q7, ORACLE q8 ^= f(q7) = q7 (a CNOT). Every shot is 0x5D or 0x1DD, about half each. */
+static const uint64_t tab_xor6[8] = {6, 7, 4, 5, 2, 3, 0, 1}, tab_id[2] = {0, 1}, tab_wide[2] = {0, 2};
+static const qarm_table tab_a = {3, 3, tab_xor6}, tab_b = {1, 1, tab_id}, tab_w = {1, 1, tab_wide}, tab_2 = {1, 2, tab_id};
+static qarm_gate tab_g[9], tab_bad[3][1], tab_dyn[4];
+static void tables_make(void)
+{
+    qarm_gate g[] = {{QARM_G_X, 0, 0, 0, 0, 0}, {QARM_G_X, 2, 0, 0, 0, 0}, qarm_table_gate(QARM_G_ORACLE, 0, 3, &tab_a),
+                     {QARM_G_H, 6, 0, 0, 0, 0}, qarm_table_gate(QARM_G_PHASE, 6, 0, &tab_b), {QARM_G_H, 6, 0, 0, 0, 0},
+                     {QARM_G_H, 7, 0, 0, 0, 0}, qarm_table_gate(QARM_G_ORACLE, 7, 8, &tab_b)};
+    memcpy(tab_g, g, sizeof g);
+    tab_bad[0][0] = qarm_table_gate(QARM_G_ORACLE, 0, 2, &tab_a);   /* the registers overlap */
+    tab_bad[1][0] = qarm_table_gate(QARM_G_PHASE, 0, 0, &tab_w);    /* a value 2 in one bit */
+    tab_bad[2][0] = qarm_table_gate(QARM_G_PHASE, 0, 0, &tab_2);    /* PHASE with out_bits 2 */
+    /* QDCIRC: X q0, MEASURE q0 -> c0; if c0 = 1: ORACLE q2 ^= f(q1) = f(0) = 1 (f = (1, 0)); MEASURE q2 -> c1: 3 */
+    static const uint64_t one_zero[2] = {1, 0};
+    static const qarm_table t10 = {1, 1, one_zero};
+    qarm_gate d[] = {{QARM_G_X, 0, 0, 0, 0, 0}, {QARM_G_MEASURE, 0, 0, 0, 0, 0}, qarm_table_gate(QARM_G_ORACLE, 1, 2, &t10),
+                     {QARM_G_MEASURE, 2, 1, 0, 0, 0}};
+    d[2].reserved = QARM_IF_BIT(0, 1);
+    memcpy(tab_dyn, d, sizeof d);
+}
+
+static int t_qtable(void)
+{
+    tables_make();
+    const int shots = 400;
+    uint64_t *s = guarded(8 * shots);
+    qarm_circuit c = {9, 8, tab_g};
+    regs r = {{0, (uint64_t)(uintptr_t)&c, shots, (uint64_t)(uintptr_t)s}, {0}};
+    if (!(features & QARM_F_TABLE)) {            /* not claimed: still never a wrong answer */
+        if (!(features & QARM_F_CIRC)) { snprintf(why, sizeof why, "QCIRC not claimed"); return -1; }
+        CLEAN();
+        PACKET(0x02300000, &r);
+        PRESERVED();
+        REQUIRE(r.x[0] != 1, "W0 = 1 for an ORACLE gate without QARM_F_TABLE");
+        snprintf(why, sizeof why, "table oracles not claimed in QAVAIL (refused, as they must be)");
+        return -1;
+    }
+    REQUIRE(features & QARM_F_CIRC, "QARM_F_TABLE claimed without QCIRC");
+    CLEAN();
+    PACKET(0x02300000, &r);
+    PRESERVED();
+    REQUIRE(r.x[0] == 1, "W0 = %llu", (unsigned long long)r.x[0]);
+    REQUIRE(guards_ok(8 * shots), "wrote outside the samples");
+    int a = 0, b = 0;
+    for (int i = 0; i < shots; i++) {
+        REQUIRE(s[i] == 0x5D || s[i] == 0x1DD, "sample %d = %#llx: the circuit gives 0x5d or 0x1dd (an ORACLE on a basis "
+                "state, a PHASE between H gates, an ORACLE on a superposition)", i, (unsigned long long)s[i]);
+        a += s[i] == 0x5D;
+        b += s[i] == 0x1DD;
+    }
+    REQUIRE(a > shots / 4 && b > shots / 4, "0x5d %d, 0x1dd %d of %d: not half each", a, b, shots);
+    static const char *what[] = {"registers that overlap", "a value wider than out_bits", "PHASE with out_bits 2"};
+    for (int k = 0; k < 3; k++) {
+        qarm_circuit bad = {4, 1, tab_bad[k]};
+        regs q = {{0, (uint64_t)(uintptr_t)&bad, 4, (uint64_t)(uintptr_t)s}, {0}};
+        CLEAN();
+        PACKET(0x02300000, &q);
+        PRESERVED();
+        REQUIRE(q.x[0] == 2, "%s: W0 = %llu, must be 2", what[k], (unsigned long long)q.x[0]);
+    }
+    if (features & QARM_F_DCIRC) {
+        qarm_dcircuit d = {3, 4, 2, 0, tab_dyn};
+        regs q = {{0, (uint64_t)(uintptr_t)&d, shots, (uint64_t)(uintptr_t)s}, {0}};
+        CLEAN();
+        PACKET(0x02290000, &q);
+        PRESERVED();
+        REQUIRE(q.x[0] == 1, "QDCIRC with a conditional ORACLE: W0 = %llu", (unsigned long long)q.x[0]);
+        for (int i = 0; i < shots; i++)
+            REQUIRE(s[i] == 3, "QDCIRC shot %d = %#llx: a conditional ORACLE gives 3", i, (unsigned long long)s[i]);
+    }
+    return 1;
+}
+
 int main(void)
 {
     printf("Q-ARM ISA %d.%d conformance (docs/qarm_isa.md, section 9)\n", QARM_ISA_VERSION_MAJOR,
@@ -918,6 +994,8 @@ int main(void)
     result("QDCIRC", t_qdcirc());
     current = P_PARITY;
     result("QDCIRC PARITY", t_qparity());
+    current = P_TABLE;
+    result("ORACLE and PHASE (table oracles)", t_qtable());
     printf("profiles:");
     for (int p = 0; p < NPROFILES; p++)
         printf(" %s %s%s", profile_name[p],

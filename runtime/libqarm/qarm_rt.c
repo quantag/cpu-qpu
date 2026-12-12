@@ -678,6 +678,14 @@ static int lower_circuit(const qarm_circuit *c, qcirc *out, char *err, size_t le
     out->qubits = (int)c->qubits;
     qarm_op ops[16];
     for (uint32_t i = 0; i < c->gates; i++) {
+        if (qarm_sv_is_table(c->g[i].kind)) {   /* 1.5: ORACLE, PHASE */
+            const char *why = qarm_sv_table_check(&c->g[i], c->qubits);
+            if (why) { snprintf(err, len, "gate %u (%s): %s", i, c->g[i].kind == QARM_G_ORACLE ? "ORACLE" : "PHASE", why); return -1; }
+            const qarm_table *t = qarm_gate_table(&c->g[i]);
+            qc_add_table(out, c->g[i].kind == QARM_G_ORACLE ? G_ORACLE : G_PHASE, c->g[i].q0, c->g[i].q1, (int)t->in_bits,
+                         (int)t->out_bits, t->f, 0);
+            continue;
+        }
         if (!qarm_sv_gate_ok(&c->g[i], c->qubits)) {
             snprintf(err, len, "gate %u: kind %u on qubits %u %u %u of %u", i, c->g[i].kind, c->g[i].q0, c->g[i].q1,
                      c->g[i].q2, c->qubits);
@@ -752,8 +760,13 @@ int qarm_rt_circuit(const qarm_circuit *c, int shots, uint64_t *samples)
     int rc = -1;
     if (shots < 1 || !samples) { qarm_note("QCIRC refused: %d shots", shots); return -1; }
     if (lower_circuit(c, &q, err, sizeof err) < 0) { qarm_note("QCIRC refused: %s", err); goto done; }
-    int twoq = 0;
-    for (uint32_t i = 0; i < c->gates; i++) twoq += c->g[i].kind >= QARM_G_CX;
+    int twoq = 0, tables = qc_tables(&q);
+    for (uint32_t i = 0; i < c->gates; i++) twoq += c->g[i].kind >= QARM_G_CX && !qarm_sv_is_table(c->g[i].kind);
+    if (REMOTE(cfg.backend) && tables) {
+        qarm_note("QCIRC refused: %d table %s (ORACLE, PHASE): the %s backend does not take them yet; exact and simulator "
+                  "do", tables, tables == 1 ? "oracle" : "oracles", rq_kind(cfg.backend));
+        goto done;
+    }
     if (REMOTE(cfg.backend)) {
         rc = sample_remote(NULL, &q, shots, samples, "QCIRC", where, sizeof where);
     } else {
@@ -761,8 +774,12 @@ int qarm_rt_circuit(const qarm_circuit *c, int shots, uint64_t *samples)
         snprintf(where, sizeof where, "the state vector");
         rc = 1;
     }
-    if (rc >= 0)
-        qarm_note("QCIRC: %u qubits, %u gates (%d multi-qubit), %d shots on %s", c->qubits, c->gates, twoq, shots, where);
+    if (rc >= 0) {
+        char tab[48] = "";
+        if (tables) snprintf(tab, sizeof tab, ", %d table %s", tables, tables == 1 ? "oracle" : "oracles");
+        qarm_note("QCIRC: %u qubits, %u gates (%d multi-qubit%s), %d shots on %s", c->qubits, c->gates, twoq, tab, shots,
+                  where);
+    }
 done:
     qc_free(&q);
     return rc;
@@ -782,14 +799,20 @@ int qarm_rt_dcircuit(const qarm_dcircuit *c, int shots, uint64_t *out)
         else qarm_note("QDCIRC refused: %s", why);
         return -1;
     }
-    int meas = 0, resets = 0, parities = 0, conds = 0, rc = -1;
+    int meas = 0, resets = 0, parities = 0, conds = 0, tables = 0, rc = -1;
     for (uint32_t i = 0; i < c->gates; i++) {
+        tables += qarm_sv_is_table(c->g[i].kind);
         meas += c->g[i].kind == QARM_G_MEASURE;
         resets += c->g[i].kind == QARM_G_RESET;
         parities += c->g[i].kind == QARM_G_PARITY;
         conds += c->g[i].reserved != 0;
     }
     char where[300];
+    if (REMOTE(cfg.backend) && tables) {
+        qarm_note("QDCIRC refused: %d table %s (ORACLE, PHASE): the %s backend does not take them yet; exact and simulator "
+                  "do", tables, tables == 1 ? "oracle" : "oracles", rq_kind(cfg.backend));
+        return -1;
+    }
     if (REMOTE(cfg.backend)) {
         qcirc q = {0};
         q.qubits = (int)c->qubits;
@@ -873,6 +896,7 @@ int qarm_rt_caps(qarm_capabilities *caps)
     caps->version = 1;
     caps->features = QARM_F_VQE | QARM_F_CIRC | QARM_F_RAND | QARM_F_CAPS | QARM_F_VSAMPLE | QARM_F_ASYNC
                      | QARM_F_EVOLVE | QARM_F_LINDBLAD | QARM_F_DCIRC | QARM_F_PARITY;   /* natively */
+    if (!REMOTE(cfg.backend)) caps->features |= QARM_F_TABLE;                     /* 1.5: on the state vector */
     caps->qubits = MAX_QUBITS;
     const char *name = cfg.backend == B_EXACT ? "exact" : cfg.backend == B_SIMULATOR ? "simulator" : rq_kind(cfg.backend);
     if (REMOTE(cfg.backend)) {

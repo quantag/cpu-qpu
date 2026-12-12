@@ -9,6 +9,12 @@ Android and for iOS (`qnative-android.zip`, `qnative-ios.zip`, from v1.7.0), the
 source (`qemu-10.2.4.tar.xz`, for the GPL). Published ISA versions are tagged `isa-v*`. Install instructions:
 [qarm-run and qarm-cc](../runtimes/qarm-run.md).
 
+## Unreleased (main)
+
+- **ISA 1.5, table oracles:** `ORACLE` and `PHASE` gates in circuits, the classical function given by a table of
+  its values (`qarm_table`, `qarm_table_gate`), the Table profile. On the state vectors (libqarm, the QEMU plugin,
+  `qarm_exec.py`); ibm and qdmi refuse them for now. See [table oracles](../qarm/circuits.md#table-oracles-oracle-and-phase).
+
 ## v1.9.0 (2026-12-12)
 
 - **QNative for Excel on the web and on Mac:** an Office add-in with the same functions, on libqarm compiled to

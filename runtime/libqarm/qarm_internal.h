@@ -7,11 +7,12 @@
 #include <stdint.h>
 #include "qarm_json.h"
 
-enum { G_X, G_H, G_S, G_SDG, G_SX, G_RY, G_RZ, G_CX, G_CZ, G_MEASURE, G_RESET, G_PARITY };
+enum { G_X, G_H, G_S, G_SDG, G_SX, G_RY, G_RZ, G_CX, G_CZ, G_MEASURE, G_RESET, G_PARITY, G_ORACLE, G_PHASE };
 
-/* MEASURE: qubit q0 into classical bit q1; PARITY: classical bit q0 = the XOR of the classical bits in mask; cond: a
+/* MEASURE: qubit q0 into classical bit q1; PARITY: classical bit q0 = the XOR of the classical bits in mask; ORACLE:
+ * qubits q1 .. q1 + out - 1 XOR f(x), x on qubits q0 .. q0 + in - 1; PHASE: (-1)^f(x) (1.5, table oracles); cond: a
  * QDCIRC condition (QARM_IF), 0 always */
-typedef struct { int kind, q0, q1; double a; uint32_t cond; uint64_t mask; } qgate;
+typedef struct { int kind, q0, q1; double a; uint32_t cond; uint64_t mask; const uint64_t *f; int in, out; } qgate;
 /* clbits 0: every qubit q is measured at the end into bit q (QCIRC); otherwise a dynamic circuit (QDCIRC) with that
  * many classical bits, measured only by its MEASUREs */
 typedef struct { qgate *g; int n, cap, qubits, clbits; } qcirc;
@@ -19,6 +20,9 @@ typedef struct { qgate *g; int n, cap, qubits, clbits; } qcirc;
 void qc_add(qcirc *c, int kind, int q0, int q1, double a);
 void qc_add_if(qcirc *c, int kind, int q0, int q1, double a, uint32_t cond);
 void qc_add_parity(qcirc *c, int dst, uint64_t mask, uint32_t cond);
+/* an ORACLE or PHASE gate; f stays the caller's until the circuit is freed */
+void qc_add_table(qcirc *c, int kind, int x, int y, int in, int out, const uint64_t *f, uint32_t cond);
+int qc_tables(const qcirc *c);                           /* the ORACLE and PHASE gates in c */
 void qc_free(qcirc *c);
 /* two-qubit blocks rewritten with the fewest CZ they need (qarm_resynth.c); returns the two-qubit gates saved */
 int qc_resynth(qcirc *r);

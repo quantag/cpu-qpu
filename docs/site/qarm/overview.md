@@ -8,7 +8,7 @@ everywhere:
 - under a **QISA runtime**, where the same instructions run on a simulator or a quantum computer.
 
 The program's own C functions and tables are the operands. No OpenQASM or other circuit language appears in the
-program. The instruction set is specified, vendor-neutrally, in the [QISA 1.4 reference](../reference/isa.md);
+program. The instruction set is specified, vendor-neutrally, in the [QISA 1.5 reference](../reference/isa.md);
 this part of the documentation describes how to use it from C.
 
 ```c
@@ -83,6 +83,7 @@ range.
 | Open (1.2) | `QLINDBLAD` | `qarm_evolve_open` | [Time evolution](evolution.md#open-systems-qlindblad) |
 | Dynamic (1.3) | `QDCIRC` | `qarm_drun` | [Dynamic circuits](dynamic-circuits.md) |
 | Parity (1.4) | `PARITY` gates in `QDCIRC` tables | `QARM_PARITY` | [Dynamic circuits](dynamic-circuits.md#parity-inside-the-shot) |
+| Table (1.5) | `ORACLE` and `PHASE` gates in `QCIRC` and `QDCIRC` tables | `qarm_table_gate` | [Circuits](circuits.md#table-oracles-oracle-and-phase) |
 
 `qarm_features()` returns the runtime's feature bits, so a program can tell which instructions run on the
 coprocessor. QAOA, Trotter evolution on the 1.0 instructions and the optimizers are library functions on top of

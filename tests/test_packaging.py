@@ -97,10 +97,10 @@ def windows_zip(d):
             p.stdout + p.stderr
         run("qarm-cc", os.path.join(share, "conformance", "qarm_conformance.c"), "-o", "conf")
         p = run("qarm-run", "-q", "conf")
-        assert "conformance: 19 passed, 0 failed, 0 skipped" in p.stdout, p.stdout + p.stderr
+        assert "conformance: 20 passed, 0 failed, 0 skipped" in p.stdout, p.stdout + p.stderr
         cmd = run("qarm-run", "--print", "-b", "simulator", "conf").stdout
         assert os.path.join(share, "qarm_exec.py").lower() in cmd.lower() and "--backend simulator" in cmd, cmd
-        done.append("qarm-cc and qarm-run: ghz.c and the conformance program, 19 of 19, under qarm_exec.py; --print")
+        done.append("qarm-cc and qarm-run: ghz.c and the conformance program, 20 of 20, under qarm_exec.py; --print")
     open(os.path.join(work, "notes.txt"), "w").write("not a program\n")
     for args, want in ((["qarm-run", "notes.txt"], "is not a program"), (["qarm-run", "--frobnicate", "x"], "unknown option"),
                        (["qarm-run", "--minimal", "x"], "needs Linux"), (["qarm-cc", "--x86-64", "x.c"], "needs Linux")):
@@ -153,7 +153,7 @@ def main():
         assert "other 0 of 2000 shots (on the coprocessor)" in run("qarm-run", "-q", "./ghz").stdout
         conf = os.path.join(share, "conformance", "qarm_conformance.c")
         run("qarm-cc", conf, "-o", "conf")
-        full = "19 passed, 0 failed, 0 skipped" if oracle else "11 passed, 0 failed, 8 skipped"
+        full = "20 passed, 0 failed, 0 skipped" if oracle else "12 passed, 0 failed, 8 skipped"
         assert full in run("qarm-run", "-q", "conf").stdout
         archs = ["AArch64"]
         if os.uname().machine == "x86_64" and os.path.exists(os.path.join(prefix, "libexec", "qarm", "qemu-x86_64")):

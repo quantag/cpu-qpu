@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Quantag IT Solutions GmbH
-"""The Q-ARM ISA (1.1) as published: the specification, its header and the implementations say the same thing.
+"""The Q-ARM ISA (1.5) as published: the specification, its header and the implementations say the same thing.
 
   1. include/qarm_isa.h compiles alone as C99 (-pedantic, -Wall -Wextra), and its layouts have the sizes and the
      field offsets of docs/qarm_isa.md, section 5.
@@ -33,6 +33,13 @@ int main(void)
     F(qarm_evolution, shots); F(qarm_evolution, init); F(qarm_evolution, eps); F(qarm_evolution, steps);
     F(qarm_evolution, reserved);
     S(qarm_dcircuit); F(qarm_dcircuit, clbits); F(qarm_dcircuit, flags); F(qarm_dcircuit, g);
+    S(qarm_table); F(qarm_table, out_bits); F(qarm_table, f);
+    {
+        static const uint64_t v[2] = {0, 1};
+        static const qarm_table t = {1, 1, v};
+        qarm_gate g = qarm_table_gate(QARM_G_ORACLE, 3, 5, &t);
+        printf("table_gate %d\n", g.kind == 20 && g.q0 == 3 && g.q1 == 5 && !g.q2 && !g.reserved && qarm_gate_table(&g) == &t);
+    }
     printf("if %#x\n", QARM_IF(5, 3, 6));
     printf("word2 %#x\n", QARM_ISA_WORD2(QARM_OPC_QCIRC));
     return 0;
@@ -48,6 +55,7 @@ WANT = {"qarm_pauli": 24, "qarm_hamiltonian": 24, "qarm_op": 32, "qarm_ansatz": 
         "qarm_evolution.init": 40, "qarm_evolution.eps": 48, "qarm_evolution.steps": 56, "qarm_evolution.reserved": 60,
         "qarm_lindblad": 72, "qarm_lindblad.jumps": 64, "word2": 0x2300000,
         "qarm_dcircuit": 24, "qarm_dcircuit.clbits": 8, "qarm_dcircuit.flags": 12, "qarm_dcircuit.g": 16,
+        "qarm_table": 16, "qarm_table.out_bits": 4, "qarm_table.f": 8, "table_gate": 1,
         "if": 0x82000605}                              # QARM_IF(5, 3, 6): bit 31, n - 1 = 2 at 24, v = 6 at 8, lo = 5
 
 
@@ -117,7 +125,7 @@ def main():
         want = ("profiles: Core passed; Oracle not claimed; Variational not claimed; Circuit passed; Async not claimed; "
                 "Dynamics not claimed; Open not claimed")
         p = sh([q] + sysroot + ["-plugin", plug, conf], check=False)
-        assert p.returncode == 0 and want in p.stdout and "5 passed, 0 failed, 14 skipped" in p.stdout, p.stdout
+        assert p.returncode == 0 and want in p.stdout and "5 passed, 0 failed, 15 skipped" in p.stdout, p.stdout
         ghz = os.path.join(d, "ghz")
         sh(cc64 + ["-O1", "-iquote", INC, os.path.join(ROOT, "examples", "qarm", "ghz.c"), "-o", ghz, "-lm"])
         p = sh([q] + sysroot + ["-plugin", plug, ghz])

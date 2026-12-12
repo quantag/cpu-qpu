@@ -41,6 +41,40 @@ Where it runs:
 
 For mid-circuit measurements, resets and feed-forward, use [`QDCIRC`](dynamic-circuits.md).
 
+## Table oracles: `ORACLE` and `PHASE`
+
+Since ISA 1.5 (`QARM_F_TABLE`) a circuit may contain a classical function given by its values. Most quantum
+algorithms are a short quantum part around such a function: Grover's search needs a predicate, Shor's algorithm
+a^x mod N, Simon's algorithm a two-to-one function. A table oracle puts that function into the circuit as data.
+
+```c
+typedef struct { uint32_t in_bits, out_bits; const uint64_t *f; } qarm_table;   /* f[x], x < 2^in_bits */
+
+static uint64_t f[256];                                  /* Shor for 15: f(x) = 7^x mod 15 */
+for (uint64_t x = 0, p = 1; x < 256; x++, p = p * 7 % 15) f[x] = p;
+qarm_table t = {8, 4, f};
+g[n++] = qarm_table_gate(QARM_G_ORACLE, 0, 8, &t);      /* qubits 8-11 ^= f(qubits 0-7) */
+```
+
+| Kind | Does | Registers |
+| --- | --- | --- |
+| `QARM_G_ORACLE` (20) | \|x⟩\|y⟩ → \|x⟩\|y ⊕ f(x)⟩ | x on `q0` … `q0 + in_bits − 1`, y on `q1` … `q1 + out_bits − 1`, not overlapping |
+| `QARM_G_PHASE` (21) | \|x⟩ → (−1)^f(x) \|x⟩ | x on `q0` …; `out_bits` 1, `q1` 0 |
+
+- `qarm_table_gate(kind, x, y, &table)` writes the gate: the table's address goes into the 8 bytes of `angle`.
+- Up to 24 input bits and 64 output bits; every value must fit in `out_bits`. A table that breaks a rule is
+  refused (`W0 = 2`, `qarm_run` returns −1), with the reason in libqarm's note.
+- **Where it runs:** on the state vectors (libqarm's exact and simulator backends, the QEMU plugin, `qarm_exec.py`,
+  and the plain build's classical path). The ibm and qdmi backends refuse table oracles for now: on a device a
+  table has to become a reversible circuit (a quantum ROM), which is the next step.
+- A table enumerates f, so filling it takes 2^in_bits classical evaluations. That suits functions given by value
+  and the textbook algorithms at simulator sizes. An oracle that must scale is compiled from code: the oracle
+  instructions take a C function ([Oracle instructions](oracles.md)).
+
+`tests/qarm_table_driver.c` runs Grover's search with the oracle and the diffusion both as `PHASE` tables, and
+Shor's period finding for 15, 771 = 3 × 257 and 4369 = 17 × 257 (8 counting qubits, f as an `ORACLE`, the inverse
+QFT): every outcome on a peak, and the factors from the period.
+
 ## `QRAND`: random bytes
 
 `qarm_rand(buf, n)` fills a buffer with bytes from 8 qubits in H, one shot per byte.

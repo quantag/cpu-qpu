@@ -102,6 +102,8 @@ jobs:
         run: python -m tests.test_qarm_vqe
       - name: test_libqarm (the native runtime; its ibm backend against a mock of IBM's API in the job below)
         run: python -m tests.test_libqarm
+      - name: test_qarm_table (ISA 1.5 table oracles - Grover and Shor with ORACLE and PHASE gates, plain and native)
+        run: python -m tests.test_qarm_table
       - name: test_libqarm_shared (libqarm as a shared library; C, Python, C# and Rust against it)
         run: python -m tests.test_libqarm_shared
       - name: test_excel_xll (the Excel add-in under a stand-in for Excel; its demo workbook's formulas)

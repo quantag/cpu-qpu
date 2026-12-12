@@ -33,7 +33,7 @@ that already exists:
 ## What the platform consists of
 
 <div class="cards">
-<a class="card" href="qarm/overview.md"><b>QISA, the instruction set</b><span>25 quantum instructions in nine profiles: search, optimization, counting, period finding, circuits, dynamic circuits, VQE, time evolution, asynchronous jobs. ISA 1.4.</span></a>
+<a class="card" href="qarm/overview.md"><b>QISA, the instruction set</b><span>25 quantum instructions in ten profiles: search, optimization, counting, period finding, circuits, dynamic circuits, table oracles, VQE, time evolution, asynchronous jobs. ISA 1.5.</span></a>
 <a class="card" href="quantum-cpu/running-binaries.md"><b>Quantum CPU</b><span>A complete von Neumann processor made of reversible gates. Runs compiled AArch64, RISC-V and x86-64 binaries in superposition, checked against a CPU.</span></a>
 <a class="card" href="quantum-cpu/qcpucc.md"><b>qcpucc and qoracle</b><span>Mark C functions <code>__qcpu__</code>; the compiler turns them into circuits and exports OpenQASM 3 and CUDA-Q kernels.</span></a>
 <a class="card" href="qarm/auto.md"><b>QArmAuto</b><span>An LLVM pass: search, minimum, count and sum loops in plain C become quantum instructions, with no quantum code.</span></a>

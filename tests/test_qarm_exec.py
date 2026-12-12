@@ -262,12 +262,12 @@ def main():
         sh(cc + ["-O1", "-iquote", os.path.join(ROOT, "include"),
                  os.path.join(ROOT, "tests", "conformance", "qarm_conformance.c"), "-o", cexe, "-lm"])
         p = sh(EXEC + ["-q", cexe], check=False)
-        assert p.returncode == 0 and "conformance: 19 passed, 0 failed, 0 skipped (features 0x3ffff)" in p.stdout, \
+        assert p.returncode == 0 and "conformance: 20 passed, 0 failed, 0 skipped (features 0x7ffff)" in p.stdout, \
             (p.stdout, p.stderr)
         if native:
             q = sh(native + [cexe])
             assert "SKIP QAVAIL: no runtime" in q.stdout, q.stdout
-        print("5) conformance (tests/conformance/qarm_conformance.c): 19 of 19 under qarm_exec.py, features 0x3ffff"
+        print("5) conformance (tests/conformance/qarm_conformance.c): 20 of 20 under qarm_exec.py, features 0x7ffff"
               + ("; the plain CPU: no runtime" if native else ""))
 
         try:

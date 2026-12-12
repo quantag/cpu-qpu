@@ -51,8 +51,9 @@ OP_QEVOLVE = 0x27          # ISA 1.1
 OP_QLINDBLAD = 0x28        # ISA 1.2
 OP_QDCIRC = 0x29           # ISA 1.3
 OP_QSUBMIT, OP_QPOLL, OP_QWAIT = 0x12, 0x13, 0x14
-FEATURES = 262143         # QAVAIL's W1: QSEARCH VQE QMIN QCOUNT QPERIOD QSIMON QBV QAMPEST QCIRC QRAND QCAPS QVSAMPLE ASYNC
-                          #              QCOLLISION EVOLVE LINDBLAD DCIRC PARITY
+FEATURES = 524287         # QAVAIL's W1: QSEARCH VQE QMIN QCOUNT QPERIOD QSIMON QBV QAMPEST QCIRC QRAND QCAPS QVSAMPLE ASYNC
+                          #              QCOLLISION EVOLVE LINDBLAD DCIRC PARITY TABLE (1.5: on the exact simulator)
+G_ORACLE, G_PHASE, TABLE_MAX_IN = 20, 21, 24   # ISA 1.5, 5.10: table oracles
 OPS = (OP_QAVAIL, OP_QSEARCH, OP_QCOLLISION, OP_QMIN, OP_QCOUNT, OP_QAMPEST, OP_QPERIOD, OP_QSIMON, OP_QBV, OP_QRAND, OP_QCIRC,
        OP_QCAPS, OP_QVLOAD, OP_QEXPECT, OP_QEXPECTN, OP_QGRAD, OP_QVSAMPLE, OP_QSESSION, OP_QVFREE, OP_QSUBMIT, OP_QPOLL,
        OP_QWAIT, OP_QEVOLVE, OP_QLINDBLAD, OP_QDCIRC)
@@ -597,6 +598,9 @@ class Runtime:
         gates = []
         for i in range(count):
             k, q0, q1, q2, _, ang = struct.unpack_from("<BBBBId", raw, 16 * i)
+            if k in (G_ORACLE, G_PHASE):
+                gates.append(self.read_table_gate(raw, i, n, "QCIRC"))
+                continue
             name = GATES.get(k)
             arity = 3 if name == "ccx" else 2 if name in ("cx", "cz", "swap") else 1
             qs = (q0, q1, q2)[:arity]
@@ -604,6 +608,36 @@ class Runtime:
                 raise QarmError(f"QCIRC: gate {i}: kind {k}, qubits {qs} of {n}")
             gates.append((name, qs, ang))
         return n, gates
+
+    def read_table_gate(self, raw, i, n, what):
+        """An ORACLE or PHASE gate (1.5, 5.10): the qarm_table {u32 in_bits, out_bits; uint64_t *f} at the address in its
+        angle's 8 bytes, and its values, checked. Returns (name, (x0, y0), (in_bits, out_bits, values))."""
+        k, q0, q1, q2, _, addr = struct.unpack_from("<BBBBIQ", raw, 16 * i)
+        name = "oracle" if k == G_ORACLE else "phase"
+        def bad(why):
+            raise QarmError(f"{what}: gate {i} ({name.upper()}): {why}")
+        if not addr:
+            bad("no table")
+        ib, ob, fp = struct.unpack("<IIQ", self.guest_read(addr, 16, f"{what}: the table of gate {i}"))
+        if not 1 <= ib <= TABLE_MAX_IN:
+            bad(f"in_bits {ib}; 1 to {TABLE_MAX_IN}")
+        if not 1 <= ob <= 64:
+            bad(f"out_bits {ob}; 1 to 64")
+        if not fp:
+            bad("the table has no values")
+        if q2:
+            bad("q2 must be 0")
+        if q0 + ib > n:
+            bad("the input register goes past the circuit's qubits")
+        if k == G_PHASE:
+            if ob != 1 or q1:
+                bad("a PHASE table has out_bits 1, and q1 is 0")
+        elif q1 + ob > n or (q1 < q0 + ib and q0 < q1 + ob):
+            bad("the output register goes past the qubits or overlaps the input")
+        f = struct.unpack(f"<{1 << ib}Q", self.guest_read(fp, 8 << ib, f"{what}: the values of gate {i}"))
+        if any(v >> ob for v in f):
+            bad("a value of the table does not fit in out_bits")
+        return name, (q0, q1 if k == G_ORACLE else 0), (ib, ob, f)
 
     def qcirc(self, addr, shots, out):
         """QCIRC: X1 = a qarm_circuit, W2 = shots, X3 = shots uint64 outcomes (bit q = qubit q); W0 = 1, or 2:
@@ -640,6 +674,9 @@ class Runtime:
                 name, qs, ok = "measure", (q0, q1), q0 < n and q1 < clbits
             elif k == 18:
                 name, qs, ok = "reset", (q0,), q0 < n
+            elif k in (G_ORACLE, G_PHASE):           # 1.5: a table oracle, possibly conditional
+                name, qs, ang = self.read_table_gate(raw, i, n, "QDCIRC refused")
+                ok = True
             elif k == 19:                         # PARITY (1.4): clbit q0 = XOR of the clbits in m << q1, m = angle
                 m = int(ang) if ang == ang and 1 <= ang <= 2 ** 53 - 1 and ang == int(ang) else 0
                 name, qs = "parity", (q0, m << q1)
@@ -1677,6 +1714,16 @@ def _apply_gate(psi, idx, name, qs, ang):
         a, b = 1 << qs[0], 1 << qs[1]
         sel = idx[((idx & a) != 0) & ((idx & b) == 0)]
         psi[sel], psi[sel ^ a ^ b] = psi[sel ^ a ^ b].copy(), psi[sel].copy()
+    elif name in ("oracle", "phase"):                # 1.5: |x>|y> -> |x>|y ^ f(x)>, or (-1)^f(x)|x>
+        import numpy as np
+        ib, _, f = ang
+        fx = np.array(f, dtype=np.uint64)[(idx >> qs[0]) & ((1 << ib) - 1)]
+        if name == "phase":
+            psi[fx == 1] *= -1
+        else:
+            new = np.empty_like(psi)
+            new[idx ^ (fx << np.uint64(qs[1])).astype(idx.dtype)] = psi
+            psi[:] = new
 
 
 def circuit_samples(n, gates, shots, seed=None):
@@ -1744,6 +1791,7 @@ def dcircuit_samples(n, gates, shots):
 def dcircuit_on_backend(n, clbits, gates, shots, cfg):
     """QDCIRC on a backend of qcpu_run.py: a Qiskit dynamic circuit (measure, reset, if_test on single bits, nested for
     a condition on several), transpiled and sampled with the Sampler. Returns (registers, where)."""
+    no_tables(gates, "QDCIRC refused", cfg)
     if cfg["backend"] == "cudaq":
         raise QarmError("QDCIRC: the CUDA-Q backend runs no dynamic circuits here")
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -1811,8 +1859,17 @@ def circuit_on_cudaq(n, gates, shots, cfg):
     return outcomes[:shots], f"CUDA-Q ({cudaq.get_target().name})"
 
 
+def no_tables(gates, what, cfg):
+    """Table oracles (1.5) run on the exact simulator only, for now."""
+    k = sum(g[0] in ("oracle", "phase") for g in gates)
+    if k:
+        raise QarmError(f"{what}: {k} table oracle(s) (ORACLE, PHASE): the {cfg['backend']} backend does not take them "
+                        "yet; the exact simulator does")
+
+
 def circuit_on_backend(n, gates, shots, cfg, note=lambda t: None):
     """A gate list on a backend of qcpu_run.py (Sampler; one job). Returns (outcomes, where)."""
+    no_tables(gates, "QCIRC", cfg)
     if cfg["backend"] == "cudaq":
         return circuit_on_cudaq(n, gates, shots, cfg)
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
