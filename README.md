@@ -169,7 +169,9 @@ add-in has the same functions in the browser, with the same formulas (`=QCOUNTS(
 
 In PostgreSQL, the extension `qnative` has the same functions in SQL: `SELECT * FROM qcounts('h 0; cx 0 1', 1000)`,
 `SELECT * FROM qvqe(...)`. There are ready-made packages for PostgreSQL 15 to 19 on Linux and Windows; see
-[PostgreSQL extension](https://quantag.github.io/cpu-qpu/runtimes/postgres.html) for the downloads.
+[PostgreSQL extension](https://quantag.github.io/cpu-qpu/runtimes/postgres.html) for the downloads,
+[Quantum in SQL](https://quantag.github.io/cpu-qpu/postgres/) for an introduction, and `examples/postgres` for SQL
+to learn from: Grover's search over a table, Shor, QAOA from tables, molecules, finance.
 
 ### 3. Quantum speedups without quantum code
 

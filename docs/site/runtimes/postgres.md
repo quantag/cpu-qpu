@@ -17,6 +17,9 @@ SELECT qnative();                                        -- what is loaded
 
 SQL does not mind the case of a name, so `SELECT QRAND()` works as in Excel.
 
+For people new to quantum computing there is a separate page, [Quantum in SQL](https://quantag.github.io/cpu-qpu/postgres/):
+a first answer from your own tables, and [examples and algorithms](#examples-and-algorithms) as SQL files.
+
 **A real quantum computer from a query.** The backend is the last argument of each function, so the same query runs
 on an IBM quantum computer when it says `ibm`:
 
@@ -277,6 +280,40 @@ is as good, and comes as often.
   column, which is five runs whose columns do not belong together. The aggregate runs once in either form.
 - A cost of 18 to 20 bits keeps the server's processor busy for half a minute to two minutes, in the session's
   process. On `ibm` a call is one job, as the angles are found on the server; with `iterations` each one is a job.
+
+## Examples and algorithms
+
+Six files of SQL to learn from, in [`examples/postgres`](https://github.com/quantag/cpu-qpu/tree/main/examples/postgres)
+and in the folder `examples` of each package after v1.9.0. Each example is a query with its result in a comment after it.
+
+| file | what is in it |
+| --- | --- |
+| [`01_first_steps.sql`](https://github.com/quantag/cpu-qpu/blob/main/examples/postgres/01_first_steps.sql) | qubits, superposition, interference, entanglement; a circuit that a query writes, and one in a table; quantum random numbers |
+| [`02_algorithms.sql`](https://github.com/quantag/cpu-qpu/blob/main/examples/postgres/02_algorithms.sql) | Deutsch-Jozsa, Bernstein-Vazirani, Simon, Grover's search over a table, phase estimation, Shor's factoring of 15, quantum counting, a quantum walk |
+| [`03_optimization.sql`](https://github.com/quantag/cpu-qpu/blob/main/examples/postgres/03_optimization.sql) | QAOA from tables: projects with rules, Max-Cut, a portfolio for each risk aversion with `GROUP BY`, a knapsack, equal loads |
+| [`04_chemistry.sql`](https://github.com/quantag/cpu-qpu/blob/main/examples/postgres/04_chemistry.sql) | the hydrogen molecule as a table, VQE and its energy curve, spin dynamics, Trotter-Suzuki, QITE with a recursive query |
+| [`05_finance.sql`](https://github.com/quantag/cpu-qpu/blob/main/examples/postgres/05_finance.sql) | Monte Carlo with quantum random numbers, VaR and CVaR of a loan book, amplitude estimation, Bayesian inference |
+| [`06_machine_learning.sql`](https://github.com/quantag/cpu-qpu/blob/main/examples/postgres/06_machine_learning.sql) | a quantum kernel between rows, a nearest-neighbour classifier, clustering with QAOA |
+
+```
+psql -d mydb -f 02_algorithms.sql
+```
+
+runs a file; any client can run one example at a time. The files keep their tables and functions in a schema
+`quantum`, and each runs alone. Because a circuit is text, SQL writes it: the files define functions that return the
+gates of a building block, and put blocks together with `string_agg` and `generate_series`. This finds a row of a
+table with Grover's algorithm, and joins the answer back to the table:
+
+```sql
+SELECT s.id, s.name, s.origin
+FROM qcounts(grover(4, (SELECT array_agg(id) FROM spices WHERE name = 'saffron'), 3), 1) AS c
+JOIN spices s ON s.id = low_bits(c.outcome, 4);
+--  id |  name   | origin
+--  13 | saffron | Iran
+```
+
+`tests/test_postgres_examples.py` runs every file, and the SQL of the page Quantum in SQL, on a real server and
+compares each result with the one shown.
 
 ## Backends and settings
 

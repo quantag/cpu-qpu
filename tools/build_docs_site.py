@@ -29,6 +29,8 @@ EXCELWEB_FILES = ("manifest.xml", "taskpane.html", "functions.js", "functions.js
                   "icon-16.png", "icon-32.png", "icon-64.png", "icon-80.png", "icon-300.png",
                   "support.html", "privacy.html", "terms.html", "index.html",
                   "shot-portfolio.png", "shot-molecule.png", "shot-dynamics.png")
+PGWEB = os.path.join(ROOT, "bindings", "postgres-web")   # the page "Quantum in SQL", served from postgres/
+PGWEB_FILES = ("index.html", "icon-32.png", "icon-64.png")
 REPO = "https://github.com/quantag/cpu-qpu"
 
 # (section, [pages]); a page is its path below docs/site without .md
@@ -415,6 +417,10 @@ def main():
         shutil.copy(os.path.join(EXCELWEB, f), xw)
     for f in ("libqarm.js", "wasi.js", "libqarm.wasm"):
         shutil.copy(os.path.join(JSDIR, f), xw)
+    pw = os.path.join(OUT, "postgres")           # Quantum in SQL: the page for PostgreSQL users
+    os.makedirs(pw)
+    for f in PGWEB_FILES:
+        shutil.copy(os.path.join(PGWEB, f), pw)
     with open(os.path.join(OUT, "quantum-in-excel.html"), "w", encoding="utf-8", newline="\n") as f:   # its old address
         f.write('<!DOCTYPE html><meta charset="utf-8"><title>Quantum in Excel</title>'
                 '<meta http-equiv="refresh" content="0; url=excel-web/"><a href="excel-web/">Quantum in Excel</a>\n')

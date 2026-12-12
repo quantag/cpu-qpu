@@ -9,7 +9,7 @@ and each system, since a library built for one major version is not loaded by an
 A PG is a major version (16: /usr/lib/postgresql/16/bin/pg_config, or C:\\Program Files\\PostgreSQL\\16) or the path
 of a pg_config. For each, in DIR:
 
-    qnative-postgres-pg16-linux-x86_64.tar.gz     qnative.so, qnative.control, qnative--*.sql, install.sh
+    qnative-postgres-pg16-linux-x86_64.tar.gz     qnative.so, qnative.control, qnative--*.sql, install.sh, examples/
     qnative-postgres-pg16-linux-aarch64.tar.gz    the same, built on ARM64
     qnative-postgres-pg16-windows-x64.zip         lib\\qnative.dll, share\\extension\\..., install.cmd
 
@@ -109,6 +109,16 @@ def build(pg_config, version, outdir, work):
                            "qnative.control     the extension's description for PostgreSQL\n"
                            "qnative--*.sql      its SQL functions, a script for each version\n"
                            "install.sh          copies them into PostgreSQL's directories (--remove takes them away)")
+    ex = os.path.join(ROOT, "examples", "postgres")           # the SQL examples: algorithms, optimization, ...
+    os.makedirs(os.path.join(stage, "examples"))
+    for f in sorted(os.listdir(ex)):
+        if f.endswith(".sql") or f == "README.md":
+            shutil.copy(os.path.join(ex, f), os.path.join(stage, "examples", f))
+    values["FILES"] += ("\nexamples\\*.sql                         SQL to learn from: first steps, the textbook algorithms,\n"
+                        "                                       optimization, chemistry, finance, machine learning"
+                        if WIN else
+                        "\nexamples/*.sql      SQL to learn from: first steps, the textbook algorithms, optimization,\n"
+                        "                    chemistry, finance, machine learning (psql -f examples/01_first_steps.sql)")
     readme = fill("README.txt", values, crlf=WIN)
     open(os.path.join(stage, "README.txt"), "w", encoding="utf-8", newline="").write(readme)
     shutil.copy(os.path.join(ROOT, "LICENSE"), os.path.join(stage, "LICENSE.txt" if WIN else "LICENSE"))

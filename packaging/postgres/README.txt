@@ -29,6 +29,10 @@ superuser has allowed it and a call says 'ibm'. Quick starts, the functions and 
 
     https://quantag.github.io/cpu-qpu/runtimes/postgres.html
 
+The folder examples has SQL to learn from, each query with its result in a comment: first steps, the textbook
+algorithms (Grover over a table, Shor, ...), optimization from tables, molecules, finance, machine learning.
+An introduction: https://quantag.github.io/cpu-qpu/postgres/
+
 Files
 -----
 __FILES__

@@ -32,6 +32,8 @@ SELECT (qaoa(i, j, w)).* FROM cost;                      -- the bits that make a
 SELECT qnative();                                        -- what is loaded
 </code></pre>
 <p>SQL does not mind the case of a name, so <code>SELECT QRAND()</code> works as in Excel.</p>
+<p>For people new to quantum computing there is a separate page, <a href="https://quantag.github.io/cpu-qpu/postgres/" target="_blank" rel="noopener">Quantum in SQL</a>:
+a first answer from your own tables, and <a href="#examples-and-algorithms">examples and algorithms</a> as SQL files.</p>
 <p><strong>A real quantum computer from a query.</strong> The backend is the last argument of each function, so the same query runs
 on an IBM quantum computer when it says <code>ibm</code>:</p>
 <pre><code class="language-sql">SELECT * FROM qcounts('h 0; cx 0 1', 1000, 'ibm');       -- a Bell pair measured on IBM hardware
@@ -302,6 +304,57 @@ is as good, and comes as often.</p>
 <li>A cost of 18 to 20 bits keeps the server's processor busy for half a minute to two minutes, in the session's
   process. On <code>ibm</code> a call is one job, as the angles are found on the server; with <code>iterations</code> each one is a job.</li>
 </ul>
+<h2 id="examples-and-algorithms">Examples and algorithms</h2>
+<p>Six files of SQL to learn from, in <a href="https://github.com/quantag/cpu-qpu/tree/main/examples/postgres" target="_blank" rel="noopener"><code>examples/postgres</code></a>
+and in the folder <code>examples</code> of each package after v1.9.0. Each example is a query with its result in a comment after it.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>file</th>
+<th>what is in it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/quantag/cpu-qpu/blob/main/examples/postgres/01_first_steps.sql" target="_blank" rel="noopener"><code>01_first_steps.sql</code></a></td>
+<td>qubits, superposition, interference, entanglement; a circuit that a query writes, and one in a table; quantum random numbers</td>
+</tr>
+<tr>
+<td><a href="https://github.com/quantag/cpu-qpu/blob/main/examples/postgres/02_algorithms.sql" target="_blank" rel="noopener"><code>02_algorithms.sql</code></a></td>
+<td>Deutsch-Jozsa, Bernstein-Vazirani, Simon, Grover's search over a table, phase estimation, Shor's factoring of 15, quantum counting, a quantum walk</td>
+</tr>
+<tr>
+<td><a href="https://github.com/quantag/cpu-qpu/blob/main/examples/postgres/03_optimization.sql" target="_blank" rel="noopener"><code>03_optimization.sql</code></a></td>
+<td>QAOA from tables: projects with rules, Max-Cut, a portfolio for each risk aversion with <code>GROUP BY</code>, a knapsack, equal loads</td>
+</tr>
+<tr>
+<td><a href="https://github.com/quantag/cpu-qpu/blob/main/examples/postgres/04_chemistry.sql" target="_blank" rel="noopener"><code>04_chemistry.sql</code></a></td>
+<td>the hydrogen molecule as a table, VQE and its energy curve, spin dynamics, Trotter-Suzuki, QITE with a recursive query</td>
+</tr>
+<tr>
+<td><a href="https://github.com/quantag/cpu-qpu/blob/main/examples/postgres/05_finance.sql" target="_blank" rel="noopener"><code>05_finance.sql</code></a></td>
+<td>Monte Carlo with quantum random numbers, VaR and CVaR of a loan book, amplitude estimation, Bayesian inference</td>
+</tr>
+<tr>
+<td><a href="https://github.com/quantag/cpu-qpu/blob/main/examples/postgres/06_machine_learning.sql" target="_blank" rel="noopener"><code>06_machine_learning.sql</code></a></td>
+<td>a quantum kernel between rows, a nearest-neighbour classifier, clustering with QAOA</td>
+</tr>
+</tbody>
+</table></div>
+<pre><code>psql -d mydb -f 02_algorithms.sql
+</code></pre>
+<p>runs a file; any client can run one example at a time. The files keep their tables and functions in a schema
+<code>quantum</code>, and each runs alone. Because a circuit is text, SQL writes it: the files define functions that return the
+gates of a building block, and put blocks together with <code>string_agg</code> and <code>generate_series</code>. This finds a row of a
+table with Grover's algorithm, and joins the answer back to the table:</p>
+<pre><code class="language-sql">SELECT s.id, s.name, s.origin
+FROM qcounts(grover(4, (SELECT array_agg(id) FROM spices WHERE name = 'saffron'), 3), 1) AS c
+JOIN spices s ON s.id = low_bits(c.outcome, 4);
+--  id |  name   | origin
+--  13 | saffron | Iran
+</code></pre>
+<p><code>tests/test_postgres_examples.py</code> runs every file, and the SQL of the page Quantum in SQL, on a real server and
+compares each result with the one shown.</p>
 <h2 id="backends-and-settings">Backends and settings</h2>
 <p>The backend is the last argument of each function: <code>exact</code> (the default), <code>simulator</code>, <code>ibm</code> or <code>qdmi</code>, as in
 <a href="excel.html#configuration">Excel</a>. Three settings decide the rest. They are ordinary PostgreSQL settings.</p>
@@ -427,7 +480,7 @@ passes the same test on its PostgreSQL before it is published.</p></article>
     <footer>Copyright 2026 Quantag IT Solutions GmbH · Apache License 2.0 ·
       <a href="https://github.com/quantag/cpu-qpu/blob/main/docs/site/runtimes/postgres.md" target="_blank" rel="noopener">Source of this page</a></footer>
   </main>
-  <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li><a href="#download-and-install">Download and install</a></li><li class="h3"><a href="#on-linux">On Linux</a></li><li class="h3"><a href="#on-windows">On Windows</a></li><li><a href="#quick-start-ibm-quantum-from-sql">Quick start: IBM Quantum from SQL</a></li><li><a href="#the-functions">The functions</a></li><li><a href="#circuits-and-hamiltonians-from-text-and-from-tables">Circuits and Hamiltonians, from text and from tables</a></li><li><a href="#optimization-from-tables-qaoa">Optimization from tables: QAOA</a></li><li><a href="#backends-and-settings">Backends and settings</a></li><li><a href="#what-to-know">What to know</a></li><li><a href="#how-it-works">How it works</a></li><li><a href="#build-it">Build it</a></li><li><a href="#files">Files</a></li></ul></nav>
+  <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li><a href="#download-and-install">Download and install</a></li><li class="h3"><a href="#on-linux">On Linux</a></li><li class="h3"><a href="#on-windows">On Windows</a></li><li><a href="#quick-start-ibm-quantum-from-sql">Quick start: IBM Quantum from SQL</a></li><li><a href="#the-functions">The functions</a></li><li><a href="#circuits-and-hamiltonians-from-text-and-from-tables">Circuits and Hamiltonians, from text and from tables</a></li><li><a href="#optimization-from-tables-qaoa">Optimization from tables: QAOA</a></li><li><a href="#examples-and-algorithms">Examples and algorithms</a></li><li><a href="#backends-and-settings">Backends and settings</a></li><li><a href="#what-to-know">What to know</a></li><li><a href="#how-it-works">How it works</a></li><li><a href="#build-it">Build it</a></li><li><a href="#files">Files</a></li></ul></nav>
 </div>
 <script>window.QDOCS_ROOT = "../";</script>
 <script src="../assets/search-index.js"></script>
