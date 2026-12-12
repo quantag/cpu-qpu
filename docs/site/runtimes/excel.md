@@ -31,6 +31,9 @@ It is for people who work in spreadsheets and want to try quantum computing with
 finance or engineering users who want to see what a circuit or a variational algorithm does. Every function runs on
 this computer by default, and only a cell that says `ibm` or `qdmi` sends work to a quantum computer.
 
+New to quantum computing? [Quantum in Excel](../quantum-in-excel.md) is a short course with these functions, from
+one qubit to QAOA.
+
 The same functions are in SQL too, in the [PostgreSQL extension](postgres.md), and in JavaScript, in browsers and
 Node.js ([WebAssembly](webassembly.md)). Excel on the web and on Mac cannot load `qnative.xll`; a second add-in
 brings the functions there: [Excel on the web and on Mac](#excel-on-the-web-and-on-mac).
