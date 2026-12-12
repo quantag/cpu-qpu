@@ -27,6 +27,19 @@ v1.5.0), the PostgreSQL extension for each major version of PostgreSQL and each 
 Android and for iOS (<code>qnative-android.zip</code>, <code>qnative-ios.zip</code>, from v1.7.0), the container image <code>ghcr.io/quantag/qarm</code>, and QEMU's
 source (<code>qemu-10.2.4.tar.xz</code>, for the GPL). Published ISA versions are tagged <code>isa-v*</code>. Install instructions:
 <a href="../runtimes/qarm-run.html">qarm-run and qarm-cc</a>.</p>
+<h2 id="v190-2026-12-12">v1.9.0 (2026-12-12)</h2>
+<ul>
+<li><strong>QNative for Excel on the web and on Mac:</strong> an Office add-in with the same functions, on libqarm compiled to
+  WebAssembly; a formula is written as with <code>qnative.xll</code>. See
+  <a href="../runtimes/excel.html#excel-on-the-web-and-on-mac">Excel on the web and on Mac</a>.</li>
+<li><strong>Six workbooks to learn quantum algorithms</strong>, a sheet per algorithm, in the Excel zip (folder <code>algorithms</code>) and in
+  <code>examples/excel/algorithms</code>: fundamental, optimization, machine learning, numerical, simulation and chemistry,
+  finance. See <a href="../runtimes/excel.html#the-algorithm-workbooks">the algorithm workbooks</a>.</li>
+<li><strong><a href="../quantum-in-excel.html">Quantum in Excel</a>:</strong> quantum computing from a spreadsheet, for end users.</li>
+<li><strong>Fixed:</strong> <code>QENERGY</code> and <code>QVQE</code> could give the energy of a previous Hamiltonian of the same size when
+  the host reused memory between calls (in Excel: <code>QENERGY("ZI", "h 0; h 1")</code> gave 1 instead of 0 after other calls).</li>
+</ul>
+<p>The ISA is unchanged (1.4). The QNative functions are version 1.1.</p>
 <h2 id="v180-2026-12-12">v1.8.0 (2026-12-12)</h2>
 <ul>
 <li><strong>A workbook of use cases for QAOA:</strong> <code>QNative-usecases.xlsx</code>, in the Excel zip and in <code>examples/excel</code>, with six
@@ -202,7 +215,7 @@ the exact sparse simulator.</p></article>
     <footer>Copyright 2026 Quantag IT Solutions GmbH · Apache License 2.0 ·
       <a href="https://github.com/quantag/cpu-qpu/blob/main/docs/site/reference/releases.md" target="_blank" rel="noopener">Source of this page</a></footer>
   </main>
-  <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li><a href="#v180-2026-12-12">v1.8.0 (2026-12-12)</a></li><li><a href="#v170-2026-12-11">v1.7.0 (2026-12-11)</a></li><li><a href="#v160-2026-12-10">v1.6.0 (2026-12-10)</a></li><li><a href="#v150-2026-12-10">v1.5.0 (2026-12-10)</a></li><li><a href="#v141-2026-12-02">v1.4.1 (2026-12-02)</a></li><li><a href="#v140-2026-12-02-qisa-14">v1.4.0 (2026-12-02), QISA 1.4</a></li><li><a href="#v130-2026-11-29-qisa-13">v1.3.0 (2026-11-29), QISA 1.3</a></li><li><a href="#the-isa-versions">The ISA versions</a></li></ul></nav>
+  <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li><a href="#v190-2026-12-12">v1.9.0 (2026-12-12)</a></li><li><a href="#v180-2026-12-12">v1.8.0 (2026-12-12)</a></li><li><a href="#v170-2026-12-11">v1.7.0 (2026-12-11)</a></li><li><a href="#v160-2026-12-10">v1.6.0 (2026-12-10)</a></li><li><a href="#v150-2026-12-10">v1.5.0 (2026-12-10)</a></li><li><a href="#v141-2026-12-02">v1.4.1 (2026-12-02)</a></li><li><a href="#v140-2026-12-02-qisa-14">v1.4.0 (2026-12-02), QISA 1.4</a></li><li><a href="#v130-2026-11-29-qisa-13">v1.3.0 (2026-11-29), QISA 1.3</a></li><li><a href="#the-isa-versions">The ISA versions</a></li></ul></nav>
 </div>
 <script>window.QDOCS_ROOT = "../";</script>
 <script src="../assets/search-index.js"></script>
