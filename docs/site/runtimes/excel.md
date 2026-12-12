@@ -47,12 +47,24 @@ you can also build the add-in yourself ([Build it](#build-it)).
 2. Unblock the add-in: right-click `qnative.xll`, choose **Properties**, tick **Unblock** and press **OK**. Excel does
    not load add-ins that Windows has marked as coming from the internet.
 3. In Excel, go to **File > Options > Add-ins > Manage: Excel Add-ins > Go > Browse**, and choose `qnative.xll`. The
-   list then shows "QNative: quantum functions (Quantag)".
+   list then shows "QNative 1.8.0: quantum functions (Quantag)", with the release of the add-in.
 4. Type `=QNATIVE()` in a cell. It shows the add-in's version.
 5. Open `QNative-demo.xlsx`. Every result is computed on this computer.
 
 `#NAME?` in a cell means Excel did not know the function when it read the formula. If the add-in was loaded after
 the workbook was opened, close the workbook and open it again.
+
+**Which version is installed.** From the release after v1.7.0 on, the add-in names its release in three places:
+`=QNATIVE()` (`QNative for Excel 1.1, release 1.8.0 (...`), the Add-ins dialog, and the file's **Properties >
+Details** (File version and Product version). Earlier add-ins do not; tell them apart by `=QNATIVE()`:
+
+| `=QNATIVE()` begins with | release |
+| --- | --- |
+| `QNative for Excel 1.1 (` | v1.7.0: has `QAOA` |
+| `QNative for Excel 1.0 (` | v1.5.0 or v1.6.0: no `QAOA` |
+| `#NAME?` in the cell | the add-in is not loaded |
+
+To replace the add-in, close Excel first: while Excel runs, `qnative.xll` is in use and cannot be overwritten.
 
 ## Quick start: IBM Quantum from Excel
 
@@ -457,7 +469,9 @@ cmake -S bindings/excel -B build/excel
 cmake --build build/excel --config Release          # build\excel\Release\qnative.xll
 ```
 
-On Windows with Visual Studio this gives the 64-bit add-in. libqarm is linked in statically, with the C runtime and
+On Windows with Visual Studio this gives the 64-bit add-in. `-DQNATIVE_RELEASE=1.8.0` builds it for a release, as
+`packaging/build_windows.py --version` does: `QNATIVE()`, the Add-ins dialog and the file's version resource then
+name it; without it they say nothing of a release. libqarm is linked in statically, with the C runtime and
 without OpenMP, so the file needs only DLLs that are part of Windows: `kernel32`, `user32` and `winhttp`. Excel's C API
 is declared in `bindings/excel/excel_capi.h`, so the Excel XLL SDK is not needed. `make_demo.py` writes the demo
 workbook and `make_usecases.py` the use-case workbook (they need openpyxl).

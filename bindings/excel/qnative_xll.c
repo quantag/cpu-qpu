@@ -344,18 +344,21 @@ XLL_EXPORT int XLL_CALL xlAutoOpen(void)
 
 XLL_EXPORT int XLL_CALL xlAutoClose(void) { return 1; }
 
-/* the name in Excel's Add-ins dialog */
+/* the name in Excel's Add-ins dialog, with the release the add-in was built for */
 XLL_EXPORT LPXLOPER12 XLL_CALL xlAddInManagerInfo12(LPXLOPER12 action)
 {
     static XLOPER12 info;
-    static XCHAR name[64];
-    static const char text[] = "QNative: quantum functions (Quantag)";
+    static XCHAR name[96];
+    char text[80];
     double what = 0;
     if (action && XLTYPE(action) == xltypeNum) what = action->val.num;
     else if (action && XLTYPE(action) == xltypeInt) what = action->val.w;
     if (what == 1) {
-        name[0] = (XCHAR)(sizeof text - 1);
-        for (size_t i = 0; i < sizeof text - 1; i++) name[i + 1] = (XCHAR)text[i];
+        int n = snprintf(text, sizeof text, "QNative%s%s: quantum functions (Quantag)", QN_RELEASE[0] ? " " : "",
+                         QN_RELEASE);
+        if (n < 0 || n >= (int)sizeof text) n = (int)strlen(text);
+        name[0] = (XCHAR)n;
+        for (int i = 0; i < n; i++) name[i + 1] = (XCHAR)(unsigned char)text[i];
         info.xltype = xltypeStr;
         info.val.str = name;
     } else {
