@@ -115,6 +115,8 @@ class Sheet:
             self.book.values[self.name, ref] = value.value
         else:
             c.value = value
+            if isinstance(value, str) and value.startswith("="):
+                c.data_type = "s"                 # text that starts with '=' is text, not a formula
             if value is not None:
                 self.book.values[self.name, ref] = value
         c.font = font
