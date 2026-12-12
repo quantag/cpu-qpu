@@ -9,6 +9,16 @@ Android and for iOS (`qnative-android.zip`, `qnative-ios.zip`, from v1.7.0), the
 source (`qemu-10.2.4.tar.xz`, for the GPL). Published ISA versions are tagged `isa-v*`. Install instructions:
 [qarm-run and qarm-cc](../runtimes/qarm-run.md).
 
+## v1.8.0 (2026-12-12)
+
+- **A workbook of use cases for QAOA:** `QNative-usecases.xlsx`, in the Excel zip and in `examples/excel`, with six
+  business questions: a portfolio, a delivery round, the loads of two vans, depot sites, a timetable and power units.
+  See [the use-case workbook](../runtimes/excel.md#the-use-case-workbook).
+- **The Excel add-in names its release** in `=QNATIVE()`, in Excel's Add-ins dialog and in the file's Properties.
+  See [Excel](../runtimes/excel.md#download-and-install).
+
+The ISA is unchanged (1.4). The QNative functions are version 1.1.
+
 ## v1.7.0 (2026-12-11)
 
 - **QAOA:** a new QNative function, `QAOA(cost, [layers], [shots], [backend], [iterations])`, which looks for the
