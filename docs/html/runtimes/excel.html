@@ -51,7 +51,8 @@ brings the functions there: <a href="#excel-on-the-web-and-on-mac">Excel on the 
 <p><strong><a href="https://github.com/quantag/cpu-qpu/releases/latest/download/qnative-excel.zip" target="_blank" rel="noopener">Download QNative for Excel (qnative-excel.zip)</a></strong></p>
 <p>The latest release's add-in, for 64-bit Excel on Windows (Excel 2010 or newer; Microsoft 365 is 64-bit by
 default). The zip holds <code>qnative.xll</code> (the add-in), <code>QNative-demo.xlsx</code> (the demo workbook), <code>README.md</code> and
-<code>config.example.json</code>; after v1.7.0 also <code>QNative-usecases.xlsx</code> (<a href="#the-use-case-workbook">The use-case workbook</a>). Earlier versions are on the <a href="https://github.com/quantag/cpu-qpu/releases" target="_blank" rel="noopener">releases page</a>, and
+<code>config.example.json</code>; after v1.7.0 also <code>QNative-usecases.xlsx</code> (<a href="#the-use-case-workbook">The use-case workbook</a>), and
+after v1.8.0 the folder <code>algorithms</code> (<a href="#the-algorithm-workbooks">The algorithm workbooks</a>). Earlier versions are on the <a href="https://github.com/quantag/cpu-qpu/releases" target="_blank" rel="noopener">releases page</a>, and
 you can also build the add-in yourself (<a href="#build-it">Build it</a>).</p>
 <ol>
 <li>Unzip it into a folder of your own, such as <code>C:\Users\you\QNative-Excel</code>.</li>
@@ -289,6 +290,52 @@ problems of this size are solved faster, and with certainty, by trying every cho
 With the sample data <code>QAOA</code> finds the best choice on every sheet. On 25 other sets of data (other returns asked
 for, places, weights, costs, bookings and demands) it found the best choice for 23; for the other two, 2 and 5 of
 the 1024 choices were better than its own. The Route sheet has 16 bits and takes some seconds at every change.</p>
+<h2 id="the-algorithm-workbooks">The algorithm workbooks</h2>
+<p>Six workbooks teach quantum algorithms by running them: each algorithm has a sheet, and every circuit on it is
+computed by the add-in. They are in the repository, in
+<a href="https://github.com/quantag/cpu-qpu/tree/main/examples/excel/algorithms" target="_blank" rel="noopener"><code>examples/excel/algorithms</code></a>, and in
+the add-in's zip after v1.8.0, in its folder <code>algorithms</code>.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>workbook</th>
+<th>sheets</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>QNative-fundamental-algorithms.xlsx</code></td>
+<td>QFT, phase estimation, Shor (15 = 3 x 5), Deutsch-Jozsa, Bernstein-Vazirani, Simon, Grover, amplitude amplification, amplitude estimation, quantum walk</td>
+</tr>
+<tr>
+<td><code>QNative-optimization-algorithms.xlsx</code></td>
+<td>QAOA, VQE, variational algorithms, annealing, adiabatic computing, minimum finding, interior-point methods, SDP, applications (QUBO)</td>
+</tr>
+<tr>
+<td><code>QNative-quantum-machine-learning.xlsx</code></td>
+<td>kernel estimation, QSVM, QKNN, clustering, VQC, QNN, QGAN, Boltzmann machine, QPCA, linear regression</td>
+</tr>
+<tr>
+<td><code>QNative-numerical-algorithms.xlsx</code></td>
+<td>HHL, quantum linear solvers, QSP, QSVT, quantum Monte Carlo, mean estimation, quantum counting, arithmetic, differential equations</td>
+</tr>
+<tr>
+<td><code>QNative-simulation-and-chemistry.xlsx</code></td>
+<td>VQE for H2's energy curve, Trotter-Suzuki, qubitization, QITE, quantum Metropolis, ADAPT-VQE, qEOM, quantum Krylov</td>
+</tr>
+<tr>
+<td><code>QNative-finance.xlsx</code></td>
+<td>option pricing by IQAE, Monte Carlo integration, portfolio optimization, VaR and CVaR, Bayesian inference</td>
+</tr>
+</tbody>
+</table></div>
+<p>A sheet reads like a lesson. The left half says what the algorithm is for and the idea in plain words, then has
+the inputs (yellow), the results (green) with the classical answer beside them, things to try with what you
+should see, and what to notice. The right half has the circuit, a block of gates in each row with what it does,
+built from the inputs by ordinary formulas; the add-in's formula (<code>QCOUNTS</code>, <code>QENERGY</code>, <code>QVQE</code>, <code>QEVOLVE</code>, <code>QAOA</code>)
+runs it. Each workbook starts with a Start sheet (the lessons and an order to read them) and ends with a Glossary.</p>
+<p>The circuits are small enough to run on this computer (1 to 12 qubits). Their Backend cell takes <code>ibm</code> or <code>qdmi</code>
+too: the same circuit then runs on a quantum computer, and the results show its noise.</p>
 <h2 id="the-functions">The functions</h2>
 <p>Each function has a page of its own, with its arguments, its defaults and its call on every platform:
 <a href="../functions/overview.html">QNative functions</a>.</p>
@@ -529,6 +576,7 @@ as <code>qnative.xll</code></strong>. It is not looked for beside the workbook: 
     config.example.json      a template
     QNative-demo.xlsx        workbooks can be anywhere
     QNative-usecases.xlsx
+    algorithms\              the learning workbooks
 </code></pre>
 <p>To keep the file somewhere else, set the environment variable <code>QARM_CONFIG</code> to its full path (Windows: Settings &gt;
 System &gt; About &gt; Advanced system settings &gt; Environment Variables) and start Excel after setting it. When
@@ -713,7 +761,8 @@ cmake --build build/excel --config Release          # build\excel\Release\qnativ
 name it; without it they say nothing of a release. libqarm is linked in statically, with the C runtime and
 without OpenMP, so the file needs only DLLs that are part of Windows: <code>kernel32</code>, <code>user32</code> and <code>winhttp</code>. Excel's C API
 is declared in <code>bindings/excel/excel_capi.h</code>, so the Excel XLL SDK is not needed. <code>make_demo.py</code> writes the demo
-workbook and <code>make_usecases.py</code> the use-case workbook (they need openpyxl).</p>
+workbook, <code>make_usecases.py</code> the use-case workbook and <code>make_algorithms.py</code> the algorithm workbooks (they need
+openpyxl).</p>
 <div class="table"><table>
 <thead>
 <tr>
@@ -746,13 +795,17 @@ workbook and <code>make_usecases.py</code> the use-case workbook (they need open
 <td><code>make_usecases.py</code></td>
 <td>writes <code>examples/excel/QNative-usecases.xlsx</code></td>
 </tr>
+<tr>
+<td><code>make_algorithms.py</code>, <code>algorithms/</code></td>
+<td>write <code>examples/excel/algorithms/*.xlsx</code>, a module per workbook</td>
+</tr>
 </tbody>
 </table></div></article>
     <nav class="pager"><a class="prev" href="../runtimes/libqarm.html"><span class="lbl">Previous</span>libqarm: the native runtime</a><a class="next" href="../runtimes/postgres.html"><span class="lbl">Next</span>PostgreSQL extension</a></nav>
     <footer>Copyright 2026 Quantag IT Solutions GmbH · Apache License 2.0 ·
       <a href="https://github.com/quantag/cpu-qpu/blob/main/docs/site/runtimes/excel.md" target="_blank" rel="noopener">Source of this page</a></footer>
   </main>
-  <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li><a href="#download-and-install">Download and install</a></li><li><a href="#excel-on-the-web-and-on-mac">Excel on the web and on Mac</a></li><li><a href="#quick-start-ibm-quantum-from-excel">Quick start: IBM Quantum from Excel</a></li><li><a href="#the-demo-workbook">The demo workbook</a></li><li><a href="#the-use-case-workbook">The use-case workbook</a></li><li><a href="#the-functions">The functions</a></li><li><a href="#writing-circuits-and-hamiltonians">Writing circuits and Hamiltonians</a></li><li><a href="#optimization-with-qaoa">Optimization with QAOA</a></li><li><a href="#configuration">Configuration</a></li><li class="h3"><a href="#1-the-backend-in-each-cell">1. The backend: in each cell</a></li><li class="h3"><a href="#2-the-configuration-file-beside-the-add-in">2. The configuration file: beside the add-in</a></li><li class="h3"><a href="#3-what-goes-in-the-file">3. What goes in the file</a></li><li class="h3"><a href="#keep-the-api-key-safe">Keep the API key safe</a></li><li class="h3"><a href="#before-you-use-a-quantum-computer-from-a-worksheet">Before you use a quantum computer from a worksheet</a></li><li><a href="#how-it-works">How it works</a></li><li class="h3"><a href="#excel-loads-the-add-in">Excel loads the add-in</a></li><li class="h3"><a href="#a-formula-calls-the-add-in">A formula calls the add-in</a></li><li class="h3"><a href="#cells-become-a-circuit">Cells become a circuit</a></li><li class="h3"><a href="#libqarm-runs-it">libqarm runs it</a></li><li class="h3"><a href="#the-result-goes-back">The result goes back</a></li><li class="h3"><a href="#the-other-functions">The other functions</a></li><li class="h3"><a href="#what-it-is-and-what-it-is-not">What it is, and what it is not</a></li><li><a href="#build-it">Build it</a></li></ul></nav>
+  <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li><a href="#download-and-install">Download and install</a></li><li><a href="#excel-on-the-web-and-on-mac">Excel on the web and on Mac</a></li><li><a href="#quick-start-ibm-quantum-from-excel">Quick start: IBM Quantum from Excel</a></li><li><a href="#the-demo-workbook">The demo workbook</a></li><li><a href="#the-use-case-workbook">The use-case workbook</a></li><li><a href="#the-algorithm-workbooks">The algorithm workbooks</a></li><li><a href="#the-functions">The functions</a></li><li><a href="#writing-circuits-and-hamiltonians">Writing circuits and Hamiltonians</a></li><li><a href="#optimization-with-qaoa">Optimization with QAOA</a></li><li><a href="#configuration">Configuration</a></li><li class="h3"><a href="#1-the-backend-in-each-cell">1. The backend: in each cell</a></li><li class="h3"><a href="#2-the-configuration-file-beside-the-add-in">2. The configuration file: beside the add-in</a></li><li class="h3"><a href="#3-what-goes-in-the-file">3. What goes in the file</a></li><li class="h3"><a href="#keep-the-api-key-safe">Keep the API key safe</a></li><li class="h3"><a href="#before-you-use-a-quantum-computer-from-a-worksheet">Before you use a quantum computer from a worksheet</a></li><li><a href="#how-it-works">How it works</a></li><li class="h3"><a href="#excel-loads-the-add-in">Excel loads the add-in</a></li><li class="h3"><a href="#a-formula-calls-the-add-in">A formula calls the add-in</a></li><li class="h3"><a href="#cells-become-a-circuit">Cells become a circuit</a></li><li class="h3"><a href="#libqarm-runs-it">libqarm runs it</a></li><li class="h3"><a href="#the-result-goes-back">The result goes back</a></li><li class="h3"><a href="#the-other-functions">The other functions</a></li><li class="h3"><a href="#what-it-is-and-what-it-is-not">What it is, and what it is not</a></li><li><a href="#build-it">Build it</a></li></ul></nav>
 </div>
 <script>window.QDOCS_ROOT = "../";</script>
 <script src="../assets/search-index.js"></script>

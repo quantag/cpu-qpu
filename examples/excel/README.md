@@ -1,4 +1,4 @@
-# Excel: use cases for QAOA
+# Excel: use-case and algorithm workbooks
 
 `QNative-usecases.xlsx` answers six business questions with the `QAOA` function of the Excel add-in
 ([bindings/excel](../../bindings/excel/README.md)):
@@ -25,3 +25,26 @@ The sheets show how a question becomes a cost that a quantum computer can work o
 solved faster, and with certainty, by trying every choice, as the sheets themselves do for the check.
 
 `bindings/excel/make_usecases.py` writes the workbook, and `tests/test_excel_usecases.py` checks it.
+
+## The algorithm workbooks
+
+`algorithms/` holds six workbooks to learn quantum algorithms by running them, a lesson sheet per algorithm:
+
+| workbook | sheets |
+| --- | --- |
+| `QNative-fundamental-algorithms.xlsx` | QFT, phase estimation, Shor, Deutsch-Jozsa, Bernstein-Vazirani, Simon, Grover, amplitude amplification, amplitude estimation, quantum walk |
+| `QNative-optimization-algorithms.xlsx` | QAOA, VQE, variational algorithms, annealing, adiabatic computing, minimum finding, interior-point methods, SDP, applications |
+| `QNative-quantum-machine-learning.xlsx` | kernel estimation, QSVM, QKNN, clustering, VQC, QNN, QGAN, Boltzmann machine, QPCA, linear regression |
+| `QNative-numerical-algorithms.xlsx` | HHL, quantum linear solvers, QSP, QSVT, quantum Monte Carlo, mean estimation, quantum counting, arithmetic, differential equations |
+| `QNative-simulation-and-chemistry.xlsx` | VQE for H2, Trotter-Suzuki, qubitization, QITE, quantum Metropolis, ADAPT-VQE, qEOM, quantum Krylov |
+| `QNative-finance.xlsx` | option pricing by IQAE, Monte Carlo integration, portfolio optimization, VaR and CVaR, Bayesian inference |
+
+Each sheet explains what the algorithm is for and the idea in plain words, has inputs in yellow cells and
+results in green ones next to the classical answer, things to try, and the circuit at the right, built by
+ordinary formulas and run by the add-in. The Start sheet of each workbook lists the lessons and an order to read
+them.
+
+`bindings/excel/make_algorithms.py` writes the workbooks (`bindings/excel/algorithms/` has a module for each),
+and `tests/test_excel_algorithms.py` checks them: each add-in formula against a model of the circuit, and every
+ordinary formula with LibreOffice. The H2 Hamiltonians of the chemistry workbook come from PySCF
+(`bindings/excel/algorithms/make_molecules.py` writes `molecules.json`).

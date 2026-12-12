@@ -35,8 +35,11 @@ def windows_zip(d):
     if lib:                                  # the Excel download: the add-in, the workbook, how to load it
         ez = next(p for p in built if os.path.basename(p).startswith("qnative-excel-"))
         got = sorted(zipfile.ZipFile(ez).namelist())
-        assert got == ["qnative-excel-test/" + f for f in ("QNative-demo.xlsx", "QNative-usecases.xlsx", "README.md",
-                                                           "config.example.json", "qnative.xll")], got
+        alg = sorted("algorithms/" + f for f in os.listdir(os.path.join(ROOT, "examples", "excel", "algorithms"))
+                     if f.endswith(".xlsx"))
+        assert got == sorted("qnative-excel-test/" + f for f in ["QNative-demo.xlsx", "QNative-usecases.xlsx",
+                                                                 "README.md", "config.example.json", "qnative.xll"]
+                             + alg), got
         assert os.path.exists(ez + ".sha256")
     import zipfile
     names = zipfile.ZipFile(z).namelist()
@@ -47,7 +50,8 @@ def windows_zip(d):
               "share/qarm/bindings/python/libqarm.py", "share/qarm/bindings/csharp/Qarm.cs",
               "share/qarm/bindings/rust/src/lib.rs", "share/qarm/bindings/excel/qnative_xll.c",
               "share/qarm/bindings/core/qnative_core.c", "share/qarm/bindings/postgres/qnative_pg.c",
-              "excel/QNative-demo.xlsx", "excel/QNative-usecases.xlsx", "excel/README.md", "excel/config.example.json")
+              "excel/QNative-demo.xlsx", "excel/QNative-usecases.xlsx", "excel/README.md", "excel/config.example.json",
+              "excel/algorithms/QNative-fundamental-algorithms.xlsx", "excel/algorithms/QNative-finance.xlsx")
               + (("lib/qarm/qarm.lib", "lib/qarm/qarm.dll", "lib/qarm/qarm_imp.lib", "excel/qnative.xll") if lib else ())):
         assert top + f in names, (f, names)
     assert not [n for n in names if "__pycache__" in n or n.endswith(".pyc")], names
