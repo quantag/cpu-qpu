@@ -173,6 +173,13 @@
     <p>On a Mac, copy <code>manifest.xml</code> into <code>~/Library/Containers/com.microsoft.Excel/Data/Documents/wef</code>
        and restart Excel. QNative has been submitted to Microsoft Marketplace; once it is listed there, you can
        install it with one click from Excel's Add-ins button.</p>
+    <h3>Excel on Windows</h3>
+    <p>Excel installed on a Windows computer can also use the desktop add-in, which runs on that computer and works
+       offline. Download <a href="https://github.com/quantag/cpu-qpu/releases/latest/download/qnative-excel.zip">qnative-excel.zip</a> (the latest release; it also holds all the ready-made
+       workbooks). Unzip it into a folder of your own, right-click <code>qnative.xll</code>, choose
+       <b>Properties</b>, tick <b>Unblock</b> and press <b>OK</b>. Then, in Excel, go to <b>File › Options ›
+       Add-ins › Manage: Excel Add-ins › Go › Browse</b> and choose <code>qnative.xll</code>. Type
+       <code>=QNATIVE()</code> in a cell to check: it shows the version.</p>
     <p class="note">If your Excel separates the arguments of a formula with semicolons (German, French, Ukrainian and
        many other settings), type <code>;</code> where this page has <code>,</code>, as in <code>=QRAND(2; 3)</code>.</p>
   </div>
@@ -274,6 +281,19 @@
         <tr><td>Molecule</td><td>the energy of the hydrogen molecule, and its lowest value, −1.137, as chemistry textbooks give it</td></tr>
         <tr><td>Dynamics</td><td>how four tiny magnets turn after a magnetic field is switched on, as a chart</td></tr>
         <tr><td>Portfolio</td><td>three of six assets chosen for return and risk</td></tr>
+      </table>
+      <h3 id="algorithms">Quantum algorithms</h3>
+      <p>Six workbooks for learning the well-known quantum algorithms by running them. Each algorithm has a sheet that
+         reads like a lesson: what it is for, the idea in plain words, inputs to change, and the answer next to the
+         classical one. Download them all at once in <a href="https://github.com/quantag/cpu-qpu/releases/latest/download/qnative-excel.zip">qnative-excel.zip</a> (folder
+         <code>algorithms</code>), or one at a time:</p>
+      <table class="plain">
+        <tr><td><a href="https://github.com/quantag/cpu-qpu/raw/main/examples/excel/algorithms/QNative-fundamental-algorithms.xlsx">Fundamentals</a></td><td>Grover's search, Shor's factoring of 15, the quantum Fourier transform and the other textbook algorithms</td></tr>
+        <tr><td><a href="https://github.com/quantag/cpu-qpu/raw/main/examples/excel/algorithms/QNative-optimization-algorithms.xlsx">Optimization</a></td><td>QAOA, VQE, annealing and other ways to find the best choice</td></tr>
+        <tr><td><a href="https://github.com/quantag/cpu-qpu/raw/main/examples/excel/algorithms/QNative-simulation-and-chemistry.xlsx">Chemistry and simulation</a></td><td>the energy curve of the hydrogen molecule, and how quantum systems change over time</td></tr>
+        <tr><td><a href="https://github.com/quantag/cpu-qpu/raw/main/examples/excel/algorithms/QNative-quantum-machine-learning.xlsx">Machine learning</a></td><td>classifiers, clustering and neural networks on qubits</td></tr>
+        <tr><td><a href="https://github.com/quantag/cpu-qpu/raw/main/examples/excel/algorithms/QNative-numerical-algorithms.xlsx">Numerical methods</a></td><td>solving equations, Monte Carlo and counting</td></tr>
+        <tr><td><a href="https://github.com/quantag/cpu-qpu/raw/main/examples/excel/algorithms/QNative-finance.xlsx">Finance</a></td><td>option pricing, portfolio choice and risk measures (VaR, CVaR)</td></tr>
       </table>
     </div>
     <figure><img src="shot-portfolio.png" alt="The Portfolio sheet: a cost table on the left, and the chosen assets on the right" width="1366" height="768" loading="lazy">
