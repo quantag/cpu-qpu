@@ -3,7 +3,7 @@
      Copyright 2026 Quantag IT Solutions GmbH
 
      QNative for Excel on the web, on Mac and on Windows: an Office add-in with the QNative worksheet functions as
-     custom functions (=QNATIVE.QCOUNTS(...)), running libqarm in WebAssembly in the add-in's page. Its files are
+     custom functions (=QCOUNTS(...), the names of the XLL add-in), running libqarm in WebAssembly in the add-in's page. Its files are
      served from the documentation site; to serve them from another HTTPS site, replace
      https://quantag.github.io/cpu-qpu/excel-web/ everywhere in this file.
 
@@ -115,7 +115,7 @@
         <bt:String id="TaskpaneButton.Label" DefaultValue="QNative"/>
       </bt:ShortStrings>
       <bt:LongStrings>
-        <bt:String id="GetStarted.Description" DefaultValue="Type =QNATIVE.QCOUNTS(&quot;h 0; cx 0 1&quot;, 1000) in a cell, or open QNative on the Home tab for a demo sheet."/>
+        <bt:String id="GetStarted.Description" DefaultValue="Type =QCOUNTS(&quot;h 0; cx 0 1&quot;, 1000) in a cell, or open QNative on the Home tab for a demo sheet."/>
         <bt:String id="TaskpaneButton.Tooltip" DefaultValue="Quantum functions in cells: a demo sheet, and every function with an example."/>
       </bt:LongStrings>
     </Resources>

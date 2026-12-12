@@ -102,7 +102,7 @@ tells Excel where the add-in's files are, on this site.</p>
 <li>The Home tab gets a <strong>QNative</strong> button. Its task pane says what is loaded, adds a demo sheet (a Bell pair, random
    numbers, H2's lowest energy, a graph cut with QAOA, a spin in a field), and lists the functions with an example
    of each to insert.</li>
-<li>Or type a formula: <code>=QNATIVE.QCOUNTS("h 0; cx 0 1", 1000)</code>.</li>
+<li>Or type a formula, the same as with <code>qnative.xll</code>: <code>=QCOUNTS("h 0; cx 0 1", 1000)</code>.</li>
 </ol>
 <p>On a Mac, copy <code>manifest.xml</code> into <code>~/Library/Containers/com.microsoft.Excel/Data/Documents/wef</code> and open Excel
 again; the add-in is then under <strong>Home &gt; Add-ins</strong>. An organization can give it to everyone from the Microsoft 365
@@ -125,7 +125,7 @@ admin center (<strong>Settings &gt; Integrated apps &gt; Upload custom apps</str
 <tr>
 <td>a formula</td>
 <td><code>=QCOUNTS("h 0; cx 0 1", 1000)</code></td>
-<td><code>=QNATIVE.QCOUNTS("h 0; cx 0 1", 1000)</code>: Excel puts an add-in's functions after its name</td>
+<td>the same: <code>=QCOUNTS("h 0; cx 0 1", 1000)</code>, so a workbook works with either</td>
 </tr>
 <tr>
 <td>functions, arguments, results, messages</td>
@@ -149,8 +149,9 @@ admin center (<strong>Settings &gt; Integrated apps &gt; Upload custom apps</str
 </tr>
 </tbody>
 </table></div>
-<p>The manifest names <code>qnative.xll</code> as the equivalent add-in on Windows. Where <code>qnative.xll</code> is installed, Excel on
-Windows uses it, with every backend. Microsoft documents that a workbook written with the XLL's functions, opened and
+<p>The manifest names <code>qnative.xll</code> as the equivalent add-in on Windows. That is why the web add-in's functions have the
+XLL's names, with no prefix (an add-in's custom functions otherwise get its name first, <code>QNATIVE.QCOUNTS</code>). Where
+<code>qnative.xll</code> is installed, Excel on Windows uses it, with every backend. Microsoft documents that a workbook written with the XLL's functions, opened and
 saved where both add-ins are installed, is then stored so that it also works with the web add-in on the web and on Mac.</p>
 <p>The add-in's source is <code>bindings/excel-web</code> (<a href="https://github.com/quantag/cpu-qpu/tree/main/bindings/excel-web" target="_blank" rel="noopener">README</a>).
 Its files are served from <code>https://quantag.github.io/cpu-qpu/excel-web/</code>; to serve them from a site of your own,

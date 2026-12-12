@@ -2,8 +2,8 @@
 // Copyright 2026 Quantag IT Solutions GmbH
 //
 // QNative for Excel on the web (and Excel on Mac, and Excel on Windows without the XLL add-in): the worksheet
-// functions QNATIVE, QRAND, QCOUNTS, QENERGY, QVQE, QEVOLVE and QAOA as Excel custom functions, in the namespace
-// QNATIVE: =QNATIVE.QCOUNTS("h 0; cx 0 1", 1000).
+// functions QNATIVE, QRAND, QCOUNTS, QENERGY, QVQE, QEVOLVE and QAOA as Excel custom functions, with the names of the
+// XLL add-in, which the manifest names as the equivalent add-in: =QCOUNTS("h 0; cx 0 1", 1000).
 //
 // The functions run libqarm, the QISA runtime, compiled to WebAssembly (bindings/js), in a Web Worker (worker.js),
 // with the exact and simulator backends; their names, arguments, defaults and messages are those of the XLL add-in,
