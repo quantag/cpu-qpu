@@ -72,18 +72,25 @@ def main():
 
             def grid(sheet, ref):
                 c0, r0, c1, r1 = range_boundaries(ref.replace("$", ""))
-                g = [[book.values.get((sheet, f"{get_column_letter(c)}{r}")) for c in range(c0, c1 + 1)]
+                g = [[book.value((sheet, f"{get_column_letter(c)}{r}")) for c in range(c0, c1 + 1)]
                      for r in range(r0, r1 + 1)]
                 return g if len(g) * len(g[0]) > 1 else g[0][0]
-            x = X.Excel(mock, xll, {"QARM_SEED": "7", "QARM_CONFIG": ""})
+            env = {"QARM_SEED": "7", "QARM_CONFIG": ""}
+            x = X.Excel(mock, xll, env)
             x.call("QNATIVE")
-            for c in book.calls:
+            info = x.run()[0]
+            assert "QNative for Excel" in info, info
+            results = [info]
+            for n, c in enumerate(book.calls):    # one at a time: a later call can take an earlier one's result
+                x = X.Excel(mock, xll, dict(env, QARM_SEED=str(7 + n)))     # each call its own random numbers
                 x.call(c["fn"], *[grid(c["sheet"], a) if isinstance(a, R) else a for a in c["args"]])
-            results = x.run()
-            assert "QNative for Excel" in results[0], results[0]
-            for c, r in zip(book.calls, results[1:]):
+                r = x.run()[0]
                 assert not (isinstance(r, str) and r.startswith("#")), (c["sheet"], c["ref"], r)
-                print(f"  2) {c['sheet']}: {c['check'](r)}")
+                book.results[c["sheet"], c["ref"].split(":")[0]] = r
+                results.append(r)
+                said = c["check"](r)
+                if said:
+                    print(f"  2) {c['sheet']}: {said}")
 
             if not soffice:
                 print("  3) skipped: no LibreOffice (soffice) to calculate the workbook's formulas")
@@ -110,7 +117,8 @@ def main():
                            timeout=900, env=dict(os.environ, SAL_USE_VCLPLUGIN="svp"))
             calc = openpyxl.load_workbook(os.path.join(out, os.path.basename(filled)), data_only=True)
             compared = 0
-            for (sheet, ref), v in book.values.items():
+            for (sheet, ref) in book.values:
+                v = book.value((sheet, ref))
                 if (sheet, ref) in book.formulas and v is not None:
                     got = calc[sheet][ref].value
                     assert near(got, v), (sheet, ref, book.formulas[sheet, ref][:200], got, v)

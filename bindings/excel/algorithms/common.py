@@ -78,6 +78,16 @@ class Book:
         self.formulas = {}                        # (sheet, cell) -> the formula, for those that are formulas
         self.calls = []                           # dict(sheet, ref, fn, args, check, what)
         self.sheets = []
+        self.results = {}                         # (sheet, first cell of a call) -> its result, while testing
+
+    def value(self, key):
+        """A cell's value for the sample inputs; a value that depends on the add-in's results is a function of
+        them (book.results), called here."""
+        v = self.values.get(key)
+        return v(self.results) if callable(v) else v
+
+    def result(self, sheet, ref):
+        return self.results.get((sheet, ref.replace("$", "").split(":")[0]))
 
 
 class Sheet:
@@ -86,7 +96,7 @@ class Sheet:
         self.ws = book.wb.create_sheet(name)
         book.sheets.append(self)
         self.ws.sheet_view.showGridLines = False
-        w = dict(A=24, B=14, C=14, D=14, E=14, F=14, G=14, H=14, I=3, J=64, K=10, L=7, M=7, N=12)
+        w = dict(A=32, B=14, C=14, D=14, E=14, F=14, G=14, H=14, I=3, J=64, K=10, L=7, M=7, N=12)
         w.update(widths_ or {})
         for c, v in w.items():
             self.ws.column_dimensions[c].width = v
@@ -97,6 +107,8 @@ class Sheet:
     # ---------------------------------------------------------------- cells
     def put(self, ref, value, font=TEXT, fill=None, fmt=None, align=None):
         c = self.ws[ref]
+        if value is not None and (self.name, ref) in self.book.values:
+            raise ValueError(f"{self.name}!{ref} is written twice: {self.book.values[self.name, ref]!r}, {value!r}")
         if isinstance(value, Formula):
             c.value = value.text
             self.book.formulas[self.name, ref] = value.text
@@ -330,9 +342,15 @@ def text(rows):
 def simulate(rows, n):
     """The probabilities of the 2^n outcomes of rows of gates (gate, a, b, c), as libqarm computes them: for
     checking the formulas' circuits and for the sheets' theory columns."""
-    import cmath
     psi = [0j] * (1 << n)
     psi[0] = 1
+    return [abs(a) ** 2 for a in simulate_state(psi, rows, n)]
+
+
+def simulate_state(psi, rows, n):
+    """psi after rows of gates"""
+    import cmath
+    psi = list(psi)
     s2 = 1 / math.sqrt(2)
 
     def one(q, m):
@@ -388,7 +406,7 @@ def simulate(rows, n):
                         psi[i], psi[j] = psi[j], psi[i]
             else:
                 raise ValueError(g)
-    return [abs(a) ** 2 for a in psi]
+    return psi
 
 
 def expand(row):
@@ -534,3 +552,64 @@ def glossary_sheet(book, extra=()):
         s.put(f"A{i}", term, BOLD)
         s.put(f"B{i}", what)
     return s
+
+
+# ---------------------------------------------------------------- energies: a model of QENERGY on exact
+def pauli_apply(psi, pstr):
+    """P |psi> for a Pauli string (qubit 0 is the last letter)"""
+    n = len(pstr)
+    out = [0j] * len(psi)
+    for i, a in enumerate(psi):
+        if a == 0:
+            continue
+        j, ph = i, 1
+        for q in range(n):
+            ch = pstr[n - 1 - q]
+            b = i >> q & 1
+            if ch == "X":
+                j ^= 1 << q
+            elif ch == "Y":
+                j ^= 1 << q
+                ph *= 1j if b == 0 else -1j
+            elif ch == "Z":
+                ph *= -1 if b else 1
+        out[j] += ph * a
+    return out
+
+
+def ansatz_state(rows, params, n):
+    """The state an ansatz prepares (as QENERGY does): ry/rz q p [scale] rotate by p scale (RY(t) = exp(-i t Y/2));
+    rot P p [scale] is exp(-i p scale P)."""
+    import cmath
+    psi = [0j] * (1 << n)
+    psi[0] = 1
+    for row in rows:
+        for st in expand(row):
+            g, ops = st[0].lower(), st[1:]
+            def pv(tok, scale):
+                tok = str(tok)
+                k = int("".join(ch for ch in tok if ch.isdigit()))
+                return params[k] * (float(scale) if scale not in (None, "") else 1.0)
+            if g in ("x", "h", "cx", "cnot", "cz"):
+                probs_only = simulate_state(psi, [(g,) + tuple(ops)], n)
+                psi = probs_only
+            elif g in ("ry", "rz"):
+                t = pv(ops[1], ops[2] if len(ops) > 2 else None)
+                psi = simulate_state(psi, [(g, ops[0], t)], n)
+            elif g == "rot":
+                t = pv(ops[1], ops[2] if len(ops) > 2 else None)
+                pp = pauli_apply(psi, str(ops[0]))
+                c, s_ = math.cos(t), math.sin(t)
+                psi = [c * a - 1j * s_ * b for a, b in zip(psi, pp)]
+            else:
+                raise ValueError(g)
+    return psi
+
+
+def energy(ham, rows, params, n):
+    psi = ansatz_state(rows, params, n)
+    e = 0.0
+    for pstr, coef in ham:
+        pp = pauli_apply(psi, pstr)
+        e += coef * sum((a.conjugate() * b).real for a, b in zip(psi, pp))
+    return e
