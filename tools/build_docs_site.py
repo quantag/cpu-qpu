@@ -26,7 +26,8 @@ IMAGES = os.path.join(ROOT, "docs", "images")
 JSDIR = os.path.join(ROOT, "bindings", "js")            # libqarm.wasm and its JavaScript, for the playground
 EXCELWEB = os.path.join(ROOT, "bindings", "excel-web")   # the Excel add-in for the web, served from excel-web/
 EXCELWEB_FILES = ("manifest.xml", "taskpane.html", "functions.js", "functions.json", "worker.js", "adapter.js",
-                  "icon-16.png", "icon-32.png", "icon-64.png", "icon-80.png")
+                  "icon-16.png", "icon-32.png", "icon-64.png", "icon-80.png", "icon-300.png",
+                  "support.html", "privacy.html", "terms.html")
 REPO = "https://github.com/quantag/cpu-qpu"
 
 # (section, [pages]); a page is its path below docs/site without .md

@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Quantag IT Solutions GmbH
-"""Draws the icons of QNative for Excel on the web (icon-16.png ... icon-80.png): a blue tile with a white Q, its tail
+"""Draws the icons of QNative for Excel on the web (icon-16.png ... icon-80.png, and icon-300.png for the Marketplace): a blue tile with a white Q, its tail
 a qubit's arrow. Needs cairocffi (pip install cairocffi).
 
     python3 bindings/excel-web/make_icons.py"""
@@ -41,6 +41,6 @@ def icon(size):
 
 
 if __name__ == "__main__":
-    for n in (16, 32, 64, 80):
+    for n in (16, 32, 64, 80, 300):            # 300: the logo for the Marketplace listing
         icon(n)
-    print("icon-16.png, icon-32.png, icon-64.png, icon-80.png")
+    print("icon-16.png, icon-32.png, icon-64.png, icon-80.png, icon-300.png")

@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: Apache-2.0
+     Copyright 2026 Quantag IT Solutions GmbH -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>QNative for Excel: Privacy Policy</title>
+  <link rel="icon" href="icon-32.png">
+  <style>
+    :root { color-scheme: light dark; --fg: #1f1f1f; --muted: #5f6368; --accent: #1b4f9c; --bg: #fff; --line: #d9d9d9; }
+    @media (prefers-color-scheme: dark) { :root { --fg: #e8eaed; --muted: #a0a4a8; --accent: #8ab4f8; --bg: #202124; --line: #3c4043; } }
+    body { font: 15px/1.6 "Segoe UI", system-ui, -apple-system, sans-serif; color: var(--fg); background: var(--bg); margin: 0; }
+    main { max-width: 760px; margin: 0 auto; padding: 32px 20px 60px; }
+    header { display: flex; align-items: center; gap: 12px; border-bottom: 1px solid var(--line); padding-bottom: 14px; margin-bottom: 8px; }
+    header img { width: 40px; height: 40px; }
+    h1 { font-size: 24px; margin: 0; }
+    h2 { font-size: 17px; margin: 28px 0 6px; }
+    a { color: var(--accent); }
+    .muted { color: var(--muted); font-size: 13px; }
+    nav { font-size: 13px; margin: 6px 0 20px; }
+  </style>
+</head>
+<body>
+<main>
+  <header><img src="icon-64.png" alt=""><h1>QNative for Excel: Privacy Policy</h1></header>
+  <nav><a href="support.html">Support</a> · <a href="terms.html">Terms of Use</a> · Privacy Policy</nav>
+  <p class="muted">Effective 12 December 2026</p>
+
+  <p>This policy describes how <strong>QNative for Excel</strong> (the "add-in"), an Office add-in by
+  Quantag IT Solutions GmbH, handles information. In short: the add-in does not collect, store or send any personal
+  data or any content of your workbooks.</p>
+
+  <h2>Who we are</h2>
+  <p>Quantag IT Solutions GmbH, München, Germany. Contact for privacy questions:
+  <a href="mailto:sergii.salata@quantag-it.com">sergii.salata@quantag-it.com</a>.</p>
+
+  <h2>What the add-in does with your data</h2>
+  <p>The add-in adds worksheet functions such as <code>QCOUNTS</code>, <code>QVQE</code> and <code>QAOA</code> to
+  Excel. When a formula calls one of them, the add-in receives the values of that formula's arguments (for example a
+  circuit or a table of numbers), computes the result in your browser or in Excel's own add-in runtime on your device,
+  and returns it to the cell. The calculation runs entirely on your device, in WebAssembly. The add-in does not send
+  these values, the results, or anything else from your workbook to Quantag or to anyone else.</p>
+  <p>When you use the task pane's "Add a demo sheet" or "Insert" buttons, the add-in writes example data and formulas
+  into your workbook. It does not read other parts of your workbook.</p>
+
+  <h2>What we collect</h2>
+  <p>Nothing. The add-in has no user accounts, no sign-in, no analytics, no advertising, no tracking and no
+  cookies, and it stores nothing on your device beyond what your browser caches when it loads the add-in's files.</p>
+
+  <h2>Hosting of the add-in's files</h2>
+  <p>The add-in's files (its page, scripts and the WebAssembly module) are served from GitHub Pages
+  (<code>quantag.github.io</code>), operated by GitHub, Inc. When Excel loads them, GitHub receives the technical data
+  any web server receives, such as your IP address and browser type, and processes it under the
+  <a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement">GitHub General Privacy
+  Statement</a>. Quantag does not receive these logs. Excel itself and the Office add-in platform are provided by
+  Microsoft under the <a href="https://privacy.microsoft.com/privacystatement">Microsoft Privacy Statement</a>.</p>
+
+  <h2>Children</h2>
+  <p>The add-in is not directed at children and collects no data from anyone.</p>
+
+  <h2>Your rights</h2>
+  <p>Because we hold no personal data from the add-in, there is nothing to access, correct or delete. If you contact
+  us by email, we use your message only to answer it. Under the GDPR you may also lodge a complaint with a supervisory
+  authority.</p>
+
+  <h2>Changes</h2>
+  <p>If this policy changes, the new version will be published at this address with a new effective date.</p>
+</main>
+</body>
+</html>

@@ -58,7 +58,8 @@ assert.equal(r.length, 2); assert.equal(r[0].length, 3); assert.ok(r.flat().ever
 
 // failures are text, as in the XLL add-in
 assert.match(call("QCOUNTS", "frobnicate 0")[0][0], /^#QNATIVE! /);
-assert.match(call("QCOUNTS", "h 0", 10, "ibm")[0][0], /^#QNATIVE! .*ibm/);
+assert.match(call("QCOUNTS", "h 0", 10, "ibm")[0][0], /^#QNATIVE! the ibm backend .*\(qnative\.xll\); here, use exact or simulator$/);
+assert.match(call("QRAND", 1, 1, "qdmi")[0][0], /^#QNATIVE! the qdmi backend /);
 
 // functions.json describes exactly these functions, with their arguments in the core's order
 const meta = JSON.parse(readFileSync(new URL("./functions.json", import.meta.url)));
