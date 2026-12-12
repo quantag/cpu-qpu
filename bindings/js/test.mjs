@@ -101,6 +101,19 @@ const [qb] = q.QAOA(big);
 assert.ok(Math.abs(qb[1] - low) < 1e-9 && parseInt(qb[0], 2) === at, JSON.stringify([qb, low, at.toString(2)]));
 assert.throws(() => q.QAOA("XZ 1"), (e) => e instanceof QarmError && /only I and Z/.test(e.message));
 assert.throws(() => q.QAOA("0 21 1"), (e) => e instanceof QarmError && /22 variables/.test(e.message));
+
+// Hamiltonians of the same size, built one after another in the same memory: each energy is its own (the state
+// vector's cache of a Hamiltonian is known by its terms, not by its address). One runtime, call after call, against
+// a fresh runtime for each call.
+{
+  const calls = [];
+  for (const hh of ["XI", "IX", "XX", "ZI", "IZ", "ZZ"]) for (const circ of ["h 0; h 1", "h 0", "h 1", "h 0; cx 0 1"]) calls.push([hh, circ]);
+  const r = await Library.load(undefined, { onMessage: null });
+  for (const [hh, circ] of calls) {
+    const fresh = (await Library.load(undefined, { onMessage: null })).QENERGY(hh, circ);
+    assert.ok(Math.abs(r.QENERGY(hh, circ) - fresh) < 1e-9, `QENERGY("${hh}", "${circ}") after other Hamiltonians`);
+  }
+}
 assert.throws(() => q.QCOUNTS("hh 0"), (e) => e instanceof QarmError && /unknown gate "hh"/.test(e.message));
 assert.throws(() => q.QCOUNTS("h 0", 10, "ibm"), QarmError);
 console.log(`qnative functions: QCOUNTS, QENERGY (H2 -1.137306), QVQE (-1.414214), QEVOLVE, QRAND, QNATIVE, QAOA (cut 4 of 5 edges in ${Math.round(100 * qa[2])}% of the shots, the minimum of a cost of 10 bits ${qb[1].toFixed(3)})`);
