@@ -121,7 +121,7 @@ charts, and `examples/excel/QNative-usecases.xlsx` answers six business question
 
 ## Excel on the web and on Mac: `excel-web/`
 
-An Office add-in with the same functions as custom functions, `=QNATIVE.QCOUNTS("h 0; cx 0 1", 1000)`, running
+An Office add-in with the same functions as custom functions, with the same formulas (`=QCOUNTS("h 0; cx 0 1", 1000)`), running
 libqarm in WebAssembly in the browser: for Excel on the web, on Mac, and on Windows without `qnative.xll`. Install it
 from its `manifest.xml` (Upload My Add-in). See [excel-web/README.md](excel-web/README.md).
 

@@ -135,13 +135,14 @@ def check_browser():
                     page.click("#functions button >> nth=2")
                     page.wait_for_function("window.__writes.some(w => w[0] === 'ACTIVE')")
                     ins = page.evaluate("window.__writes.find(w => w[0] === 'ACTIVE')")
-                    assert ins[2] == [['=QNATIVE.QCOUNTS("h 0; cx 0 1", 1000)']], ins
+                    assert ins[2] == [['=QCOUNTS("h 0; cx 0 1", 1000)']], ins
                     page.click("#demo")
                     page.wait_for_function("document.getElementById('demoStatus').textContent.startsWith('Added')")
                     writes = page.evaluate("window.__writes")
                     assert ["sheet", "name", "QNative demo 2"] in writes, "a free name for the sheet"
                     formulas = [w[2][0][0] for w in writes if w[1] == "formulas"]
-                    used = {m for f in formulas for m in re.findall(r"QNATIVE\.(\w+)\(", f)}
+                    assert not any("QNATIVE." in f for f in formulas), "the XLL's names, with no prefix"
+                    used = {m for f in formulas for m in re.findall(r"\b(Q[A-Z]+)\(", f)}
                     assert used == {"QNATIVE", "QCOUNTS", "QRAND", "QVQE", "QAOA", "QEVOLVE"}, used
                     vals = {w[0]: w[2] for w in writes if w[1] == "values"}
                     h2 = page.evaluate("([h, a]) => window.__assoc.QVQE(h, [[a]])", [vals["A13:B18"][1:], vals["D13:D14"][1][0]])

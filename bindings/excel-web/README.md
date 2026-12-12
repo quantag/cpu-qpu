@@ -5,14 +5,16 @@ add-in (`bindings/excel`, `qnative.xll`) is native Windows code, which Excel on 
 add-in runs the same functions in the browser, with libqarm compiled to WebAssembly (`bindings/js`).
 
 ```
-=QNATIVE.QCOUNTS("h 0; cx 0 1", 1000)          a Bell pair measured 1000 times: each outcome and its count
-=QNATIVE.QVQE(A14:B18, D14)                    the lowest energy of a Hamiltonian, and its parameters
-=QNATIVE.QAOA(A24:C31)                         the bits that make a cost small
-=QNATIVE.QNATIVE()                             what is loaded
+=QCOUNTS("h 0; cx 0 1", 1000)          a Bell pair measured 1000 times: each outcome and its count
+=QVQE(A14:B18, D14)                    the lowest energy of a Hamiltonian, and its parameters
+=QAOA(A24:C31)                         the bits that make a cost small
+=QNATIVE()                             what is loaded
 ```
 
-The functions have the prefix `QNATIVE.` (Excel puts a custom function in its add-in's namespace) and otherwise the
-names, arguments, defaults, results and messages of the XLL add-in, because both are adapters of `bindings/core`.
+The formulas are those of the XLL add-in: the same names, with no prefix, and the same arguments, defaults, results
+and messages, because both are adapters of `bindings/core`. A workbook written for one works with the other. (An
+add-in's custom functions usually get its namespace as a prefix, `QNATIVE.QCOUNTS`; because the manifest names
+`qnative.xll` as the equivalent add-in, Excel gives them the XLL's names instead.)
 They run on the **exact** and **simulator** backends, on the user's computer, in the browser: nothing is sent
 anywhere. The `ibm` and `qdmi` backends need the native library, so a cell that asks for them says
 `#QNATIVE! ... no ibm backend`.
@@ -33,7 +35,7 @@ custom apps**, with the same `manifest.xml`). On a Mac, Excel loads a manifest c
 
 | File | What it is |
 | --- | --- |
-| `manifest.xml` | the add-in for Excel: custom functions in the namespace `QNATIVE`, a shared runtime, the QNative button, and `qnative.xll` as the equivalent add-in on Windows |
+| `manifest.xml` | the add-in for Excel: custom functions with the XLL's names, a shared runtime, the QNative button, and `qnative.xll` as the equivalent add-in on Windows |
 | `taskpane.html` | the add-in's page: Excel keeps it loaded for the functions, and shows it as the task pane |
 | `functions.js` | registers the functions (`CustomFunctions.associate`) and sends each call to the worker |
 | `worker.js` | a Web Worker with libqarm.wasm, so a long `QVQE` or `QAOA` does not block the page |

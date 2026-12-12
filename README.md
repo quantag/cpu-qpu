@@ -164,7 +164,7 @@ In Excel (64-bit, Windows), the add-in `qnative.xll` puts the same runtime in wo
 `=QCOUNTS("h 0; cx 0 1", 1000)`, `=QVQE(...)`, also on IBM Quantum hardware from a cell:
 `=QCOUNTS("h 0; cx 0 1", 1000, "ibm")`. [Download it](https://github.com/quantag/cpu-qpu/releases/latest/download/qnative-excel.zip) (`qnative-excel.zip`, from the latest release); it comes with a demo workbook. See
 [Excel add-in](https://quantag.github.io/cpu-qpu/runtimes/excel.html). In Excel on the web and on Mac, an Office
-add-in has the same functions in the browser, `=QNATIVE.QCOUNTS("h 0; cx 0 1", 1000)`, on this computer's simulator
+add-in has the same functions in the browser, with the same formulas (`=QCOUNTS("h 0; cx 0 1", 1000)`), on this computer's simulator
 (`bindings/excel-web`; see [Excel on the web and on Mac](https://quantag.github.io/cpu-qpu/runtimes/excel.html#excel-on-the-web-and-on-mac)).
 
 In PostgreSQL, the extension `qnative` has the same functions in SQL: `SELECT * FROM qcounts('h 0; cx 0 1', 1000)`,
