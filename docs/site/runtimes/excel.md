@@ -196,7 +196,7 @@ the 1024 choices were better than its own. The Route sheet has 16 bits and takes
 Six workbooks teach quantum algorithms by running them: each algorithm has a sheet, and every circuit on it is
 computed by the add-in. They are in the repository, in
 [`examples/excel/algorithms`](https://github.com/quantag/cpu-qpu/tree/main/examples/excel/algorithms), and in
-the add-in's zip after v1.8.0, in its folder `algorithms`.
+the add-in's zip after v1.8.0, in its folder `algorithms`: **[qnative-excel.zip](https://github.com/quantag/cpu-qpu/releases/latest/download/qnative-excel.zip)** (latest release).
 
 | workbook | sheets |
 | --- | --- |
