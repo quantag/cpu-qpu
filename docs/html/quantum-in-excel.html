@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quantum in Excel · QNative documentation</title>
+<meta name="description" content="This page is a short course in nine lessons. Each lesson is a few formulas to type into an empty sheet, what they show, and a question to try on your own. You need no physics and no programming: if yo">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="top">
+  <button class="menu" aria-label="Menu" aria-expanded="false">&#9776;</button>
+  <a class="brand" href="index.html">QNative <span>docs</span></a>
+  <div class="search"><input type="search" placeholder="Search the docs" aria-label="Search" autocomplete="off">
+    <div class="results" hidden></div></div>
+  <a class="gh" href="https://github.com/quantag/cpu-qpu" target="_blank" rel="noopener">GitHub</a>
+</header>
+<div class="layout">
+  <aside class="sidebar"><div class="nav-section"><div class="nav-title">Start</div><ul><li><a href="index.html">Home</a></li><li><a href="quantum-in-excel.html" class="active" aria-current="page">Quantum in Excel</a></li><li><a href="getting-started.html">Getting started</a></li><li><a href="concepts.html">Concepts</a></li><li><a href="playground.html">Playground</a></li></ul></div><div class="nav-section"><div class="nav-title">Quantum CPU</div><ul><li><a href="quantum-cpu/running-binaries.html">Running binaries on the quantum CPU</a></li><li><a href="quantum-cpu/machine.html">The machine</a></li><li><a href="quantum-cpu/grover-shor.html">Grover and Shor with compiled C</a></li><li><a href="quantum-cpu/qcpucc.html">__qcpu__ functions and qcpucc</a></li><li><a href="quantum-cpu/export-and-search.html">Oracles for quantum programs</a></li><li><a href="quantum-cpu/qcpu-run.html">On a real quantum computer</a></li><li><a href="quantum-cpu/dll.html">QPU libraries</a></li></ul></div><div class="nav-section"><div class="nav-title">QISA</div><ul><li><a href="qarm/overview.html">QISA overview</a></li><li><a href="qarm/oracles.html">Oracle instructions</a></li><li><a href="qarm/circuits.html">Circuits, random bytes and capabilities</a></li><li><a href="qarm/dynamic-circuits.html">Dynamic circuits</a></li><li><a href="qarm/vqe.html">VQE, QAOA and molecules</a></li><li><a href="qarm/evolution.html">Time evolution</a></li><li><a href="qarm/async.html">Asynchronous execution</a></li><li><a href="qarm/auto.html">QArmAuto</a></li><li><a href="qarm/patch.html">Patching built binaries</a></li><li><a href="qarm/x86-64.html">QISA on x86-64</a></li><li><a href="qarm/v1.html">QISA v1</a></li></ul></div><div class="nav-section"><div class="nav-title">Functions</div><ul><li><a href="functions/overview.html">QNative functions</a></li><li><a href="functions/language.html">Circuits and Hamiltonians</a></li><li><a href="functions/qrand.html">QRAND</a></li><li><a href="functions/qcounts.html">QCOUNTS</a></li><li><a href="functions/qenergy.html">QENERGY</a></li><li><a href="functions/qvqe.html">QVQE</a></li><li><a href="functions/qevolve.html">QEVOLVE</a></li><li><a href="functions/qaoa.html">QAOA</a></li><li><a href="functions/qnative.html">QNATIVE</a></li></ul></div><div class="nav-section"><div class="nav-title">Runtimes</div><ul><li><a href="runtimes/overview.html">Runtimes</a></li><li><a href="runtimes/qarm-run.html">qarm-run and qarm-cc</a></li><li><a href="runtimes/qarm-exec.html">qarm_exec.py</a></li><li><a href="runtimes/qemu.html">The QEMU plugin</a></li><li><a href="runtimes/libqarm.html">libqarm</a></li><li><a href="runtimes/excel.html">Excel add-in</a></li><li><a href="runtimes/postgres.html">PostgreSQL extension</a></li><li><a href="runtimes/webassembly.html">WebAssembly</a></li><li><a href="runtimes/android.html">Android</a></li><li><a href="runtimes/ios.html">iOS</a></li><li><a href="runtimes/backends.html">Backends</a></li><li><a href="runtimes/transpiler.html">The device compiler</a></li><li><a href="runtimes/writing-a-runtime.html">Writing a QISA runtime</a></li></ul></div><div class="nav-section"><div class="nav-title">Reference</div><ul><li><a href="reference/isa.html">QISA 1.4 reference</a></li><li><a href="reference/c-api.html">C API</a></li><li><a href="reference/cli.html">Command-line tools</a></li><li><a href="reference/configuration.html">Configuration</a></li><li><a href="reference/examples.html">Examples</a></li><li><a href="reference/testing.html">Testing</a></li><li><a href="reference/benchmarks.html">Benchmarks</a></li><li><a href="reference/status.html">Status and limits</a></li><li><a href="reference/releases.html">Releases</a></li><li><a href="reference/prior-work.html">Prior work</a></li><li><a href="reference/glossary.html">Glossary</a></li></ul></div></aside>
+  <main>
+    <article><h1 id="quantum-in-excel">Quantum in Excel</h1>
+<div class="hero">
+<p class="lead">Learn quantum computing in a spreadsheet. With the QNative add-in, a formula such as
+<code>=QCOUNTS("h 0; cx 0 1", 1000)</code> runs a quantum circuit and fills the cells with what it measured. You
+change a cell, and the experiment runs again. There is no code to write and nothing to install besides the
+add-in, and everything runs on your own computer.</p>
+<p class="cta"><a class="btn" href="#install-the-add-in">Install the add-in</a>
+<a class="btn alt" href="#lesson-1-one-qubit">Start with lesson 1</a>
+<span class="ver">Excel on the web, Mac and Windows · free · Apache-2.0 · Quantag IT Solutions GmbH</span></p>
+</div>
+
+<p>This page is a short course in nine lessons. Each lesson is a few formulas to type into an empty sheet, what
+they show, and a question to try on your own. You need no physics and no programming: if you can type a formula in
+Excel, you can follow it. The numbers on this page come from the add-in itself. Where a result is measured, yours
+will differ a little, as a real experiment's would.</p>
+<p><img alt="A QAOA portfolio in Excel: the cost table on the left, the best choice of assets on the right" src="images/excel-qaoa-portfolio.png" /></p>
+<h2 id="install-the-add-in">Install the add-in</h2>
+<p><strong>Excel on the web</strong> (Microsoft 365, in any browser):</p>
+<ol>
+<li>Download the add-in's manifest:
+   <a href="https://quantag.github.io/cpu-qpu/excel-web/manifest.xml" target="_blank" rel="noopener">manifest.xml</a> (right-click, <strong>Save link as</strong>).</li>
+<li>Open a workbook at <a href="https://www.office.com" target="_blank" rel="noopener">office.com</a> and go to <strong>Home &gt; Add-ins &gt; More Add-ins</strong> (in some
+   versions <strong>Advanced...</strong>) <strong>&gt; My Add-ins &gt; Upload My Add-in</strong>. Choose <code>manifest.xml</code>.</li>
+<li>The <strong>Home</strong> tab now has a <strong>QNative</strong> button. It opens a pane that says what is loaded, adds a demo sheet, and
+   lists every function with an example to insert.</li>
+</ol>
+<p><strong>Excel on a Mac:</strong> copy <code>manifest.xml</code> into <code>~/Library/Containers/com.microsoft.Excel/Data/Documents/wef</code> and
+open Excel again. <strong>Excel on Windows:</strong> the same upload works in Microsoft 365, or install the Windows add-in
+<code>qnative.xll</code>, which can also run circuits on real IBM quantum computers (<a href="runtimes/excel.html">Excel add-in</a>).</p>
+<p>QNative has been submitted to Microsoft Marketplace; once it is listed there, it installs from Excel's own
+<strong>Add-ins</strong> button with one click, and this page will say so.</p>
+<p><strong>One thing to know first.</strong> The examples are written with commas between arguments, as in English Excel. If your
+Excel uses semicolons (German, French, Ukrainian and many other settings), type <code>;</code> instead:
+<code>=QCOUNTS("h 0; cx 0 1"; 1000)</code>. The semicolons <em>inside</em> the quotes stay as they are.</p>
+<p>To check that everything works, type in any cell:</p>
+<pre><code>=QNATIVE()
+</code></pre>
+<p>It shows a line such as <code>QNative for Excel (JavaScript) 1.1 (libqarm 1.0.0, QISA 1.4); backend exact: ...</code>.</p>
+<h2 id="how-a-circuit-is-written">How a circuit is written</h2>
+<p>A quantum computer works on <strong>qubits</strong>. A program for it is a <strong>circuit</strong>: a list of <strong>gates</strong>, each acting on one
+or two qubits. In QNative a circuit is a piece of text, one gate after another with semicolons between them:</p>
+<pre><code>h 0; cx 0 1
+</code></pre>
+<p>reads "a Hadamard gate on qubit 0, then a controlled-X gate from qubit 0 to qubit 1". Every qubit starts at 0,
+and every qubit is measured at the end. Running the circuit many times (the <strong>shots</strong>) and counting what comes out
+is what <code>QCOUNTS</code> does:</p>
+<pre><code>=QCOUNTS(circuit, shots)
+</code></pre>
+<p>It fills two columns: each <strong>outcome</strong> that was measured, and how many times it came. An outcome is written with
+<strong>qubit 0 last</strong>, as most quantum software writes it: <code>10</code> means qubit 1 gave 1 and qubit 0 gave 0.</p>
+<p>The gates used in this course:</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>gate</th>
+<th>what it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>x q</code></td>
+<td>flips qubit <code>q</code>: 0 becomes 1 and 1 becomes 0 (the quantum NOT)</td>
+</tr>
+<tr>
+<td><code>h q</code></td>
+<td>the Hadamard gate: puts qubit <code>q</code> into an equal superposition of 0 and 1</td>
+</tr>
+<tr>
+<td><code>z q</code></td>
+<td>flips the sign (the phase) of the 1 part of qubit <code>q</code>, which a measurement alone cannot see</td>
+</tr>
+<tr>
+<td><code>ry q angle</code></td>
+<td>turns qubit <code>q</code> by an angle, in radians: <code>ry 0 pi/2</code></td>
+</tr>
+<tr>
+<td><code>cx a b</code></td>
+<td>controlled X: flips qubit <code>b</code> when qubit <code>a</code> is 1</td>
+</tr>
+<tr>
+<td><code>cz a b</code></td>
+<td>controlled Z: flips the phase when both qubits are 1</td>
+</tr>
+</tbody>
+</table></div>
+<p>The full list is in <a href="functions/language.html">Circuits and Hamiltonians</a>.</p>
+<h2 id="lesson-1-one-qubit">Lesson 1: one qubit</h2>
+<p>Type these three formulas into three cells, with a few empty columns between them, since each fills a small table:</p>
+<pre><code>=QCOUNTS(&quot;x 0&quot;, 1000)
+=QCOUNTS(&quot;h 0&quot;, 1000)
+=QCOUNTS(&quot;h 0; h 0&quot;, 1000)
+</code></pre>
+<div class="table"><table>
+<thead>
+<tr>
+<th>formula</th>
+<th>result</th>
+<th>what it means</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>"x 0"</code></td>
+<td><code>1</code> 1000 times</td>
+<td>an ordinary bit flip: the qubit is 1 every time</td>
+</tr>
+<tr>
+<td><code>"h 0"</code></td>
+<td><code>0</code> about 500 times, <code>1</code> about 500 times</td>
+<td>a <strong>superposition</strong>: each shot is 0 or 1 at random, half and half</td>
+</tr>
+<tr>
+<td><code>"h 0; h 0"</code></td>
+<td><code>0</code> 1000 times</td>
+<td>a second Hadamard undoes the first</td>
+</tr>
+</tbody>
+</table></div>
+<p>The last line is the first surprise. If <code>h 0</code> simply made the qubit "0 or 1 at random", a second random step
+would leave it random. Instead the two halves of the superposition meet again and <strong>interfere</strong>: the paths to 1
+cancel, and the paths to 0 add up. This is what makes quantum computers different from coins.</p>
+<p>To run a circuit again, change its number of shots (1000 to 1001) and press Enter: the counts of <code>h 0</code> change each
+time, the other two never do.</p>
+<p><strong>Try it:</strong> what does <code>"h 0; z 0; h 0"</code> give? (Every shot is <code>1</code>: the <code>z</code> flips the sign of one path, and now the
+paths to 0 cancel instead.)</p>
+<h2 id="lesson-2-turning-a-qubit-by-an-angle">Lesson 2: turning a qubit by an angle</h2>
+<p><code>h</code> and <code>x</code> are special cases of turning a qubit. <code>ry</code> turns it by any angle, and the angle sets the chance of
+measuring 1: it is sin²(angle/2).</p>
+<p>Make a small table, one row for each angle. Each row is a circuit of one gate, written in cells: the gate in C,
+the qubit in D and the angle in E. Put angles in column A, from 0 to <code>=PI()</code> (for example 0, 0.5, 1, 1.5, 2, 2.5,
+3 and <code>=PI()</code>), and fill these formulas down:</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th></th>
+<th>A: angle</th>
+<th>B: share of 1s</th>
+<th>C: gate</th>
+<th>D: qubit</th>
+<th>E: angle</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2</td>
+<td>0</td>
+<td><code>=QCOUNTS(C2:E2, 1000, , "1")/1000</code></td>
+<td><code>ry</code></td>
+<td><code>0</code></td>
+<td><code>=A2</code></td>
+</tr>
+<tr>
+<td>3</td>
+<td>0.5</td>
+<td><code>=QCOUNTS(C3:E3, 1000, , "1")/1000</code></td>
+<td><code>ry</code></td>
+<td><code>0</code></td>
+<td><code>=A3</code></td>
+</tr>
+<tr>
+<td>...</td>
+<td>...</td>
+<td>...</td>
+<td>...</td>
+<td>...</td>
+<td>...</td>
+</tr>
+</tbody>
+</table></div>
+<p>The fourth argument of <code>QCOUNTS</code>, <code>"1"</code>, asks for the count of that one outcome only, so B is the measured share
+of 1s.</p>
+<p>Add column F with <code>=SIN(A2/2)^2</code>, the probability the theory predicts, and make a chart of B and F against A. The
+measured points scatter around the curve, closer with more shots: try 100 shots, then 10000.</p>
+<p><strong>Why rows instead of text?</strong> Writing <code>"ry 0 "&amp;A2</code> would turn the number into text with your Excel's decimal
+separator, and <code>1,5</code> in German Excel is read as two numbers. A circuit in cells is always read right.</p>
+<p><strong>The exact value, without shots:</strong> <code>=QENERGY("Z", "ry 0 p0", A2)</code> gives the average of Z, which is
+1 − 2 × (chance of 1): <code>1</code> at angle 0, <code>0.5</code> at π/3, <code>0</code> at π/2 and <code>-1</code> at π. <code>QENERGY</code> computes it exactly
+instead of sampling, so it does not change when you press F9.</p>
+<h2 id="lesson-3-entanglement">Lesson 3: entanglement</h2>
+<pre><code>=QCOUNTS(&quot;h 0; cx 0 1&quot;, 1000)
+</code></pre>
+<p>The result is <code>00</code> about 500 times and <code>11</code> about 500 times, and never <code>01</code> or <code>10</code>. Each qubit alone is random,
+but the two always agree. This is a <strong>Bell pair</strong>: two <strong>entangled</strong> qubits.</p>
+<p>To see all four outcomes, including those that never came, ask for them by name:</p>
+<pre><code>=QCOUNTS(&quot;h 0; cx 0 1&quot;, 1000, , {&quot;00&quot;,&quot;01&quot;,&quot;10&quot;,&quot;11&quot;})
+</code></pre>
+<p>gives a row such as <code>502  0  0  498</code>.</p>
+<p>Agreement alone could come from two coins glued together. What is quantum is that they also agree when measured
+in another direction. <code>QENERGY</code> gives the average of a product of measurements:</p>
+<pre><code>=QENERGY(&quot;ZZ&quot;, &quot;h 0; cx 0 1&quot;)     1: always equal, read as 0 or 1
+=QENERGY(&quot;XX&quot;, &quot;h 0; cx 0 1&quot;)     1: always equal, read in X too
+</code></pre>
+<p>Two glued coins cannot do both. Two qubits that are simply both 0 (<code>"x 0; x 0"</code>, which flips qubit 0 twice and so
+does nothing) agree in Z, <code>ZZ</code> = 1, but not in X: <code>XX</code> = 0. Two independent random qubits, <code>"h 0; h 1"</code>, give
+<code>ZZ</code> = 0. Only the entangled pair gives 1 for both.</p>
+<p><strong>Try it:</strong> three entangled qubits. <code>"h 0; cx 0 1; cx 1 2"</code> gives only <code>000</code> and <code>111</code> (a GHZ state).</p>
+<h2 id="lesson-4-circuits-in-cells">Lesson 4: circuits in cells</h2>
+<p>Longer circuits are easier to read as a table, one gate per row:</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th></th>
+<th>A</th>
+<th>B</th>
+<th>C</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>gate</td>
+<td>qubit</td>
+<td>qubit</td>
+</tr>
+<tr>
+<td>2</td>
+<td>h</td>
+<td>0</td>
+<td></td>
+</tr>
+<tr>
+<td>3</td>
+<td>cx</td>
+<td>0</td>
+<td>1</td>
+</tr>
+<tr>
+<td>4</td>
+<td>cx</td>
+<td>1</td>
+<td>2</td>
+</tr>
+</tbody>
+</table></div>
+<pre><code>=QCOUNTS(A1:C4, 1000)
+</code></pre>
+<p>A row that starts with <code>gate</code> is a heading and is skipped; an empty cell is skipped too. Change a cell, and the
+result follows. This is how the demo sheets are built.</p>
+<h2 id="lesson-5-searching-with-grovers-algorithm">Lesson 5: searching with Grover's algorithm</h2>
+<p>Four boxes, labelled <code>00</code>, <code>01</code>, <code>10</code> and <code>11</code>, and one of them holds a prize. A classical search opens boxes until
+it finds it: on average more than two tries. Grover's algorithm finds it with one query. This circuit looks for
+<code>11</code>:</p>
+<pre><code>=QCOUNTS(&quot;h 0; h 1; cz 0 1; h 0; h 1; x 0; x 1; cz 0 1; x 0; x 1; h 0; h 1&quot;, 1000)
+</code></pre>
+<p>It gives <code>11</code> all 1000 times. Read the circuit in three parts:</p>
+<ol>
+<li><code>h 0; h 1</code>: all four boxes at once, in equal superposition.</li>
+<li><code>cz 0 1</code>: the <strong>oracle</strong>. It marks the box <code>11</code> by flipping its sign; nothing is measured.</li>
+<li><code>h 0; h 1; x 0; x 1; cz 0 1; x 0; x 1; h 0; h 1</code>: the <strong>diffusion</strong> step, which turns the sign flip into
+   a higher chance. With four boxes, one round makes it certain.</li>
+</ol>
+<p><strong>Try it:</strong> to look for <code>10</code> instead, mark that box: put <code>x 0;</code> before and after the first <code>cz 0 1</code>, so the
+oracle becomes <code>x 0; cz 0 1; x 0</code>. The result is <code>10</code> every time.</p>
+<h2 id="lesson-6-quantum-random-numbers">Lesson 6: quantum random numbers</h2>
+<pre><code>=QRAND(2, 3)
+</code></pre>
+<p>fills two rows of three random numbers from 0 to 1. Each comes from measured qubits. On this computer they are
+simulated, and so only pseudo-random; with the Windows add-in, <code>=QRAND(2, 3, "ibm")</code> measures real qubits on an IBM
+quantum computer.</p>
+<h2 id="lesson-7-the-energy-of-a-molecule-vqe">Lesson 7: the energy of a molecule (VQE)</h2>
+<p>Chemistry is one of the problems quantum computers are expected to help with. The energy of a molecule is written
+as a <strong>Hamiltonian</strong>: a sum of terms, each a <strong>Pauli string</strong> (one letter <code>I</code>, <code>X</code>, <code>Y</code> or <code>Z</code> per qubit) and a
+coefficient. For the hydrogen molecule H2 at its usual bond length, two qubits are enough:</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th></th>
+<th>A: Pauli string</th>
+<th>B: coefficient</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>II</td>
+<td>-1.0524</td>
+</tr>
+<tr>
+<td>2</td>
+<td>IZ</td>
+<td>0.3979</td>
+</tr>
+<tr>
+<td>3</td>
+<td>ZI</td>
+<td>-0.3979</td>
+</tr>
+<tr>
+<td>4</td>
+<td>ZZ</td>
+<td>-0.0113</td>
+</tr>
+<tr>
+<td>5</td>
+<td>XX</td>
+<td>0.1809</td>
+</tr>
+</tbody>
+</table></div>
+<p>The <strong>variational quantum eigensolver</strong> (VQE) tries a circuit with a free angle <code>p0</code>, measures the energy, and
+turns the angle until the energy is lowest. In D1 put the circuit <code>ry 0 p0; x 1; cx 0 1</code>, then:</p>
+<pre><code>=QVQE(A1:B5, D1)
+</code></pre>
+<p>It gives two cells: the lowest energy, about <strong>-1.857</strong>, and the angle that gives it, about -2.92. Add the
+repulsion between the two nuclei, 0.72, and you have <strong>-1.137 Hartree</strong>: the ground-state energy of H2, as chemistry
+textbooks give it.</p>
+<p>To see what VQE searched, put angles from -3.14 to 3.14 in a column H and compute the energy at each:
+<code>=QENERGY(A1:B5, D1, H1:H33)</code>. Chart it: the lowest point of the curve is what <code>QVQE</code> found.</p>
+<p><img alt="The energy of H2 against the angle of the circuit, in Excel" src="images/excel-h2-energy.png" /></p>
+<h2 id="lesson-8-watching-a-qubit-move-time-evolution">Lesson 8: watching a qubit move (time evolution)</h2>
+<p>A Hamiltonian also says how a quantum system changes in time. Put times in A1:E1 (0, 0.5, 1, 1.5, 2) and:</p>
+<pre><code>=QEVOLVE(&quot;X 1&quot;, &quot;Z&quot;, A1:E1)
+</code></pre>
+<p>gives <code>1  0.540  -0.416  -0.990  -0.654</code>: a single spin in a field turns, and its Z value is cos(2t). With more
+qubits the motion stops being simple. The demo workbook's <strong>Dynamics</strong> sheet has four coupled spins in a field,
+and their average magnetization decays and recovers in a way no single formula predicts.</p>
+<p><img alt="Four spins after a field is switched on: the magnetization against time, in Excel" src="images/excel-qevolve-spins.png" /></p>
+<h2 id="lesson-9-optimization-qaoa">Lesson 9: optimization (QAOA)</h2>
+<p>Many business questions are choices of yes or no: which assets to hold, which depots to open, which side of a
+network each computer goes on. Write each choice as a bit, and the question as a <strong>cost</strong> of the bits. The <strong>quantum
+approximate optimization algorithm</strong> (QAOA) looks for the bits with the lowest cost.</p>
+<p>A cost is a table of rows <code>i, j, w</code>: <code>w</code> is added when bits <code>i</code> and <code>j</code> are both 1 (and when <code>i = j</code>, when bit <code>i</code>
+is 1). Here is "cut a square of four nodes into two groups, cutting as many edges as possible": each of the four
+edges costs +2 for both ends together, and each node -2 on its own, so an edge between the two groups lowers the
+cost by 2:</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th></th>
+<th>A: i</th>
+<th>B: j</th>
+<th>C: w</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>0</td>
+<td>1</td>
+<td>2</td>
+</tr>
+<tr>
+<td>2</td>
+<td>1</td>
+<td>2</td>
+<td>2</td>
+</tr>
+<tr>
+<td>3</td>
+<td>2</td>
+<td>3</td>
+<td>2</td>
+</tr>
+<tr>
+<td>4</td>
+<td>0</td>
+<td>3</td>
+<td>2</td>
+</tr>
+<tr>
+<td>5</td>
+<td>0</td>
+<td>0</td>
+<td>-2</td>
+</tr>
+<tr>
+<td>6</td>
+<td>1</td>
+<td>1</td>
+<td>-2</td>
+</tr>
+<tr>
+<td>7</td>
+<td>2</td>
+<td>2</td>
+<td>-2</td>
+</tr>
+<tr>
+<td>8</td>
+<td>3</td>
+<td>3</td>
+<td>-2</td>
+</tr>
+</tbody>
+</table></div>
+<pre><code>=QAOA(A1:C8)
+</code></pre>
+<p>gives a row: the best bits found, <code>0101</code> or <code>1010</code>, their cost, <code>-4</code> (all four edges cut), the share of shots that
+measured them, and the average cost.</p>
+<p>The same function answers real questions in the <strong>use-case workbook</strong>: a portfolio of assets, a delivery route, van
+loads, depot sites, a timetable and power units, each on its own sheet. QAOA is a heuristic: on problems this
+small an ordinary computer finds the answer faster by trying every choice, and the workbooks show that too. What
+they teach is how a business question becomes a cost that a quantum computer can work on.</p>
+<h2 id="the-demo-workbooks">The demo workbooks</h2>
+<ul>
+<li><strong><a href="https://github.com/quantag/cpu-qpu/raw/main/bindings/excel/QNative-demo.xlsx" target="_blank" rel="noopener">QNative-demo.xlsx</a></strong>: random
+  numbers, circuits, the H2 molecule, spin dynamics and a QAOA portfolio, with charts.</li>
+<li><strong><a href="https://github.com/quantag/cpu-qpu/raw/main/examples/excel/QNative-usecases.xlsx" target="_blank" rel="noopener">QNative-usecases.xlsx</a></strong>:
+  six business questions answered with <code>QAOA</code>, each with its data, its cost table and a check against every choice.</li>
+</ul>
+<p>Open them in Excel with the add-in installed. In Excel on the web, upload them to OneDrive first. Or select
+<strong>Add a demo sheet</strong> in the QNative pane for a short version made in your own workbook.</p>
+<h2 id="on-a-real-quantum-computer">On a real quantum computer</h2>
+<p>Everything above runs on your computer: the add-in simulates the qubits exactly. The Windows add-in <code>qnative.xll</code>
+can also send the same formulas to IBM Quantum hardware. Add <code>"ibm"</code> as the backend argument:</p>
+<pre><code>=QCOUNTS(&quot;h 0; cx 0 1&quot;, 1000, &quot;ibm&quot;)
+</code></pre>
+<p>On real hardware, noise appears: a few shots of <code>01</code> and <code>10</code> come back from the Bell pair. Seeing that noise is a
+lesson of its own. How to connect an IBM Quantum account is in <a href="runtimes/excel.html#quick-start-ibm-quantum-from-excel">Excel add-in</a>.</p>
+<h2 id="when-something-goes-wrong">When something goes wrong</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>the cell shows</th>
+<th>what to do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>#NAME?</code></td>
+<td>Excel does not know the function. Check that the QNative button is on the Home tab, then reload the workbook. Type <code>=QCOUNTS(...)</code>, not <code>=QNATIVE.QCOUNTS(...)</code>.</td>
+</tr>
+<tr>
+<td><code>#BUSY!</code></td>
+<td>The calculation is still running; larger <code>QVQE</code> and <code>QAOA</code> problems take a few seconds.</td>
+</tr>
+<tr>
+<td><code>#QNATIVE!</code> and a reason</td>
+<td>The arguments could not be used, and the text says why: an unknown gate, a Hamiltonian row without a coefficient, a semicolon where your Excel wants a comma.</td>
+</tr>
+<tr>
+<td><code>#SPILL!</code></td>
+<td>The result needs more cells than are free. Clear the cells to the right and below.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Each function has a page of its own with all its arguments: <a href="functions/overview.html">QNative functions</a>. For help,
+write to <a href="mailto:sergii.salata@quantag-it.com">sergii.salata@quantag-it.com</a> or open an issue on
+<a href="https://github.com/quantag/cpu-qpu/issues" target="_blank" rel="noopener">GitHub</a>.</p></article>
+    <nav class="pager"><a class="prev" href="index.html"><span class="lbl">Previous</span>QNative: ordinary software on quantum computers</a><a class="next" href="getting-started.html"><span class="lbl">Next</span>Getting started</a></nav>
+    <footer>Copyright 2026 Quantag IT Solutions GmbH · Apache License 2.0 ·
+      <a href="https://github.com/quantag/cpu-qpu/blob/main/docs/site/quantum-in-excel.md" target="_blank" rel="noopener">Source of this page</a></footer>
+  </main>
+  <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li><a href="#install-the-add-in">Install the add-in</a></li><li><a href="#how-a-circuit-is-written">How a circuit is written</a></li><li><a href="#lesson-1-one-qubit">Lesson 1: one qubit</a></li><li><a href="#lesson-2-turning-a-qubit-by-an-angle">Lesson 2: turning a qubit by an angle</a></li><li><a href="#lesson-3-entanglement">Lesson 3: entanglement</a></li><li><a href="#lesson-4-circuits-in-cells">Lesson 4: circuits in cells</a></li><li><a href="#lesson-5-searching-with-grovers-algorithm">Lesson 5: searching with Grover's algorithm</a></li><li><a href="#lesson-6-quantum-random-numbers">Lesson 6: quantum random numbers</a></li><li><a href="#lesson-7-the-energy-of-a-molecule-vqe">Lesson 7: the energy of a molecule (VQE)</a></li><li><a href="#lesson-8-watching-a-qubit-move-time-evolution">Lesson 8: watching a qubit move (time evolution)</a></li><li><a href="#lesson-9-optimization-qaoa">Lesson 9: optimization (QAOA)</a></li><li><a href="#the-demo-workbooks">The demo workbooks</a></li><li><a href="#on-a-real-quantum-computer">On a real quantum computer</a></li><li><a href="#when-something-goes-wrong">When something goes wrong</a></li></ul></nav>
+</div>
+<script>window.QDOCS_ROOT = "";</script>
+<script src="assets/search-index.js"></script>
+<script src="assets/site.js"></script>
+</body>
+</html>
