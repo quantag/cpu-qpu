@@ -2,17 +2,351 @@
 <!-- SPDX-License-Identifier: Apache-2.0
      Copyright 2026 Quantag IT Solutions GmbH
 
-     The add-in's folder on the documentation site: its address leads to the course "Quantum in Excel", which says
-     how to install the add-in and use it. -->
+     Quantum in Excel: the page for people who want to use quantum computing from a spreadsheet, with no quantum
+     knowledge. Served at https://quantag.github.io/cpu-qpu/excel-web/, beside the add-in's files. One file, no
+     external fonts or scripts. tests/test_quantum_in_excel.py checks its examples on the add-in. -->
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <title>QNative for Excel</title>
-  <meta http-equiv="refresh" content="0; url=../quantum-in-excel.html">
-  <link rel="canonical" href="https://quantag.github.io/cpu-qpu/quantum-in-excel.html">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quantum in Excel · QNative</title>
+<meta name="description" content="Use quantum computing from a spreadsheet: put your data in cells, type one formula, and QNative writes the answer into the sheet. Excel on the web, Mac and Windows.">
+<link rel="icon" href="icon-32.png">
+<style>
+  :root {
+    --paper: #fbfcfe; --ink: #14213d; --ink-2: #4a5876; --grid: #d6deea; --head: #eef2f8;
+    --violet: #5b3cc4; --violet-soft: #ece7fb; --select: #1f7a5c;
+    --sans: Aptos, "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
+    --mono: "Cascadia Mono", Consolas, "SF Mono", Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 17px/1.6 var(--sans); }
+  a { color: var(--violet); }
+  a:focus-visible, button:focus-visible { outline: 3px solid var(--select); outline-offset: 2px; border-radius: 2px; }
+  code { font-family: var(--mono); font-size: .88em; background: var(--violet-soft); color: #2c1a78; padding: .05em .35em; border-radius: 3px; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+  .prose { max-width: 70ch; }
+  .wrap.prose { max-width: 1120px; }               /* a whole section of prose: left-aligned with the others */
+  .wrap.prose > * { max-width: 70ch; }
+
+  /* top bar */
+  .bar { border-bottom: 1px solid var(--grid); background: #fff; }
+  .bar .wrap { display: flex; align-items: center; gap: 28px; height: 60px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 650; color: var(--ink); text-decoration: none; }
+  .brand img { width: 28px; height: 28px; }
+  .bar nav { margin-left: auto; display: flex; gap: 22px; font-size: 15px; }
+  .bar nav a { color: var(--ink-2); text-decoration: none; }
+  .bar nav a:hover { color: var(--violet); }
+
+  /* hero: the headline beside a worksheet that answers */
+  .hero { padding: 64px 0 56px; }
+  .hero .wrap { display: grid; grid-template-columns: 1fr 1.05fr; gap: 56px; align-items: center; }
+  h1 { font-size: clamp(36px, 5vw, 56px); line-height: 1.06; letter-spacing: -.02em; margin: 0 0 20px; font-weight: 700; }
+  .hero p { font-size: 19px; color: var(--ink-2); margin: 0 0 28px; max-width: 34em; }
+  .actions { display: flex; flex-wrap: wrap; gap: 12px; }
+  .btn { display: inline-block; padding: 12px 20px; border-radius: 6px; font-weight: 600; text-decoration: none; font-size: 16px; }
+  .btn.primary { background: var(--violet); color: #fff; }
+  .btn.primary:hover { background: #4a2fae; }
+  .btn.plain { color: var(--ink); border: 1px solid var(--grid); background: #fff; }
+  .btn.plain:hover { border-color: var(--violet); }
+
+  .sheet { background: #fff; border: 1px solid var(--grid); border-radius: 8px; overflow: hidden; box-shadow: 0 12px 40px -18px rgba(20, 33, 61, .35); }
+  .fx { display: flex; align-items: center; border-bottom: 1px solid var(--grid); font-family: var(--mono); font-size: 14px; }
+  .fx .ref { width: 64px; padding: 8px 10px; border-right: 1px solid var(--grid); color: var(--ink-2); }
+  .fx .f { padding: 8px 12px; color: var(--ink); }
+  .fx .f i { font-style: normal; color: var(--ink-2); padding-right: 8px; }
+  .grid { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+  .grid th { background: var(--head); color: var(--ink-2); font-weight: 500; font-size: 12px; padding: 3px 6px; border: 1px solid var(--grid); }
+  .grid th.row { width: 30px; }
+  .grid td { border: 1px solid var(--grid); padding: 5px 8px; height: 30px; white-space: nowrap; }
+  .grid td.n { text-align: right; }
+  .grid td.h { font-weight: 650; }
+  .grid td.in { background: #fffbe6; }
+  .grid td.out { background: var(--violet-soft); color: #2c1a78; font-weight: 650; }
+  .grid td.sel { outline: 2px solid var(--select); outline-offset: -2px; }
+  .grid td.yes { color: var(--select); font-weight: 650; }
+  .sheet .busy { color: var(--ink-2); font-weight: 500; }
+
+  /* sections */
+  section { padding: 56px 0; border-top: 1px solid var(--grid); }
+  h2 { font-size: 30px; line-height: 1.2; letter-spacing: -.01em; margin: 0 0 16px; }
+  h3 { font-size: 20px; margin: 28px 0 8px; }
+  .three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 36px; margin-top: 24px; }
+  .three h3 { margin-top: 0; }
+  .three p { margin: 0; color: var(--ink-2); }
+  .three .fn { font-family: var(--mono); font-size: 14px; color: var(--violet); display: block; margin-top: 10px; }
+  ol.steps { padding-left: 1.3em; }
+  ol.steps li { margin: 8px 0; }
+  .note { border-left: 3px solid var(--select); padding: 4px 0 4px 16px; color: var(--ink-2); margin: 20px 0; }
+  pre { font-family: var(--mono); font-size: 15px; background: #fff; border: 1px solid var(--grid); border-left: 3px solid var(--violet); padding: 12px 16px; border-radius: 4px; overflow-x: auto; }
+  .split { display: grid; grid-template-columns: auto auto; justify-content: start; gap: 40px; align-items: start; margin: 20px 0; }
+  .split .grid { width: auto; }
+  table.plain { border-collapse: collapse; width: 100%; font-size: 16px; margin: 16px 0; }
+  table.plain th, table.plain td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--grid); vertical-align: top; }
+  table.plain th { font-weight: 650; color: var(--ink-2); font-size: 14px; }
+  table.plain td:first-child { white-space: nowrap; }
+  figure { margin: 24px 0; }
+  figure img { width: 100%; height: auto; border: 1px solid var(--grid); border-radius: 6px; display: block; }
+  figcaption { font-size: 14px; color: var(--ink-2); margin-top: 8px; }
+  .shots { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  footer { border-top: 1px solid var(--grid); padding: 32px 0 48px; font-size: 14px; color: var(--ink-2); }
+  footer .wrap { display: flex; flex-wrap: wrap; gap: 20px; justify-content: space-between; }
+  footer nav { display: flex; gap: 18px; }
+
+  @media (max-width: 860px) {
+    .hero .wrap, .three, .split, .shots { grid-template-columns: 1fr; }
+    .bar nav { display: none; }
+    .hero { padding-top: 40px; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .reveal { transition: background-color .5s ease, color .3s ease; }
+  }
+</style>
 </head>
 <body>
-  <p>QNative for Excel: <a href="../quantum-in-excel.html">Quantum in Excel</a> ·
-     <a href="manifest.xml">manifest.xml</a> · <a href="support.html">Support</a></p>
+<header class="bar">
+  <div class="wrap">
+    <a class="brand" href="#top"><img src="icon-64.png" alt="">QNative for Excel</a>
+    <nav aria-label="Sections">
+      <a href="#install">Install</a>
+      <a href="#first-answer">First answer</a>
+      <a href="#workbooks">Workbooks</a>
+      <a href="#help">Help</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+<div class="hero">
+  <div class="wrap">
+    <div>
+      <h1>Quantum computing, one formula at a time</h1>
+      <p>Put your data in cells and type one formula. QNative builds the quantum program, runs it, and writes the
+         answer into your sheet. You don't need to know how a quantum computer works inside.</p>
+      <div class="actions">
+        <a class="btn primary" href="#install">Install the add-in</a>
+        <a class="btn plain" href="#first-answer">See an example</a>
+      </div>
+    </div>
+
+    <figure class="sheet" aria-label="Example: a worksheet where =QAOA picks two of four projects">
+      <div class="fx"><span class="ref">H2</span><span class="f"><i>fx</i>=QAOA(D2:F11)</span></div>
+      <table class="grid">
+        <tr><th class="row"></th><th>A</th><th>B</th><th>C</th><th>H</th><th>I</th></tr>
+        <tr><th class="row">1</th><td class="h">Project</td><td class="h">Value</td><td class="h">Do it?</td><td class="h">Choice</td><td class="h">Cost</td></tr>
+        <tr><th class="row">2</th><td class="in">Website</td><td class="in n">5</td><td class="yes reveal" data-ans="yes"></td><td class="out sel reveal" id="ans-bits"><span class="busy">#BUSY!</span></td><td class="out n reveal" id="ans-cost"></td></tr>
+        <tr><th class="row">3</th><td class="in">App</td><td class="in n">4</td><td class="reveal" data-ans=""></td><td></td><td></td></tr>
+        <tr><th class="row">4</th><td class="in">Training</td><td class="in n">3</td><td class="reveal" data-ans=""></td><td></td><td></td></tr>
+        <tr><th class="row">5</th><td class="in">Shop</td><td class="in n">6</td><td class="yes reveal" data-ans="yes"></td><td></td><td></td></tr>
+      </table>
+    </figure>
+  </div>
+</div>
+
+<section>
+  <div class="wrap">
+    <h2>What it's for</h2>
+    <p class="prose">Quantum computers are expected to help with three kinds of problems. QNative turns each into an
+       Excel function, so you describe the problem with your own numbers and get the answer in cells.</p>
+    <div class="three">
+      <div><h3>Choosing the best combination</h3><p>Which projects to fund, which assets to hold, which route to drive,
+           out of very many possible choices.</p><span class="fn">=QAOA(cost table)</span></div>
+      <div><h3>Simulating molecules and materials</h3><p>The energy of a molecule, or how a material changes over
+           time, from its data.</p><span class="fn">=QVQE(…)  =QEVOLVE(…)</span></div>
+      <div><h3>True randomness</h3><p>Random numbers for simulations, sampling and games, from qubits rather
+           than from a formula.</p><span class="fn">=QRAND(rows, columns)</span></div>
+    </div>
+  </div>
+</section>
+
+<section id="install">
+  <div class="wrap prose">
+    <h2>Install the add-in</h2>
+    <ol class="steps">
+      <li>Download <a href="manifest.xml" download>manifest.xml</a>.</li>
+      <li>Open a workbook in Excel on the web (<a href="https://www.office.com">office.com</a>) and go to
+          <b>Home › Add-ins › More Add-ins › My Add-ins › Upload My Add-in</b>. Choose the file. In some versions
+          the menu says <b>Advanced…</b>.</li>
+      <li>A <b>QNative</b> button appears on the Home tab. Select it, then <b>Add a demo sheet</b> to see it work.</li>
+    </ol>
+    <p>On a Mac, copy <code>manifest.xml</code> into <code>~/Library/Containers/com.microsoft.Excel/Data/Documents/wef</code>
+       and restart Excel. QNative has been submitted to Microsoft Marketplace; once it is listed there, you can
+       install it with one click from Excel's Add-ins button.</p>
+    <p class="note">If your Excel separates the arguments of a formula with semicolons (German, French, Ukrainian and
+       many other settings), type <code>;</code> where this page has <code>,</code>, as in <code>=QRAND(2; 3)</code>.</p>
+  </div>
+</section>
+
+<section id="first-answer">
+  <div class="wrap">
+    <div class="prose">
+      <h2>Your first quantum answer</h2>
+      <p>You have four projects and can do exactly two. Which two bring the most value? Type the data, then a
+         <b>cost table</b> next to it. Each row of the cost table says “if we choose these, it costs this much”, and
+         the quantum algorithm looks for the choice with the lowest total.</p>
+    </div>
+    <div class="split">
+      <table class="grid" aria-label="The data, columns A and B">
+        <tr><th class="row"></th><th>A</th><th>B</th></tr>
+        <tr><th class="row">1</th><td class="h">Project</td><td class="h">Value</td></tr>
+        <tr><th class="row">2</th><td class="in">Website</td><td class="in n">5</td></tr>
+        <tr><th class="row">3</th><td class="in">App</td><td class="in n">4</td></tr>
+        <tr><th class="row">4</th><td class="in">Training</td><td class="in n">3</td></tr>
+        <tr><th class="row">5</th><td class="in">Shop</td><td class="in n">6</td></tr>
+      </table>
+      <table class="grid" aria-label="The cost table, columns D to F">
+        <tr><th class="row"></th><th>D</th><th>E</th><th>F</th></tr>
+        <tr><th class="row">1</th><td class="h">Choice</td><td class="h">and</td><td class="h">Cost</td></tr>
+        <tr><th class="row">2</th><td class="n">0</td><td class="n">0</td><td><code>=-B2-30</code></td></tr>
+        <tr><th class="row">3</th><td class="n">1</td><td class="n">1</td><td><code>=-B3-30</code></td></tr>
+        <tr><th class="row">4</th><td class="n">2</td><td class="n">2</td><td><code>=-B4-30</code></td></tr>
+        <tr><th class="row">5</th><td class="n">3</td><td class="n">3</td><td><code>=-B5-30</code></td></tr>
+        <tr><th class="row">6</th><td class="n">0</td><td class="n">1</td><td class="n">20</td></tr>
+        <tr><th class="row">7</th><td class="n">0</td><td class="n">2</td><td class="n">20</td></tr>
+        <tr><th class="row">8</th><td class="n">0</td><td class="n">3</td><td class="n">20</td></tr>
+        <tr><th class="row">9</th><td class="n">1</td><td class="n">2</td><td class="n">20</td></tr>
+        <tr><th class="row">10</th><td class="n">1</td><td class="n">3</td><td class="n">20</td></tr>
+        <tr><th class="row">11</th><td class="n">2</td><td class="n">3</td><td class="n">20</td></tr>
+      </table>
+    </div>
+    <div class="prose">
+      <p>The projects are numbered from 0 in the order of the data: Website 0, App 1, Training 2, Shop 3. Rows 2 to 5
+         are the projects on their own: choosing one earns its value, so its cost is minus the value. Rows 6 to 11
+         are the pairs. Together, the numbers −30 and 20 say “exactly two”: any choice of one or three projects costs
+         more than any choice of two. You don't have to work such numbers out yourself; the
+         <a href="#recipes">recipes</a> give them.</p>
+      <p>Now type, in H2:</p>
+      <pre>=QAOA(D2:F11)</pre>
+      <p>QNative answers <b>1001</b> with a total cost of <b>−51</b>, followed by two numbers about how sure the
+         algorithm was. 1001 is the choice, one digit per project, <b>read from the right</b>: Website 1, App 0,
+         Training 0, Shop 1. The answer is <b>Website and Shop</b>, worth 11.</p>
+      <p>To mark the chosen projects, put this into C2 and fill it down to C5:</p>
+      <pre>=IF(MID($H$2, 6-ROW(), 1)="1", "yes", "")</pre>
+      <h3>Change the question, and the answer follows</h3>
+      <p>Suppose Website and Shop need the same team and can't be done together. Make that pair more expensive:
+         change F8 (the row 0, 3) from 20 to 30. QNative now answers <b>1010</b>: <b>App and Shop</b>, the best pair
+         without the conflict. Change a value in column B, and the choice changes again.</p>
+    </div>
+  </div>
+</section>
+
+<section id="recipes">
+  <div class="wrap prose">
+    <h2>Turning your question into a cost table</h2>
+    <p>Each wish becomes a few rows, and the rows of several wishes go into one table. <i>i</i> and <i>j</i> are the
+       numbers of the choices.</p>
+    <table class="plain">
+      <tr><th>Your wish</th><th>Its rows: choice, choice, cost</th></tr>
+      <tr><td>Choosing i costs c</td><td><code>i i c</code></td></tr>
+      <tr><td>Choosing i earns g</td><td><code>i i −g</code></td></tr>
+      <tr><td>Choosing i and j together costs c more</td><td><code>i j c</code></td></tr>
+      <tr><td>Never i and j together</td><td><code>i j P</code></td></tr>
+      <tr><td>If i, then j too</td><td><code>i i P</code> and <code>i j −P</code></td></tr>
+      <tr><td>Exactly k of a group</td><td><code>i i P(1−2k)</code> for each i of the group, and <code>i j 2P</code> for each pair in it</td></tr>
+    </table>
+    <p><b>P</b> is a penalty, the cost of breaking a rule. Make it larger than anything breaking the rule could earn.
+       In the example, P = 10 and k = 2 give the rows −value − 30 and 20.</p>
+  </div>
+</section>
+
+<section id="workbooks">
+  <div class="wrap">
+    <div class="prose">
+      <h2>Ready-made workbooks</h2>
+      <p>Open them in Excel with the add-in installed (in Excel on the web, upload them to OneDrive first). The
+         yellow cells are yours to change; everything else follows.</p>
+      <h3><a href="https://github.com/quantag/cpu-qpu/raw/main/examples/excel/QNative-usecases.xlsx">Business questions</a></h3>
+      <table class="plain">
+        <tr><td>Portfolio</td><td>which three of eight assets to hold, from two years of monthly returns</td></tr>
+        <tr><td>Route</td><td>the shortest round from a depot through four stops</td></tr>
+        <tr><td>Loading</td><td>ten consignments on two vans, with loads as equal as possible</td></tr>
+        <tr><td>Depots</td><td>which depot sites to open so that every area is served, at the lowest cost</td></tr>
+        <tr><td>Timetable</td><td>ten courses on two days, so that few people have two courses on one day</td></tr>
+        <tr><td>Power</td><td>which power units to run to meet demand at the lowest cost</td></tr>
+        <tr><td>Recipes</td><td>more wishes and their rows, for a question of your own</td></tr>
+      </table>
+      <p>Each sheet also checks QNative's answer against every possible choice, so you can see that it found the
+         best one.</p>
+      <h3><a href="https://github.com/quantag/cpu-qpu/raw/main/bindings/excel/QNative-demo.xlsx">Science</a></h3>
+      <table class="plain">
+        <tr><td>Random</td><td>random numbers from qubits</td></tr>
+        <tr><td>Molecule</td><td>the energy of the hydrogen molecule, and its lowest value, −1.137, as chemistry textbooks give it</td></tr>
+        <tr><td>Dynamics</td><td>how four tiny magnets turn after a magnetic field is switched on, as a chart</td></tr>
+        <tr><td>Portfolio</td><td>three of six assets chosen for return and risk</td></tr>
+      </table>
+    </div>
+    <figure><img src="shot-portfolio.png" alt="The Portfolio sheet: a cost table on the left, and the chosen assets on the right" width="1366" height="768" loading="lazy">
+      <figcaption>Portfolio: the cost table on the left, the chosen assets (Bonds, Gold, Retail) on the right.</figcaption></figure>
+    <div class="shots">
+      <figure><img src="shot-molecule.png" alt="The Molecule sheet: the energy of the hydrogen molecule as a curve" width="1366" height="768" loading="lazy">
+        <figcaption>Molecule: QNative finds the lowest point of the energy curve.</figcaption></figure>
+      <figure><img src="shot-dynamics.png" alt="The Dynamics sheet: the average direction of four magnets against time" width="1366" height="768" loading="lazy">
+        <figcaption>Dynamics: four magnets after a field is switched on.</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section id="random">
+  <div class="wrap prose">
+    <h2>Quantum random numbers</h2>
+    <pre>=QRAND(2, 3)</pre>
+    <p>fills two rows of three random numbers between 0 and 1.</p>
+    <p>A classic use of random numbers is estimating π. Put <code>=QRAND(1000, 2)</code> into A1: it fills A1:B1000
+       with 1000 random points in a square. Then, in D1:</p>
+    <pre>=4*SUMPRODUCT(--(A1:A1000^2+B1:B1000^2&lt;=1))/1000</pre>
+    <p>counts the points inside a quarter circle, and gives about <b>3.14</b>.</p>
+  </div>
+</section>
+
+<section id="hardware">
+  <div class="wrap prose">
+    <h2>On a real quantum computer</h2>
+    <p>Everything on this page runs on your own computer, which imitates a small quantum computer exactly. Nothing
+       is sent anywhere. The Windows add-in <code>qnative.xll</code> can also send the same formulas to IBM's
+       quantum computers: add <code>"ibm"</code> as the backend, as in <code>=QAOA(D2:F11, , , "ibm")</code> or
+       <code>=QRAND(2, 3, "ibm")</code>. How to connect an IBM Quantum account is in the
+       <a href="../runtimes/excel.html#quick-start-ibm-quantum-from-excel">documentation</a>.</p>
+    <p>These examples are small enough that an ordinary computer can also try every choice, and the workbooks do
+       exactly that to check the answers. What they show is how a real question becomes something a quantum computer
+       can solve, using the same formulas you'll use as quantum computers grow.</p>
+  </div>
+</section>
+
+<section id="help">
+  <div class="wrap prose">
+    <h2>If a cell shows an error</h2>
+    <table class="plain">
+      <tr><td><code>#NAME?</code></td><td>Excel doesn't know the function yet. Check that the QNative button is on the Home tab, then reload the workbook.</td></tr>
+      <tr><td><code>#BUSY!</code></td><td>The calculation is still running. Larger workbook sheets take a few seconds.</td></tr>
+      <tr><td><code>#QNATIVE!</code></td><td>QNative couldn't use the cells, and the text after it says why, for example a cost table with an empty column.</td></tr>
+      <tr><td><code>#SPILL!</code></td><td>The answer needs more empty cells. Clear the cells to the right and below.</td></tr>
+    </table>
+    <p>For help, write to <a href="mailto:sergii.salata@quantag-it.com">sergii.salata@quantag-it.com</a> or open an
+       issue on <a href="https://github.com/quantag/cpu-qpu/issues">GitHub</a>. Every function, with all its options,
+       is described in the <a href="../functions/overview.html">QNative documentation</a>.</p>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>QNative for Excel by Quantag IT Solutions GmbH, München. Free and open source (Apache-2.0).</span>
+    <nav aria-label="About"><a href="support.html">Support</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="../index.html">QNative</a></nav>
+  </div>
+</footer>
+
+<script>
+  // the hero's sheet calculates once: #BUSY!, then QAOA's answer, as Excel shows it
+  (function () {
+    var still = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    function answer() {
+      document.getElementById("ans-bits").textContent = "1001";
+      document.getElementById("ans-cost").textContent = "-51";
+      Array.prototype.forEach.call(document.querySelectorAll("[data-ans]"), function (c) { c.textContent = c.getAttribute("data-ans"); });
+    }
+    if (still) answer(); else setTimeout(answer, 1100);
+  })();
+</script>
 </body>
 </html>
