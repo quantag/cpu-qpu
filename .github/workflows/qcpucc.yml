@@ -192,7 +192,7 @@ jobs:
         run: python -m tests.test_docs_functions
       - name: test_excel_web (the Excel add-in for the web, its metadata, manifest and adapter on libqarm.wasm)
         run: python -m tests.test_excel_web
-      - name: test_quantum_in_excel (the course's formulas run on the web add-in and give what the page says)
+      - name: test_quantum_in_excel (the page's examples run on the web add-in and give what the page says)
         run: python -m tests.test_quantum_in_excel
       - name: test_qarm_molecule with PySCF and Aer
         run: python -m tests.test_qarm_molecule

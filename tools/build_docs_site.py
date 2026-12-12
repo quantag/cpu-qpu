@@ -27,12 +27,13 @@ JSDIR = os.path.join(ROOT, "bindings", "js")            # libqarm.wasm and its J
 EXCELWEB = os.path.join(ROOT, "bindings", "excel-web")   # the Excel add-in for the web, served from excel-web/
 EXCELWEB_FILES = ("manifest.xml", "taskpane.html", "functions.js", "functions.json", "worker.js", "adapter.js",
                   "icon-16.png", "icon-32.png", "icon-64.png", "icon-80.png", "icon-300.png",
-                  "support.html", "privacy.html", "terms.html", "index.html")
+                  "support.html", "privacy.html", "terms.html", "index.html",
+                  "shot-portfolio.png", "shot-molecule.png", "shot-dynamics.png")
 REPO = "https://github.com/quantag/cpu-qpu"
 
 # (section, [pages]); a page is its path below docs/site without .md
 NAV = [
-    ("Start", ["index", "quantum-in-excel", "getting-started", "concepts", "playground"]),
+    ("Start", ["index", "getting-started", "concepts", "playground"]),
     ("Quantum CPU", ["quantum-cpu/running-binaries", "quantum-cpu/machine", "quantum-cpu/grover-shor",
                      "quantum-cpu/qcpucc", "quantum-cpu/export-and-search", "quantum-cpu/qcpu-run",
                      "quantum-cpu/dll"]),
@@ -414,6 +415,9 @@ def main():
         shutil.copy(os.path.join(EXCELWEB, f), xw)
     for f in ("libqarm.js", "wasi.js", "libqarm.wasm"):
         shutil.copy(os.path.join(JSDIR, f), xw)
+    with open(os.path.join(OUT, "quantum-in-excel.html"), "w", encoding="utf-8", newline="\n") as f:   # its old address
+        f.write('<!DOCTYPE html><meta charset="utf-8"><title>Quantum in Excel</title>'
+                '<meta http-equiv="refresh" content="0; url=excel-web/"><a href="excel-web/">Quantum in Excel</a>\n')
 
     records, rendered = [], {}
     for i, p in enumerate(ORDER):

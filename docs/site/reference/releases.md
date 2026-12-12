@@ -17,7 +17,7 @@ source (`qemu-10.2.4.tar.xz`, for the GPL). Published ISA versions are tagged `i
 - **Six workbooks to learn quantum algorithms**, a sheet per algorithm, in the Excel zip (folder `algorithms`) and in
   `examples/excel/algorithms`: fundamental, optimization, machine learning, numerical, simulation and chemistry,
   finance. See [the algorithm workbooks](../runtimes/excel.md#the-algorithm-workbooks).
-- **[Quantum in Excel](../quantum-in-excel.md):** quantum computing from a spreadsheet, for end users.
+- **[Quantum in Excel](https://quantag.github.io/cpu-qpu/excel-web/):** quantum computing from a spreadsheet, for end users.
 - **Fixed:** `QENERGY` and `QVQE` could give the energy of a previous Hamiltonian of the same size when
   the host reused memory between calls (in Excel: `QENERGY("ZI", "h 0; h 1")` gave 1 instead of 0 after other calls).
 
