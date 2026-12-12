@@ -109,7 +109,7 @@ def to_pauli(Mx, n):
             m = np.kron(m, P1[ch])
         c = np.trace(m @ Hm).real / (1 << n)
         if abs(c) > 1e-12:
-            out.append(("".join(t), float(c)))
+            out.append(("".join(t), round(float(c), 12)))    # rounded: the same file on every platform
     return out
 
 
@@ -454,7 +454,7 @@ def qubitization(book):
         s.put(f"C{rr}", F(f"A{rr}/16", y / 16), fmt="0.0000")
         s.put(f"D{rr}", F(f'SUMIF($P$5:$P${4 + (1 << n)},"??"&B{rr},$Q$5:$Q${4 + (1 << n)})/{A(shots)}', prob(y)),
               fmt="0.000")
-        s.put(f"E{rr}", agg[y], NOTE, fmt="0.000")
+        s.put(f"E{rr}", round(agg[y], 6), NOTE, fmt="0.000")      # rounded: the same file on every platform
         s.put(f"F{rr}", F(f"{A(lam)}*COS(2*PI()*C{rr})", (QB_A + QB_B) * math.cos(2 * math.pi * y / 16)), fmt="0.0000")
     s.row = t0 + 17
     s.para("Theory: the probabilities for the sample inputs, computed when the workbook was written.", NOTE)
