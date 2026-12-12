@@ -1,68 +1,44 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Quantag IT Solutions GmbH
-"""The course "Quantum in Excel" (docs/site/quantum-in-excel.md) against the add-in itself.
+"""The page "Quantum in Excel" (docs/site/quantum-in-excel.md) against the add-in itself.
 
-Every formula of the page's code blocks whose arguments are all written out (text, numbers, array constants such as
-{"00","01"}, arguments left out) runs through the web add-in's adapter (bindings/excel-web/adapter.js) on
-bindings/js/libqarm.wasm, as Excel would run it: none may fail, and those whose result the page states exactly give
-that result. Formulas with cell references are the lessons' tables, and are checked as tables below.
+The page's examples run through the web add-in's adapter (bindings/excel-web/adapter.js) on bindings/js/libqarm.wasm,
+as Excel would run them, and give what the page says:
+  1. the projects example: the cost table the page builds from the four values, =QAOA(D2:F11), is 1001 at -51
+     (Website and Shop); with the pair Website and Shop made expensive (F8 = 30) it is 1010 (App and Shop); the
+     formula that reads the digits picks the right project for each row;
+  2. =QRAND(2, 3) and the estimate of pi from =QRAND(1000, 2);
+  3. the recipe "exactly k": its rows make every choice of k cheaper than any other, for the example's numbers.
 
     python3 -m tests.test_quantum_in_excel"""
+import itertools
 import json
 import os
-import re
 import shutil
 import subprocess
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PAGE = os.path.join(ROOT, "docs", "site", "quantum-in-excel.md")
+VALUES = [5, 4, 3, 6]                                   # Website, App, Training, Shop
+NAMES = ["Website", "App", "Training", "Shop"]
+
+
+def cost_table(conflict=None):
+    rows = [[i, i, -v - 30] for i, v in enumerate(VALUES)]
+    rows += [[i, j, 30 if (i, j) == conflict else 20] for i, j in itertools.combinations(range(4), 2)]
+    return rows
+
 
 RUNNER = r"""
 import { Library } from "%(js)s/libqarm.js";
 import { qnCall } from "%(xw)s/adapter.js";
-// an Excel formula of literal arguments: =NAME(arg, arg, ...), each "text", a number, {array} or nothing
-function args(src) {
-  const out = []; let i = 0;
-  const skip = () => { while (src[i] === " ") i++; };
-  while (i < src.length) {
-    skip();
-    if (src[i] === '"') { let s = ""; i++; for (;;) { if (src[i] === '"' && src[i + 1] === '"') { s += '"'; i += 2; } else if (src[i] === '"') { i++; break; } else s += src[i++]; } out.push(s); }
-    else if (src[i] === "{") { const j = src.indexOf("}", i); const rows = src.slice(i + 1, j).split(";").map((r) => r.split(",").map((c) => { c = c.trim(); return c.startsWith('"') ? c.slice(1, -1) : Number(c); })); out.push(rows); i = j + 1; }
-    else { let j = i; while (j < src.length && src[j] !== ",") j++; const t = src.slice(i, j).trim(); out.push(t === "" ? undefined : Number(t)); i = j; }
-    skip(); if (src[i] === ",") { i++; if (i >= src.length) out.push(undefined); }
-  }
-  return out;
-}
-const lib = await Library.load(undefined, { onMessage: null, env: { QARM_SEED: 3 } });
-const res = {};
-for (const f of JSON.parse(process.argv[2])) {
-  const m = /^=([A-Z]+)\((.*)\)$/.exec(f);
-  res[f] = qnCall(lib, m[1], args(m[2]));
-}
-// the lessons' tables
-const t = (name, ...a) => qnCall(lib, name, a);
-res.lesson2 = [0, Math.PI / 3, Math.PI / 2, Math.PI].map((x) => [t("QCOUNTS", [["ry", 0, x]], 1000, undefined, "1")[0][0], t("QENERGY", "Z", "ry 0 p0", x)[0][0]]);
-res.lesson4 = t("QCOUNTS", [["gate", "qubit", "qubit"], ["h", 0, ""], ["cx", 0, 1], ["cx", 1, 2]], 1000);
-const h2 = [["II", -1.0524], ["IZ", 0.3979], ["ZI", -0.3979], ["ZZ", -0.0113], ["XX", 0.1809]];
-res.lesson7 = t("QVQE", h2, [["ry 0 p0; x 1; cx 0 1"]]);
-res.lesson8 = t("QEVOLVE", "X 1", "Z", [[0, 0.5, 1, 1.5, 2]]);
-res.lesson9 = t("QAOA", [[0, 1, 2], [1, 2, 2], [2, 3, 2], [0, 3, 2], [0, 0, -2], [1, 1, -2], [2, 2, -2], [3, 3, -2]]);
-console.log(JSON.stringify(res));
+const lib = await Library.load(undefined, { onMessage: null });
+const [plain, conflict] = JSON.parse(process.argv[2]);
+const pts = qnCall(lib, "QRAND", [1000, 2]);
+const inside = pts.filter(([x, y]) => x * x + y * y <= 1).length;
+console.log(JSON.stringify({ plain: qnCall(lib, "QAOA", [plain]), conflict: qnCall(lib, "QAOA", [conflict]),
+                             rand: qnCall(lib, "QRAND", [2, 3]), pi: 4 * inside / 1000, n: pts.length }));
 """
-
-def code_formulas(text):
-    out = []
-    for block in re.findall(r"```\n(.*?)```", text, re.S):
-        for line in block.splitlines():
-            f = re.split(r"\s{2,}", line.strip())[0]
-            bare = re.sub(r'"[^"]*"', "", f)          # outside the quotes: no cell (A1) and no placeholder (shots)
-            if f.startswith("=Q") and not re.search(r"\b[A-Z]{1,2}[0-9]+\b|[a-z]", bare):
-                out.append(f)
-    return out
-
-
-def near(a, b, tol=1e-6):
-    return abs(a - b) <= tol
 
 
 def main():
@@ -71,58 +47,52 @@ def main():
         print("skipped: no node")
         return
     text = open(PAGE, encoding="utf-8").read()
-    formulas = code_formulas(text)
-    assert len(formulas) >= 8, formulas
+    # the page's tables are the ones tested
+    for i, (name, v) in enumerate(zip(NAMES, VALUES)):
+        assert f"| {i + 2} | {name} | {v} |" in text and f"| {i + 2} | {i} | {i} | `=-B{i + 2}-30` |" in text, name
+    for r, (i, j) in enumerate(itertools.combinations(range(4), 2), 6):
+        assert f"| {r} | {i} | {j} | 20 |" in text, (r, i, j)
+    for s in ("=QAOA(D2:F11)", "**`1001`**", "**`-51`**", "**Website and Shop**", "change F8 (the row `0  3`) from 20 to 30",
+              "**`1010`**", "**App\nand Shop**", '=IF(MID($H$2, 6-ROW(), 1)="1", "yes", "")', "=QRAND(1000, 2)",
+              "=4*SUMPRODUCT(--(A1:A1000^2+B1:B1000^2<=1))/1000", "about **3.14**"):
+        assert s in text, s
+
     script = RUNNER % {"js": os.path.join(ROOT, "bindings", "js"), "xw": os.path.join(ROOT, "bindings", "excel-web")}
     path = os.path.join(ROOT, "tests", ".quantum_in_excel.mjs")
     with open(path, "w") as f:
         f.write(script)
     try:
-        p = subprocess.run([node, path, json.dumps(formulas)], capture_output=True, text=True, timeout=300)
+        p = subprocess.run([node, path, json.dumps([cost_table(), cost_table((0, 3))])], capture_output=True,
+                           text=True, timeout=300)
     finally:
         os.remove(path)
     assert p.returncode == 0, p.stderr
     r = json.loads(p.stdout)
-    for f in formulas:
-        cells = r[f]
-        if '"ibm"' in f:                              # the page's hardware example: the web add-in says what it needs
-            assert "qnative.xll" in cells[0][0], (f, cells)
-            continue
-        assert not any(isinstance(c, str) and c.startswith("#QNATIVE!") for row in cells for c in row), (f, cells)
-    print(f"1) the page's {len(formulas)} formulas of written-out arguments run without an error (the ibm one says it needs qnative.xll)")
 
-    # lesson 1
-    assert r['=QCOUNTS("x 0", 1000)'] == [["1", 1000]]
-    assert r['=QCOUNTS("h 0; h 0", 1000)'] == [["0", 1000]]
-    h = dict((o, n) for o, n in r['=QCOUNTS("h 0", 1000)'])
-    assert set(h) == {"0", "1"} and 400 < h["0"] < 600, h
-    assert "(Every shot is `1`" in text
-    # lesson 3
-    bell = r['=QCOUNTS("h 0; cx 0 1", 1000)']
-    assert [o for o, _ in bell] == ["00", "11"], bell
-    four = r['=QCOUNTS("h 0; cx 0 1", 1000, , {"00","01","10","11"})'][0]
-    assert four[1] == 0 and four[2] == 0 and four[0] + four[3] == 1000, four
-    assert near(r['=QENERGY("ZZ", "h 0; cx 0 1")'][0][0], 1) and near(r['=QENERGY("XX", "h 0; cx 0 1")'][0][0], 1)
-    # lesson 5
-    assert r['=QCOUNTS("h 0; h 1; cz 0 1; h 0; h 1; x 0; x 1; cz 0 1; x 0; x 1; h 0; h 1", 1000)'] == [["11", 1000]]
-    # lesson 6
-    rnd = r["=QRAND(2, 3)"]
-    assert len(rnd) == 2 and all(len(row) == 3 and all(0 <= x < 1 for x in row) for row in rnd)
-    print("2) lessons 1, 3, 5, 6: superposition, interference, the Bell pair (ZZ = XX = 1), Grover's 11, QRAND")
+    bits, cost = r["plain"][0][0], r["plain"][0][1]
+    assert (bits, cost) == ("1001", -51), r["plain"]
+    chosen = [NAMES[row - 2] for row in range(2, 6) if bits[6 - row - 1] == "1"]     # MID(bits, 6-ROW(), 1)
+    assert chosen == ["Website", "Shop"], chosen
+    bits2 = r["conflict"][0][0]
+    assert bits2 == "1010" and [NAMES[row - 2] for row in range(2, 6) if bits2[6 - row - 1] == "1"] == ["App", "Shop"]
+    print(f"1) projects: QAOA gives {bits} at {cost} (Website and Shop); with the pair made expensive, {bits2} "
+          "(App and Shop); the reading formula picks them")
 
-    # the tables of lessons 2, 4, 7, 8, 9
-    import math
-    for (count, z), x in zip(r["lesson2"], [0, math.pi / 3, math.pi / 2, math.pi]):
-        assert abs(count / 1000 - math.sin(x / 2) ** 2) < 0.06 and near(z, math.cos(x)), (x, count, z)
-    assert [o for o, _ in r["lesson4"]] == ["000", "111"], r["lesson4"]
-    e, theta = r["lesson7"][0]
-    assert abs(e - -1.857) < 1e-3 and abs(e + 0.72 - -1.137) < 1e-3 and abs(theta - -2.92) < 0.01, r["lesson7"]
-    assert [round(v, 3) for v in r["lesson8"][0]] == [1, 0.540, -0.416, -0.990, -0.654], r["lesson8"]
-    assert r["lesson9"][0][0] in ("0101", "1010") and r["lesson9"][0][1] == -4, r["lesson9"]
-    for s in ("about **-1.857**", "-1.137 Hartree", "`1  0.540  -0.416  -0.990  -0.654`", "`0101` or `1010`"):
-        assert s in text, s
-    print(f"3) the tables: sin^2(t/2) within 0.06 and <Z> = cos t; GHZ; H2 {e:.4f} + 0.72 = {e + 0.72:.4f} Ha at "
-          f"{theta:.3f}; cos 2t; the square's cut {r['lesson9'][0][0]} at -4")
+    assert len(r["rand"]) == 2 and all(len(row) == 3 and all(0 <= x < 1 for x in row) for row in r["rand"])
+    assert r["n"] == 1000 and abs(r["pi"] - 3.1416) < 0.2, r["pi"]
+    print(f"2) QRAND(2, 3) is two rows of three numbers in [0, 1); pi from 1000 points: {r['pi']}")
+
+    # 3) every choice: the best of the cost table is the best pair; every pair beats every other choice
+    def total(choice, rows):
+        return sum(w for i, j, w in rows if choice[i] and choice[j])
+    rows = cost_table()
+    by = {c: total(c, rows) for c in itertools.product((0, 1), repeat=4)}
+    worst_pair = max(v for c, v in by.items() if sum(c) == 2)
+    assert all(v > worst_pair for c, v in by.items() if sum(c) != 2), "exactly two"
+    best = min(by, key=by.get)
+    assert best == (1, 0, 0, 1) and by[best] == -51
+    print("3) the recipe 'exactly 2' with P = 10: every pair costs less than any other choice; the best is "
+          "Website and Shop, as QAOA found")
     print("PASS")
 
 
