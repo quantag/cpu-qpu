@@ -16,12 +16,14 @@
     excel\\qnative.xll, QNative-demo.xlsx  the Excel add-in (libqarm inside) and its demo workbook (bindings\\excel)
     excel\\QNative-usecases.xlsx           its workbook of use cases: QAOA on a portfolio, a round, loads, depots, ...
                                         (examples\\excel)
+    excel\\algorithms\\*.xlsx              workbooks to learn quantum algorithms, a lesson sheet per algorithm
+                                        (examples\\excel\\algorithms)
     include\\qarm\\                      qarm.h and the headers it includes
     share\\qarm\\                        qarm_exec.py and its modules, tools\\, examples\\, the conformance program
     share\\doc\\qarm\\                   the specification, the runtime guide, LICENSE, NOTICE
 
-With libqarm it also writes qnative-excel-V.zip: the Excel add-in (qnative.xll), its two workbooks, README.md and
-config.example.json, for Excel users who need nothing else.
+With libqarm it also writes qnative-excel-V.zip: the Excel add-in (qnative.xll), its workbooks (algorithms\\ holds
+the learning workbooks), README.md and config.example.json, for Excel users who need nothing else.
 
 Runs on Windows with CMake and Visual Studio's C compiler (cl). --no-lib leaves libqarm out (any OS: for checking
 the layout). QEMU, and so x86-64 programs, --minimal, --cpu and the QArmAuto pass, are Linux-only: on Windows
@@ -106,6 +108,11 @@ def main():
         for f in ("QNative-demo.xlsx", "README.md"):
             shutil.copy(os.path.join(ROOT, "bindings", "excel", f), excel)
         shutil.copy(os.path.join(ROOT, "examples", "excel", "QNative-usecases.xlsx"), excel)
+        alg = os.path.join(ROOT, "examples", "excel", "algorithms")
+        os.makedirs(os.path.join(excel, "algorithms"))
+        for f in sorted(os.listdir(alg)):
+            if f.endswith(".xlsx"):
+                shutil.copy(os.path.join(alg, f), os.path.join(excel, "algorithms"))
         shutil.copy(os.path.join(ROOT, "bindings", "excel", "config.example.json"), excel)   # ibm and qdmi sections
         bind = os.path.join(p, "share", "qarm", "bindings")
         for sub in ("python", "csharp", "rust", "core", "excel", "postgres"):
@@ -145,7 +152,8 @@ def main():
                     "qarm-cc --native needs clang (winget install -e --id LLVM.LLVM) or Visual Studio's cl.\n"
                     "lib\\qarm\\qarm.dll is libqarm for other languages: share\\qarm\\bindings (Python, C#, Rust).\n"
                     "excel\\qnative.xll adds quantum functions to Excel cells (64-bit Excel): excel\\README.md, and\n"
-                    "excel\\QNative-demo.xlsx to try them; excel\\QNative-usecases.xlsx has business questions for QAOA.\n"
+                    "excel\\QNative-demo.xlsx to try them; excel\\QNative-usecases.xlsx has business questions for QAOA;\n"
+                    "excel\\algorithms has workbooks to learn quantum algorithms, a sheet per algorithm.\n"
                     "x86-64 programs, --minimal, --cpu and --auto run under QEMU, on Linux: use WSL2 or the container\n"
                     "image (ghcr.io/quantag/qarm). Specification: share\\doc\\qarm\\qarm_isa.md.\n")
         zpath = os.path.join(a.out, name + ".zip")
@@ -160,8 +168,11 @@ def main():
             ename = f"qnative-excel-{version}"
             epath = os.path.join(a.out, ename + ".zip")
             with zipfile.ZipFile(epath, "w", zipfile.ZIP_DEFLATED) as z:
-                for f in sorted(os.listdir(excel)):
-                    z.write(os.path.join(excel, f), f"{ename}/{f}")
+                for base, subdirs, files in os.walk(excel):
+                    subdirs.sort()
+                    for f in sorted(files):
+                        full = os.path.join(base, f)
+                        z.write(full, f"{ename}/" + os.path.relpath(full, excel).replace(os.sep, "/"))
             outputs.append(epath)
     for path in outputs:
         digest = hashlib.sha256(open(path, "rb").read()).hexdigest()

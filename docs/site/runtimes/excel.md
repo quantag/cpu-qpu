@@ -40,7 +40,8 @@ Node.js ([WebAssembly](webassembly.md)).
 
 The latest release's add-in, for 64-bit Excel on Windows (Excel 2010 or newer; Microsoft 365 is 64-bit by
 default). The zip holds `qnative.xll` (the add-in), `QNative-demo.xlsx` (the demo workbook), `README.md` and
-`config.example.json`; after v1.7.0 also `QNative-usecases.xlsx` ([The use-case workbook](#the-use-case-workbook)). Earlier versions are on the [releases page](https://github.com/quantag/cpu-qpu/releases), and
+`config.example.json`; after v1.7.0 also `QNative-usecases.xlsx` ([The use-case workbook](#the-use-case-workbook)), and
+after v1.8.0 the folder `algorithms` ([The algorithm workbooks](#the-algorithm-workbooks)). Earlier versions are on the [releases page](https://github.com/quantag/cpu-qpu/releases), and
 you can also build the add-in yourself ([Build it](#build-it)).
 
 1. Unzip it into a folder of your own, such as `C:\Users\you\QNative-Excel`.
@@ -143,6 +144,31 @@ problems of this size are solved faster, and with certainty, by trying every cho
 With the sample data `QAOA` finds the best choice on every sheet. On 25 other sets of data (other returns asked
 for, places, weights, costs, bookings and demands) it found the best choice for 23; for the other two, 2 and 5 of
 the 1024 choices were better than its own. The Route sheet has 16 bits and takes some seconds at every change.
+
+## The algorithm workbooks
+
+Six workbooks teach quantum algorithms by running them: each algorithm has a sheet, and every circuit on it is
+computed by the add-in. They are in the repository, in
+[`examples/excel/algorithms`](https://github.com/quantag/cpu-qpu/tree/main/examples/excel/algorithms), and in
+the add-in's zip after v1.8.0, in its folder `algorithms`.
+
+| workbook | sheets |
+| --- | --- |
+| `QNative-fundamental-algorithms.xlsx` | QFT, phase estimation, Shor (15 = 3 x 5), Deutsch-Jozsa, Bernstein-Vazirani, Simon, Grover, amplitude amplification, amplitude estimation, quantum walk |
+| `QNative-optimization-algorithms.xlsx` | QAOA, VQE, variational algorithms, annealing, adiabatic computing, minimum finding, interior-point methods, SDP, applications (QUBO) |
+| `QNative-quantum-machine-learning.xlsx` | kernel estimation, QSVM, QKNN, clustering, VQC, QNN, QGAN, Boltzmann machine, QPCA, linear regression |
+| `QNative-numerical-algorithms.xlsx` | HHL, quantum linear solvers, QSP, QSVT, quantum Monte Carlo, mean estimation, quantum counting, arithmetic, differential equations |
+| `QNative-simulation-and-chemistry.xlsx` | VQE for H2's energy curve, Trotter-Suzuki, qubitization, QITE, quantum Metropolis, ADAPT-VQE, qEOM, quantum Krylov |
+| `QNative-finance.xlsx` | option pricing by IQAE, Monte Carlo integration, portfolio optimization, VaR and CVaR, Bayesian inference |
+
+A sheet reads like a lesson. The left half says what the algorithm is for and the idea in plain words, then has
+the inputs (yellow), the results (green) with the classical answer beside them, things to try with what you
+should see, and what to notice. The right half has the circuit, a block of gates in each row with what it does,
+built from the inputs by ordinary formulas; the add-in's formula (`QCOUNTS`, `QENERGY`, `QVQE`, `QEVOLVE`, `QAOA`)
+runs it. Each workbook starts with a Start sheet (the lessons and an order to read them) and ends with a Glossary.
+
+The circuits are small enough to run on this computer (1 to 12 qubits). Their Backend cell takes `ibm` or `qdmi`
+too: the same circuit then runs on a quantum computer, and the results show its noise.
 
 ## The functions
 
@@ -309,6 +335,7 @@ C:\Users\you\QNative-Excel\
     config.example.json      a template
     QNative-demo.xlsx        workbooks can be anywhere
     QNative-usecases.xlsx
+    algorithms\              the learning workbooks
 ```
 
 To keep the file somewhere else, set the environment variable `QARM_CONFIG` to its full path (Windows: Settings >
@@ -474,7 +501,8 @@ On Windows with Visual Studio this gives the 64-bit add-in. `-DQNATIVE_RELEASE=1
 name it; without it they say nothing of a release. libqarm is linked in statically, with the C runtime and
 without OpenMP, so the file needs only DLLs that are part of Windows: `kernel32`, `user32` and `winhttp`. Excel's C API
 is declared in `bindings/excel/excel_capi.h`, so the Excel XLL SDK is not needed. `make_demo.py` writes the demo
-workbook and `make_usecases.py` the use-case workbook (they need openpyxl).
+workbook, `make_usecases.py` the use-case workbook and `make_algorithms.py` the algorithm workbooks (they need
+openpyxl).
 
 | file in `bindings/excel` | |
 | --- | --- |
@@ -484,3 +512,4 @@ workbook and `make_usecases.py` the use-case workbook (they need openpyxl).
 | `mock_excel.c` | a stand-in for Excel, for the tests |
 | `make_demo.py` | writes `QNative-demo.xlsx` |
 | `make_usecases.py` | writes `examples/excel/QNative-usecases.xlsx` |
+| `make_algorithms.py`, `algorithms/` | write `examples/excel/algorithms/*.xlsx`, a module per workbook |
